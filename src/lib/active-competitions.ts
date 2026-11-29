@@ -1,7 +1,7 @@
 /**
  * [CAMINHO]: src/lib/active-competitions.ts
  * [MÓDULO]: Regra GERAL, para qualquer clube do mundo: só aparece competição em andamento. Sem jogo ao vivo nem próximo
- * jogo (até 30 dias) numa competição, ela some — nada de tabela de campeonato antigo nem de jogo velho com "Começando…".
+ * jogo (até 180 dias) numa competição, ela some — nada de tabela de campeonato antigo nem de jogo velho com "Começando…".
  * É a mesma regra do servidor (league-standings); aqui é só a segunda camada de segurança na tela, caso uma resposta
  * velha ainda chegue.
  */

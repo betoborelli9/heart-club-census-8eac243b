@@ -1096,5 +1096,14 @@
     "is_heart": "Esse já é o seu time do coração. Escolha outro time de simpatia.",
     "full": "Você já escolheu os 4 times de simpatia.",
     "go_dashboard": "Ir para o painel"
+  },
+  "all_games": {
+    "show": "Todos os jogos do campeonato",
+    "hide": "Esconder jogos do campeonato",
+    "loading": "Carregando jogos…",
+    "error": "Não foi possível carregar os jogos agora. Tente de novo.",
+    "empty": "Os jogos deste campeonato ainda não foram divulgados.",
+    "all": "Todos",
+    "mine": "Só do meu time"
   }
 }

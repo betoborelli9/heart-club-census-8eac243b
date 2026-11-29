@@ -1096,5 +1096,14 @@
     "is_heart": "Ese ya es el equipo de tu corazón. Elige otro equipo de simpatía.",
     "full": "Ya elegiste los 4 equipos de simpatía.",
     "go_dashboard": "Ir al panel"
+  },
+  "all_games": {
+    "show": "Todos los partidos del campeonato",
+    "hide": "Ocultar partidos del campeonato",
+    "loading": "Cargando partidos…",
+    "error": "No se pudieron cargar los partidos ahora. Inténtalo de nuevo.",
+    "empty": "Los partidos de este campeonato aún no se publicaron.",
+    "all": "Todos",
+    "mine": "Solo mi equipo"
   }
 }

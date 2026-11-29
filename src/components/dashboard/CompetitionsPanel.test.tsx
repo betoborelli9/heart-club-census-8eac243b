@@ -202,15 +202,15 @@ describe("Clube sem campeonato no momento", () => {
     expect(screen.queryByText("competitions.starting_soon")).toBeNull();
   });
 
-  it("próximo jogo longe demais (mais de 30 dias): clube sem campeonato no momento, nada aparece", async () => {
-    state.competitions = [comp({ nextMatch: match(45 * day) })];
+  it("próximo jogo longe demais (mais de 180 dias): clube sem campeonato no momento, nada aparece", async () => {
+    state.competitions = [comp({ nextMatch: match(200 * day) })];
     renderPanel();
     expect(await screen.findByText("competitions.empty")).toBeTruthy();
     expect(screen.queryAllByRole("row").length).toBe(0);
   });
 
-  it("competição com jogo próximo (até 30 dias) continua aparecendo com a tabela", async () => {
-    state.competitions = [comp({ nextMatch: match(5 * day) })];
+  it("competição com jogo marcado (ex.: estadual daqui a 38 dias) já aparece com a tabela", async () => {
+    state.competitions = [comp({ nextMatch: match(38 * day) })];
     renderPanel();
     await screen.findByTestId("chances-toggle");
     expect(screen.getAllByRole("row").length).toBeGreaterThan(3);

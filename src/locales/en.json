@@ -1096,5 +1096,14 @@
     "is_heart": "That's already your heart club. Pick another team.",
     "full": "You've already picked 4 teams.",
     "go_dashboard": "Go to dashboard"
+  },
+  "all_games": {
+    "show": "All games in this competition",
+    "hide": "Hide competition games",
+    "loading": "Loading games…",
+    "error": "Couldn't load the games right now. Try again.",
+    "empty": "This competition's games haven't been released yet.",
+    "all": "All",
+    "mine": "My team only"
   }
 }

@@ -28,7 +28,21 @@ export type StRow = {
   [k: string]: any;
 };
 
-export type SeasonGame = { id: number; date: string; st: string; h: number; a: number; gh: number | null; ga: number | null };
+export type SeasonGame = {
+  id: number;
+  date: string;
+  st: string;
+  h: number;
+  a: number;
+  gh: number | null;
+  ga: number | null;
+  /** nome/escudo dos times e rodada: só para a lista "todos os jogos" (a projeção não usa) */
+  hn?: string | null;
+  an?: string | null;
+  hl?: string | null;
+  al?: string | null;
+  rd?: string | null;
+};
 export type LiveGame = { id: number; h: number; a: number; gh: number | null; ga: number | null };
 
 export const FINISHED = new Set(["FT", "AET", "PEN"]);

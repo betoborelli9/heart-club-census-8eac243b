@@ -12,6 +12,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { ClubLogo } from "@/components/ClubLogo";
 import LeagueLiveStrip from "@/components/dashboard/LeagueLiveStrip";
+import LeagueAllGames from "@/components/dashboard/LeagueAllGames";
 import { cumZoneProbs, isNeutral, pctText, zoneColor, zoneLabel, zoneShort } from "@/components/clube/ClubChances";
 import { readableOnDark } from "@/lib/readable-color";
 import { supabase } from "@/integrations/supabase/client";
@@ -412,33 +413,60 @@ export default function CompetitionsPanel({ clubName, teamId: clubTeamIdProp, pr
           const poLeg = poMode && focusMatch ? playoffLegOf(poSeries, focusMatch.home.id, focusMatch.away.id) : null;
           const roundText = poLeg ? t(poLeg.kind === "leg1" ? "playoff.round_leg1" : "playoff.round_leg2") : undefined;
           const generalBlock = (
-knockout ? (
-                  <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4 text-center" data-testid="knockout-note">
-                    <p className="text-[9px] font-black uppercase tracking-widest text-white/40">{t("competitions.phase")}</p>
-                    <p className="mt-1 text-base font-black italic uppercase text-white">{roundLabel(focusMatch?.league?.round, language)}</p>
-                    <p className="mt-1.5 text-[11px] leading-snug text-white/50">{t("competitions.knockout_note")}</p>
-                  </div>
-                ) : (
-                <>
-                {groupMode && meRow?.group && (
-                  <p className="text-[10px] font-black uppercase italic tracking-widest text-white/50" data-testid="my-group">
-                    {t("competitions.your_group", { group: meRow.group })}
-                  </p>
-                )}
-                <StandingsTable
-                  rows={tableRows}
-                  meTeamId={team?.id}
-                  opponentTeamId={opponent?.id}
-                  opponentName={opponent?.name}
-                  heartClubName={clubName}
-                  primaryColor={primaryColor}
-                  leagueId={c.leagueId}
-                  leagueName={c.leagueName}
-                  onOpenTeam={(id) => openTeam(id, c.leagueId, c.season)}
-                  chances={showChances && chances[c.leagueId] ? buildChancesView(chances[c.leagueId], c.leagueId, language) : null}
-                />
-                {showChances && chances[c.leagueId] && <p className="text-[9px] text-white/40">{t("clube.chances_caption")}</p>}
-                </>
+knockout ? (
+
+                  <div className="rounded-xl border border-white/10 bg-white/[0.03] p-4 text-center" data-testid="knockout-note">
+
+                    <p className="text-[9px] font-black uppercase tracking-widest text-white/40">{t("competitions.phase")}</p>
+
+                    <p className="mt-1 text-base font-black italic uppercase text-white">{roundLabel(focusMatch?.league?.round, language)}</p>
+
+                    <p className="mt-1.5 text-[11px] leading-snug text-white/50">{t("competitions.knockout_note")}</p>
+
+                  </div>
+
+                ) : (
+
+                <>
+
+                {groupMode && meRow?.group && (
+
+                  <p className="text-[10px] font-black uppercase italic tracking-widest text-white/50" data-testid="my-group">
+
+                    {t("competitions.your_group", { group: meRow.group })}
+
+                  </p>
+
+                )}
+
+                <StandingsTable
+
+                  rows={tableRows}
+
+                  meTeamId={team?.id}
+
+                  opponentTeamId={opponent?.id}
+
+                  opponentName={opponent?.name}
+
+                  heartClubName={clubName}
+
+                  primaryColor={primaryColor}
+
+                  leagueId={c.leagueId}
+
+                  leagueName={c.leagueName}
+
+                  onOpenTeam={(id) => openTeam(id, c.leagueId, c.season)}
+
+                  chances={showChances && chances[c.leagueId] ? buildChancesView(chances[c.leagueId], c.leagueId, language) : null}
+
+                />
+
+                {showChances && chances[c.leagueId] && <p className="text-[9px] text-white/40">{t("clube.chances_caption")}</p>}
+
+                </>
+
                 )
           );
           return (
@@ -517,6 +545,7 @@ knockout ? (
                   {t("clube.open_season")}
                 </button>
               )}
+              <LeagueAllGames leagueId={c.leagueId} season={c.season} teamId={team?.id} />
               <LeagueRulesPanel leagueId={c.leagueId} />
             </TabsContent>
           );

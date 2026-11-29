@@ -21,9 +21,10 @@ describe("próximo jogo: só o que ainda vai acontecer, perto o bastante (regra 
     expect(isUpcomingFixture(fx(NOW - 4 * H), NOW)).toBe(false);
   });
 
-  it("mais de 30 dias à frente = clube sem campeonato no momento", () => {
-    expect(isUpcomingFixture(fx(NOW + 29 * D), NOW)).toBe(true);
-    expect(isUpcomingFixture(fx(NOW + 31 * D), NOW)).toBe(false);
+  it("a próxima competição aparece com antecedência (até 180 dias); mais longe que isso, não", () => {
+    expect(isUpcomingFixture(fx(NOW + 38 * D), NOW)).toBe(true); // ex.: estadual do ano seguinte
+    expect(isUpcomingFixture(fx(NOW + 179 * D), NOW)).toBe(true);
+    expect(isUpcomingFixture(fx(NOW + 181 * D), NOW)).toBe(false);
   });
 
   it("jogo encerrado, cancelado ou ao vivo não é 'próximo jogo' (o ao vivo vem do nosso banco)", () => {
@@ -43,7 +44,7 @@ describe("próximo jogo: só o que ainda vai acontecer, perto o bastante (regra 
   });
 
   it("upcomingOnly tira os velhos/longes e deixa os próximos em ordem de data", () => {
-    const out = upcomingOnly([fx(NOW + 9 * D), fx(NOW - 100 * D), fx(NOW + 2 * D), fx(NOW + 60 * D)], NOW);
+    const out = upcomingOnly([fx(NOW + 9 * D), fx(NOW - 100 * D), fx(NOW + 2 * D), fx(NOW + 200 * D)], NOW);
     expect(out.map((f) => Math.round((new Date(f.date).getTime() - NOW) / D))).toEqual([2, 9]);
     expect(upcomingOnly(null, NOW)).toEqual([]);
     expect(upcomingOnly(undefined, NOW)).toEqual([]);

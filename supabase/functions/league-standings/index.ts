@@ -184,7 +184,12 @@ async function getStandings(leagueId: number, season: number, bypassCache = fals
     .eq("league_id", leagueId)
     .eq("season", season)
     .maybeSingle();
-  if (!bypassCache && cached && Date.now() - new Date(cached.updated_at as any).getTime() < TTL_2M) {
+  // Campeonato que ainda não começou (ninguém jogou): a tabela não muda, então atualiza só 1 vez por dia.
+  const notStarted = (j: any) =>
+    Array.isArray(j?.groups) && j.groups.length > 0 &&
+    j.groups.every((g: any[]) => (g || []).every((r: any) => !(r?.all?.played > 0)));
+  const ttl = cached && notStarted(cached.standings_json) ? 24 * 60 * 60 * 1000 : TTL_2M;
+  if (!bypassCache && cached && Date.now() - new Date(cached.updated_at as any).getTime() < ttl) {
     return cached.standings_json as any;
   }
   try {
@@ -252,8 +257,12 @@ async function liveFromDb(teamId: number): Promise<any[]> {
   }));
 }
 
-/** Jogos encerrados da temporada (compactos). 15 min de cache com jogo recente na liga, 6 h sem. */
-async function getSeasonGames(leagueId: number, season: number, hot: boolean): Promise<SeasonGame[]> {
+/**
+ * TODOS os jogos da temporada (compactos, com nome/escudo dos times e rodada, para a lista "todos os jogos").
+ * A projeção da tabela só conta os encerrados. 15 min de cache com jogo recente na liga, 6 h sem.
+ * `needNames`: o cache antigo guardava só os encerrados e sem nomes; para a lista completa, busca de novo uma vez.
+ */
+async function getSeasonGames(leagueId: number, season: number, hot: boolean, needNames = false): Promise<SeasonGame[]> {
   const ttl = hot ? 15 * 60 * 1000 : 6 * 60 * 60 * 1000;
   const { data: cached } = await supabase
     .from("league_season_cache")
@@ -261,11 +270,14 @@ async function getSeasonGames(leagueId: number, season: number, hot: boolean): P
     .eq("league_id", leagueId)
     .eq("season", season)
     .maybeSingle();
-  if (cached && Date.now() - new Date((cached as any).updated_at).getTime() < ttl) return ((cached as any).games || []) as SeasonGame[];
+  const cachedGames = ((cached as any)?.games || []) as any[];
+  const oldFormat = needNames && cachedGames.length > 0 && !("hn" in cachedGames[0]);
+  if (cached && !oldFormat && Date.now() - new Date((cached as any).updated_at).getTime() < ttl) return cachedGames as SeasonGame[];
   try {
     const j = await af(`/fixtures?league=${leagueId}&season=${season}`);
+    if (apiResponseFailed(j) && cached) return cachedGames as SeasonGame[]; // limite/instabilidade: mantém o que tinha
     const games: SeasonGame[] = ((j?.response || []) as any[])
-      .filter((f) => FINISHED.has(f?.fixture?.status?.short))
+      .filter((f) => f?.fixture?.id && f?.fixture?.status?.short)
       .map((f) => ({
         id: f.fixture.id,
         date: f.fixture.date,
@@ -274,6 +286,11 @@ async function getSeasonGames(leagueId: number, season: number, hot: boolean): P
         a: f.teams?.away?.id,
         gh: f.goals?.home ?? null,
         ga: f.goals?.away ?? null,
+        hn: f.teams?.home?.name ?? null,
+        an: f.teams?.away?.name ?? null,
+        hl: f.teams?.home?.logo ?? null,
+        al: f.teams?.away?.logo ?? null,
+        rd: f.league?.round ?? null,
       }));
     await supabase.from("league_season_cache").upsert({ league_id: leagueId, season, games, updated_at: new Date().toISOString() });
     return games;
@@ -309,7 +326,7 @@ async function getFixtures(teamId: number) {
     status: f.fixture.status?.short,
     elapsed: f.fixture.status?.elapsed,
     venue: f.fixture.venue?.name,
-    league: { id: f.league.id, name: f.league.name, logo: f.league.logo, round: f.league.round },
+    league: { id: f.league.id, name: f.league.name, logo: f.league.logo, round: f.league.round, season: f.league.season },
     home: { id: f.teams.home.id, name: f.teams.home.name, logo: f.teams.home.logo },
     away: { id: f.teams.away.id, name: f.teams.away.name, logo: f.teams.away.logo },
     goals: f.goals,
@@ -344,6 +361,22 @@ serve(async (req) => {
   try {
     if (!API_KEY) throw new Error("missing FOOTBALL_API_KEY");
     const body = await req.json();
+
+    // "Todos os jogos do campeonato": devolve a temporada inteira da liga (do nosso cache; no máximo 1 consulta à API
+    // por liga a cada 6 h, e não por torcedor).
+    if (body?.schedule) {
+      const lid = Number(body.schedule.leagueId);
+      const sea = Number(body.schedule.season);
+      if (!Number.isInteger(lid) || lid <= 0 || !Number.isInteger(sea) || sea < 1990 || sea > 2100) {
+        return new Response(JSON.stringify({ error: "liga inválida" }), {
+          status: 400,
+          headers: { ...corsHeaders, "Content-Type": "application/json" },
+        });
+      }
+      const games = await getSeasonGames(lid, sea, false, true);
+      return new Response(JSON.stringify({ games }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
+    }
+
     const clubName = body?.clubName;
     const teamIdIn = Number(body?.teamId);
     const hasId = Number.isInteger(teamIdIn) && teamIdIn > 0;
@@ -379,6 +412,24 @@ serve(async (req) => {
       ...fixtures.live.map((f: any) => f.league.id),
     ]);
     const activeLeagues = leagues.filter((l: any) => activeLeagueIds.has(l.id));
+    // Competição com jogo marcado que a API ainda não lista como "atual" do time (ex.: estadual do ano seguinte, enquanto
+    // a Série B deste ano ainda é a "atual"): entra pelos próprios jogos. A temporada vem do jogo (ou do ano da data).
+    for (const f of [...fixtures.live, ...fixtures.next] as any[]) {
+      const lid = f?.league?.id;
+      if (!lid || activeLeagues.some((l: any) => l.id === lid)) continue;
+      const year = new Date(f.date).getUTCFullYear();
+      const season = Number(f.league.season) || (Number.isFinite(year) ? year : null);
+      if (!season) continue;
+      const known = leagues.find((l: any) => l.id === lid);
+      activeLeagues.push({
+        id: lid,
+        name: f.league.name ?? known?.name,
+        logo: f.league.logo ?? known?.logo,
+        type: known?.type ?? null,
+        country: known?.country ?? null,
+        season,
+      });
+    }
 
     // Jogos ao vivo e recém-encerrados vêm do NOSSO banco (league_fixtures): nenhuma chamada à API por torcedor.
     const leagueIds = activeLeagues.map((l: any) => l.id);
