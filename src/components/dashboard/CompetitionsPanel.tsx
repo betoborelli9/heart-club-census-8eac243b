@@ -13,6 +13,10 @@ import { Tabs, TabsList, TabsTrigger, TabsContent } from "@/components/ui/tabs";
 import { ClubLogo } from "@/components/ClubLogo";
 import LeagueLiveStrip from "@/components/dashboard/LeagueLiveStrip";
 import LeagueAllGames from "@/components/dashboard/LeagueAllGames";
+
+// "Todos os jogos do campeonato" depende da nova versão da edge function league-standings (modo schedule).
+// Fica desligado até essa função ser publicada no Supabase.
+const ALL_GAMES_ENABLED = false;
 import { cumZoneProbs, isNeutral, pctText, zoneColor, zoneLabel, zoneShort } from "@/components/clube/ClubChances";
 import { readableOnDark } from "@/lib/readable-color";
 import { supabase } from "@/integrations/supabase/client";
@@ -545,7 +549,7 @@ knockout ? (
                   {t("clube.open_season")}
                 </button>
               )}
-              <LeagueAllGames leagueId={c.leagueId} season={c.season} teamId={team?.id} />
+              {ALL_GAMES_ENABLED && <LeagueAllGames leagueId={c.leagueId} season={c.season} teamId={team?.id} />}
               <LeagueRulesPanel leagueId={c.leagueId} />
             </TabsContent>
           );
