@@ -626,7 +626,8 @@
     },
     "league_today": "Jogos do campeonato hoje",
     "halftime": "Intervalo",
-    "live_table": "Classificação ao vivo (projeção)"
+    "live_table": "Classificação ao vivo (projeção)",
+    "not_started_table": "Campeonato ainda não começou · times em ordem alfabética"
   },
   "playoff": {
     "title": "Play-off de acesso",

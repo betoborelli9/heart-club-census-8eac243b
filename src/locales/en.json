@@ -626,7 +626,8 @@
     },
     "league_today": "Today's league matches",
     "halftime": "Half-time",
-    "live_table": "Live table (projection)"
+    "live_table": "Live table (projection)",
+    "not_started_table": "Competition hasn't started · teams in alphabetical order"
   },
   "playoff": {
     "title": "Promotion play-off",

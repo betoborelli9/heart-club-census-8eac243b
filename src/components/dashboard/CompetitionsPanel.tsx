@@ -741,15 +741,15 @@ function StandingsTable({
 
   // Se a competição ainda não começou (todos zerados) → ordena por A→Z e
   // reatribui posições. Mantém subcabeçalhos/colchetes das zonas previstas.
+  const notStarted = rows.length > 0 && rows.every((r) => (r.points ?? 0) === 0 && (r.played ?? 0) === 0);
   const displayRows = useMemo(() => {
     if (!rows.length) return rows;
-    const notStarted = rows.every((r) => (r.points ?? 0) === 0 && (r.played ?? 0) === 0);
     if (!notStarted) return rows;
     const sorted = [...rows].sort((a, b) =>
       (a.name || "").localeCompare(b.name || "", "pt-BR", { sensitivity: "base" }),
     );
     return sorted.map((r, i) => ({ ...r, position: i + 1 }));
-  }, [rows]);
+  }, [rows, notStarted]);
 
   const total = displayRows.length;
 
@@ -769,12 +769,15 @@ function StandingsTable({
 
   const zoneByPos = useMemo(() => {
     const map = new Map<number, LeagueZone>();
+    // Campeonato que ainda não começou: ordem alfabética, então nada de cor de zona (o último da lista não está
+    // "rebaixado"). Vale para qualquer campeonato do mundo.
+    if (notStarted) return map;
     displayRows.forEach((r) => {
       const z = getZoneForPosition(lid, r.position, total);
       if (z) map.set(r.position, z);
     });
     return map;
-  }, [displayRows, lid, total]);
+  }, [displayRows, lid, total, notStarted]);
 
   const presentZones: LeagueZone[] = [];
   const firstPosOfZone = new Map<string, number>();
@@ -801,6 +804,11 @@ function StandingsTable({
 
   return (
     <div className="space-y-2">
+      {notStarted && (
+        <p className="px-1 text-[9px] font-black uppercase tracking-widest text-white/50" data-testid="not-started-note">
+          {t("competitions.not_started_table")}
+        </p>
+      )}
       {displayRows.some((r) => r.isLive) && (
         <p className="flex items-center gap-1.5 px-1 text-[9px] font-black uppercase tracking-widest text-red-500" data-testid="live-table-note">
           <span className="inline-block h-1.5 w-1.5 animate-pulse rounded-full bg-red-500" /> {t("competitions.live_table")}

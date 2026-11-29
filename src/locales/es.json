@@ -626,7 +626,8 @@
     },
     "league_today": "Partidos de hoy del campeonato",
     "halftime": "Descanso",
-    "live_table": "Clasificación en vivo (proyección)"
+    "live_table": "Clasificación en vivo (proyección)",
+    "not_started_table": "El campeonato aún no comenzó · equipos en orden alfabético"
   },
   "playoff": {
     "title": "Play-off de ascenso",
