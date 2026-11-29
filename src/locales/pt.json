@@ -1086,5 +1086,15 @@
   "update": {
     "available": "Nova versão do Heart Club disponível",
     "action": "Atualizar"
+  },
+  "sympathy_page": {
+    "heart_ok": "Seu voto está registrado",
+    "title": "Times de simpatia",
+    "sub": "Além do seu time do coração, você pode escolher até 4 times de simpatia.",
+    "final": "Toque no time para registrar. A escolha é definitiva.",
+    "free_slot": "Vaga livre",
+    "is_heart": "Esse já é o seu time do coração. Escolha outro time de simpatia.",
+    "full": "Você já escolheu os 4 times de simpatia.",
+    "go_dashboard": "Ir para o painel"
   }
 }

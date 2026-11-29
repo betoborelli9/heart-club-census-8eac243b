@@ -1086,5 +1086,15 @@
   "update": {
     "available": "Hay una nueva versión de Heart Club",
     "action": "Actualizar"
+  },
+  "sympathy_page": {
+    "heart_ok": "Tu voto está registrado",
+    "title": "Equipos de simpatía",
+    "sub": "Además del equipo de tu corazón, puedes elegir hasta 4 equipos de simpatía.",
+    "final": "Toca el equipo para registrarlo. La elección es definitiva.",
+    "free_slot": "Lugar libre",
+    "is_heart": "Ese ya es el equipo de tu corazón. Elige otro equipo de simpatía.",
+    "full": "Ya elegiste los 4 equipos de simpatía.",
+    "go_dashboard": "Ir al panel"
   }
 }

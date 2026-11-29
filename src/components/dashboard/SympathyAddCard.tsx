@@ -11,18 +11,10 @@ import { Input } from "@/components/ui/input";
 import { useUser } from "@/contexts/UserContext";
 import { useToast } from "@/hooks/use-toast";
 import { useTranslationApp } from "@/hooks/useTranslationApp";
-import { supabase } from "@/integrations/supabase/client";
-import { isValidClubName, persistClubsIfMissing, type ClubSearchResult } from "@/lib/search-clubs";
+import type { ClubSearchResult } from "@/lib/search-clubs";
+import { MAX_SYMPATHIES, checkSympathy, saveSympathy } from "@/lib/sympathy-vote";
 import { setSimSympathies } from "@/lib/sim-fan";
 import { ResultsList, useClubSearch } from "@/components/entrar/ClubSearchBox";
-
-const MAX_SYMPATHIES = 4;
-const norm = (s: string) =>
-  (s || "")
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[̀-ͯ]/g, "")
-    .trim();
 
 interface Props {
   heartClubName: string | null;
@@ -61,9 +53,10 @@ export default function SympathyAddCard({ heartClubName, sympathies, onChanged }
   const add = async (club: ClubSearchResult) => {
     search.reset();
     if (saving) return;
-    if (!isValidClubName(club.name)) return;
-    if (norm(club.name) === norm(heartClubName) || sympathies.some((s) => norm(s) === norm(club.name))) {
-      toast({ title: t("sympathy_card.already") });
+    const check = checkSympathy(club, heartClubName, sympathies);
+    if (check === "invalid") return;
+    if (check !== "ok") {
+      toast({ title: t(check === "is_heart" ? "sympathy_page.is_heart" : "sympathy_card.already") });
       return;
     }
     setSaving(true);
@@ -74,30 +67,8 @@ export default function SympathyAddCard({ heartClubName, sympathies, onChanged }
         onChanged([...sympathies, club.name]);
         return;
       }
-      // Preenche a primeira simpatia VAZIA do voto original (o banco só deixa preencher vazias, nunca trocar).
-      const { data: vote, error: readError } = await supabase
-        .from("votos")
-        .select("id, sympathy_1, sympathy_2, sympathy_3, sympathy_4")
-        .eq("user_id", user.id)
-        .eq("is_original_vote", true)
-        .maybeSingle();
-      if (readError || !vote) throw readError ?? new Error("sem_voto");
-      const slots = [vote.sympathy_1, vote.sympathy_2, vote.sympathy_3, vote.sympathy_4] as (string | null)[];
-      const free = slots.findIndex((s) => !s);
-      if (free === -1) {
-        onChanged(slots.filter(Boolean) as string[]);
-        return;
-      }
-      const column = `sympathy_${free + 1}`;
-      const { data: updated, error: updateError } = await supabase
-        .from("votos")
-        .update({ [column]: club.name } as any)
-        .eq("id", vote.id)
-        .is(column as any, null)
-        .select("id");
-      if (updateError || !updated || updated.length === 0) throw updateError ?? new Error("nao_salvou");
-      if (club.source === "api") await persistClubsIfMissing([club]).catch(() => {});
-      onChanged([...(slots.filter(Boolean) as string[]), club.name]);
+      const updated = await saveSympathy(user.id, club);
+      onChanged(updated);
       toast({ title: t("sympathy_card.saved", { club: club.name }) });
     } catch (err) {
       console.error("[SIMPATIAS] não salvou", err);

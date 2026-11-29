@@ -77,7 +77,7 @@ describe("ConfirmarVoto", () => {
     fireEvent.click(button);
 
     // teste do Master: o "torcedor novo" cai no Dashboard normal, sem gravar nada
-    await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/dashboard"));
+    await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/simpatias"));
     expect(submitVote).not.toHaveBeenCalled();
   });
 

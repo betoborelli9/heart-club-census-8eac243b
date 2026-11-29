@@ -85,6 +85,12 @@ const ConfirmarVoto = () => {
     if (!pending && !termsOnly) navigate(sim ? "/entrar?sim=1" : "/entrar", { replace: true });
   }, [isAuthReady, isLoading, isMaster, sim, isAuthenticated, hasVoted, pending, needsTerms, termsOnly, navigate]);
 
+  // Depois do voto gravado: tela das simpatias (/simpatias), que leva ao painel quando o torcedor quiser.
+  const goSympathies = (c?: { name: string; logo?: string | null } | null) => {
+    const heart = c ?? storedPending?.club ?? null;
+    navigate("/simpatias", { replace: true, state: heart ? { club: { name: heart.name, logo: heart.logo ?? null } } : null });
+  };
+
   // Fluxo direto, logo depois do voto gravado: registra o aceite dos Termos (e as novidades, se marcou) e entra no painel.
   const finishAuto = async (wantsNews: boolean) => {
     setSubmitting(true);
@@ -104,7 +110,7 @@ const ConfirmarVoto = () => {
     }
     await refreshProfile().catch(() => {}); // o app precisa saber que os Termos foram aceitos
     toast({ title: t("entrar.vote_ok") });
-    navigate("/dashboard", { replace: true });
+    goSympathies();
     setSubmitting(false);
   };
 
@@ -114,7 +120,7 @@ const ConfirmarVoto = () => {
     setSimClub(pending.club.name);
     setSimSympathies(pending.sympathies.map((x) => x.name));
     clearPendingVote();
-    navigate("/dashboard", { replace: true });
+    goSympathies(pending.club);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [sim, autoFlow, isAuthReady, isLoading]);
 
@@ -192,7 +198,7 @@ const ConfirmarVoto = () => {
       setSimClub(club.name);
       setSimSympathies(pendingSympathies.map((x) => x.name));
       clearPendingVote();
-      navigate("/dashboard", { replace: true });
+      goSympathies(club);
       return;
     }
     if (!user) return;
@@ -211,7 +217,8 @@ const ConfirmarVoto = () => {
     }
     await refreshProfile().catch(() => {}); // o app precisa saber que os Termos foram aceitos
     if (!termsOnly) toast({ title: t("entrar.vote_ok") });
-    navigate("/dashboard", { replace: true });
+    if (termsOnly) navigate("/dashboard", { replace: true });
+    else goSympathies();
     setSubmitting(false);
   };
 

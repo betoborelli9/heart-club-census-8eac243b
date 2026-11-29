@@ -39,7 +39,7 @@ import { Loader2 } from "lucide-react";
 // onboarding/fluxo especial (splash, login, profile-setup, voting, convite,
 // verify) e em /debug — visível em todo o resto, inclusive /admin/*, que é
 // onde estava faltando o acesso ao painel de embaixador.
-const HIDE_NAV_ROUTES = ["/", "/splash", "/login", "/profile-setup", "/voting", "/convite", "/verify", "/entrar", "/confirmar-voto"];
+const HIDE_NAV_ROUTES = ["/", "/splash", "/login", "/profile-setup", "/voting", "/convite", "/verify", "/entrar", "/confirmar-voto", "/simpatias"];
 const GlobalNav = () => {
   const { pathname } = useLocation();
   if (HIDE_NAV_ROUTES.includes(pathname)) return null;
@@ -60,6 +60,7 @@ const ProfileSetup = lazy(() => import("./pages/ProfileSetup"));
 const Voting = lazy(() => import("./pages/Voting"));
 const Entrar = lazy(() => import("./pages/Entrar")); // fluxo novo (escolhe o clube antes do login)
 const ConfirmarVoto = lazy(() => import("./pages/ConfirmarVoto"));
+const SimpatiasPosVoto = lazy(() => import("./pages/SimpatiasPosVoto")); // depois do voto: até 4 times de simpatia
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const MapaCalor = lazy(() => import("./pages/MapaCalor"));
 const Stats = lazy(() => import("./pages/Stats"));
@@ -125,6 +126,7 @@ const App = () => (
             <Route path="/voting" element={<Voting />} />
             <Route path="/entrar" element={<Entrar />} />
             <Route path="/confirmar-voto" element={<ConfirmarVoto />} />
+            <Route path="/simpatias" element={<SimpatiasPosVoto />} />
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/mapa-calor" element={<MapaCalor />} />
             <Route path="/stats" element={<Stats />} />

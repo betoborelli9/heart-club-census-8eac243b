@@ -1086,5 +1086,15 @@
   "update": {
     "available": "A new Heart Club version is available",
     "action": "Update"
+  },
+  "sympathy_page": {
+    "heart_ok": "Your vote is recorded",
+    "title": "Teams you also like",
+    "sub": "Besides your heart club, you can pick up to 4 teams you also support.",
+    "final": "Tap a team to record it. Your choice is final.",
+    "free_slot": "Open slot",
+    "is_heart": "That's already your heart club. Pick another team.",
+    "full": "You've already picked 4 teams.",
+    "go_dashboard": "Go to dashboard"
   }
 }

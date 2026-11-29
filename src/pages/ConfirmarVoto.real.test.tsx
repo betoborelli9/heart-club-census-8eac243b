@@ -98,7 +98,7 @@ describe("ConfirmarVoto — voto gravado ao chegar logado", () => {
     });
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("accept_terms", { p_version: "1.0" }));
     expect(refreshProfile).toHaveBeenCalled(); // o app passa a saber que os Termos foram aceitos
-    await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/dashboard"));
+    await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/simpatias"));
     expect(submitVote).toHaveBeenCalledTimes(1); // nunca grava duas vezes
   });
 
@@ -219,7 +219,7 @@ describe("ConfirmarVoto — fluxo direto (aviso dos Termos já mostrado na entra
     renderPage();
     await waitFor(() => expect(submitVote).toHaveBeenCalledTimes(1));
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("accept_terms", { p_version: "1.0" }));
-    await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/dashboard"));
+    await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/simpatias"));
     expect(refreshProfile).toHaveBeenCalled();
     expect(screen.queryByRole("checkbox")).toBeNull();
     expect(screen.queryByText("entrar.yes_swear")).toBeNull();
@@ -246,20 +246,20 @@ describe("ConfirmarVoto — fluxo direto (aviso dos Termos já mostrado na entra
     expect(screen.getByText("Paris Saint Germain")).toBeTruthy();
     expect(screen.queryByText("entrar.yes_swear")).toBeNull();
     await act(async () => release());
-    await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/dashboard"));
+    await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/simpatias"));
   });
 
   it("novidades por e-mail marcada na entrada: grava no perfil", async () => {
     savePendingVote(club, [], { terms: true, news: true });
     renderPage();
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("set_email_news_opt_in", { p_opt_in: true }));
-    await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/dashboard"));
+    await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/simpatias"));
   });
 
   it("novidades desmarcada: NÃO grava nada de novidades", async () => {
     savePendingVote(club, [], { terms: true });
     renderPage();
-    await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/dashboard"));
+    await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/simpatias"));
     expect(rpc).not.toHaveBeenCalledWith("set_email_news_opt_in", expect.anything());
   });
 
@@ -271,7 +271,7 @@ describe("ConfirmarVoto — fluxo direto (aviso dos Termos já mostrado na entra
     });
     renderPage();
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("accept_terms", { p_version: "1.0" }));
-    await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/dashboard"));
+    await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/simpatias"));
     expect(submitVote).toHaveBeenCalledTimes(1);
   });
 
@@ -289,7 +289,7 @@ describe("ConfirmarVoto — fluxo direto (aviso dos Termos já mostrado na entra
     });
     await waitFor(() => expect(submitVote).toHaveBeenCalledTimes(2));
     await waitFor(() => expect(rpc).toHaveBeenCalledWith("accept_terms", { p_version: "1.0" }));
-    await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/dashboard"));
+    await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/simpatias"));
   });
 
   it("clube inválido (a validação do clube continua valendo): não entra e mostra o erro", async () => {
@@ -340,7 +340,7 @@ describe("ConfirmarVoto — marca o aparelho que já teve um voto", () => {
     expect(deviceHasVoted()).toBe(false);
     savePendingVote(club, [], { terms: true });
     renderPage();
-    await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/dashboard"));
+    await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/simpatias"));
     expect(deviceHasVoted()).toBe(true);
     expect(readVotedDevice()).toMatchObject({ clubName: "Paris Saint Germain", email: "f***n@exemplo.com" });
   });

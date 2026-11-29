@@ -126,7 +126,7 @@ describe("SympathyAddCard — simpatias no painel, depois do voto", () => {
     fireEvent.click(screen.getByText("pick-vila"));
     await new Promise((r) => setTimeout(r, 20));
     expect(updateSpy).not.toHaveBeenCalled();
-    expect(toast).toHaveBeenCalledWith({ title: "sympathy_card.already" });
+    expect(toast).toHaveBeenCalledWith({ title: "sympathy_page.is_heart" });
     expect(onChanged).not.toHaveBeenCalled();
   });
 
