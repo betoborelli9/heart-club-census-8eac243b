@@ -12,6 +12,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { projectStandings, LIVE_NOW, FINISHED, type StRow, type SeasonGame, type LiveGame } from "../_shared/standings-projection.ts";
 import { upcomingOnly, apiResponseFailed } from "../_shared/upcoming-fixtures.ts";
+import { teamDisplayName } from "../_shared/team-name-overrides.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -250,8 +251,8 @@ async function liveFromDb(teamId: number): Promise<any[]> {
     elapsed: f.elapsed,
     venue: undefined,
     league: { id: f.league_id, name: f.league_name, logo: f.league_logo, round: f.round },
-    home: { id: f.home_id, name: f.home_name, logo: f.home_logo },
-    away: { id: f.away_id, name: f.away_name, logo: f.away_logo },
+    home: { id: f.home_id, name: teamDisplayName(f.home_id, f.home_name), logo: f.home_logo },
+    away: { id: f.away_id, name: teamDisplayName(f.away_id, f.away_name), logo: f.away_logo },
     goals: { home: f.goals_home, away: f.goals_away },
     broadcasters: [],
   }));
@@ -327,8 +328,8 @@ async function getFixtures(teamId: number) {
     elapsed: f.fixture.status?.elapsed,
     venue: f.fixture.venue?.name,
     league: { id: f.league.id, name: f.league.name, logo: f.league.logo, round: f.league.round, season: f.league.season },
-    home: { id: f.teams.home.id, name: f.teams.home.name, logo: f.teams.home.logo },
-    away: { id: f.teams.away.id, name: f.teams.away.name, logo: f.teams.away.logo },
+    home: { id: f.teams.home.id, name: teamDisplayName(f.teams.home.id, f.teams.home.name), logo: f.teams.home.logo },
+    away: { id: f.teams.away.id, name: teamDisplayName(f.teams.away.id, f.teams.away.name), logo: f.teams.away.logo },
     goals: f.goals,
     broadcasters: [], // API-Football não traz broadcasters no plano padrão
   });
@@ -373,7 +374,11 @@ serve(async (req) => {
           headers: { ...corsHeaders, "Content-Type": "application/json" },
         });
       }
-      const games = await getSeasonGames(lid, sea, false, true);
+      const games = (await getSeasonGames(lid, sea, false, true)).map((g) => ({
+        ...g,
+        hn: teamDisplayName(g.h, g.hn),
+        an: teamDisplayName(g.a, g.an),
+      }));
       return new Response(JSON.stringify({ games }), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
     }
 
@@ -402,7 +407,13 @@ serve(async (req) => {
     // PRÓXIMOS jogos: só os que ainda vão acontecer, dentro de 30 dias (jogo "não iniciado" com data passada, vindo de
     // cache velho, nunca é "próximo jogo").
     const rawFixtures = await getFixtures(team.id);
-    const fixtures = { ...rawFixtures, next: upcomingOnly(rawFixtures?.next as any[]), live: await liveFromDb(team.id) };
+    const renamed = (list: any[]) =>
+      (list || []).map((f: any) => ({
+        ...f,
+        home: f.home ? { ...f.home, name: teamDisplayName(f.home.id, f.home.name) } : f.home,
+        away: f.away ? { ...f.away, name: teamDisplayName(f.away.id, f.away.name) } : f.away,
+      }));
+    const fixtures = { ...rawFixtures, next: renamed(upcomingOnly(rawFixtures?.next as any[])), live: await liveFromDb(team.id) };
 
     // VERDADE DE CAMPO (regra geral, vale para TODO clube): competição só está ativa se o time tem jogo ao vivo ou
     // próximo (até 30 dias) nela. Sem isso = temporada acabou / time eliminado / ainda não começou => nada aparece
@@ -468,7 +479,7 @@ serve(async (req) => {
               flatRows.push({
                 group: st.groups.length > 1 ? `Grupo ${gi + 1}` : null,
                 position: row.rank,
-                name: row.team?.name,
+                name: teamDisplayName(row.team?.id, row.team?.name),
                 logo: row.team?.logo,
                 teamId: row.team?.id,
                 points: row.points ?? 0,
