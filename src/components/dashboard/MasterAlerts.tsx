@@ -9,6 +9,7 @@ import { Component, type ReactNode } from "react";
 import ApiHealthAlert from "@/components/dashboard/ApiHealthAlert";
 import LovableCommitAlert from "@/components/dashboard/LovableCommitAlert";
 import DbHealthThermometers from "@/components/dashboard/DbHealthThermometers";
+import MasterEntryFunnel from "@/components/dashboard/MasterEntryFunnel";
 
 class Isolated extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
@@ -31,6 +32,9 @@ export default function MasterAlerts() {
       </Isolated>
       <Isolated>
         <LovableCommitAlert />
+      </Isolated>
+      <Isolated>
+        <MasterEntryFunnel />
       </Isolated>
       <Isolated>
         <DbHealthThermometers />
