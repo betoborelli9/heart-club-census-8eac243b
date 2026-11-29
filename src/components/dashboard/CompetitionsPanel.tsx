@@ -14,9 +14,8 @@ import { ClubLogo } from "@/components/ClubLogo";
 import LeagueLiveStrip from "@/components/dashboard/LeagueLiveStrip";
 import LeagueAllGames from "@/components/dashboard/LeagueAllGames";
 
-// "Todos os jogos do campeonato" depende da nova versão da edge function league-standings (modo schedule).
-// Fica desligado até essa função ser publicada no Supabase.
-const ALL_GAMES_ENABLED = false;
+// "Todos os jogos do campeonato" (edge function league-standings, modo schedule — publicada em 29/11/2026).
+const ALL_GAMES_ENABLED = true;
 import { cumZoneProbs, isNeutral, pctText, zoneColor, zoneLabel, zoneShort } from "@/components/clube/ClubChances";
 import { readableOnDark } from "@/lib/readable-color";
 import { supabase } from "@/integrations/supabase/client";
