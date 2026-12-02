@@ -81,12 +81,12 @@ describe("Entrar — quem já jurou lealdade e fez login não repete a escolha",
     await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/dashboard"));
   });
 
-  it("botão do Google no estilo da página /login: contorno fino, sem fundo branco, com o logo colorido", async () => {
+  it("botão do Google do visual novo: branco, bem arredondado, com o G colorido oficial", async () => {
     state.authed = false;
     renderAt(`/entrar?pv=${encodePendingVoteParam(club, [])}`);
     const btn = (await screen.findByText("entrar.google")).closest("button") as HTMLButtonElement;
-    expect(btn.className).toContain("border-border/50");
-    expect(btn.className).not.toContain("bg-white");
+    expect(btn.className).toContain("bg-white");
+    expect(btn.className).toContain("rounded-2xl");
     expect(btn.querySelector("svg path[fill='#4285F4']")).toBeTruthy();
   });
 });

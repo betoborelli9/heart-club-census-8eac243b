@@ -16,7 +16,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams, Link } from "react-router-dom";
-import { Heart, Loader2, Mail, Search } from "lucide-react";
+import { Loader2, Mail, Search } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useUser } from "@/contexts/UserContext";
@@ -43,6 +43,8 @@ import { ClubLogo } from "@/components/ClubLogo";
 import { ResultsList, useClubSearch } from "@/components/entrar/ClubSearchBox";
 import { PopularClubs } from "@/components/entrar/PopularClubs";
 import { entryVisitorId, trackEntry } from "@/lib/entry-funnel";
+import { entryAccent, HEART_ORANGE } from "@/lib/entry-accent";
+import LanguageSwitcher from "@/components/LanguageSwitcher";
 import logo from "@/assets/logo-384.png"; // cópia leve (67 KB) do logo de 1000 px: a abertura carrega rápido no celular
 
 type Stage = "intro" | "pick" | "login";
@@ -54,8 +56,9 @@ const ORIGIN_PARAM = "vi"; // id anônimo do visitante no Instagram, levado no l
 const Entrar = () => {
   const navigate = useNavigate();
   const [params] = useSearchParams();
-  const { t } = useTranslationApp();
+  const { t, language } = useTranslationApp();
   const { toast } = useToast();
+  const cardRef = useRef<HTMLDivElement | null>(null); // cartão "Seu voto": a página desce até ele ao tocar no time
   const { user, realUser, isAuthReady, isLoading, isAuthenticated, hasVoted } = useUser();
 
   // Durante o teste do Master, user é o torcedor novo de mentira; o Master de verdade é realUser.
@@ -85,7 +88,9 @@ const Entrar = () => {
   const [votedInfo, setVotedInfo] = useState(() => (!linkVote && params.get("sim") !== "1" ? readVotedDevice() : null));
   const showWelcomeBack = !!votedInfo && !isAuthenticated && !sim;
   // "Já votei — Entrar": mostra direto o Google e o link por e-mail, sem pedir clube (quem votou em outro aparelho).
-  const [signinMode, setSigninMode] = useState(false);
+  // (o botão "Já votei — Entrar" saiu da tela por decisão do visual novo: quem votou entra direto no painel; esta tela segue
+  // disponível pelo endereço /entrar?ja-votei=1)
+  const [signinMode, setSigninMode] = useState(() => params.get("ja-votei") === "1");
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState<"google" | "magic" | null>(null);
   const [iosHint, setIosHint] = useState(false);
@@ -177,6 +182,8 @@ const Entrar = () => {
     if (!sim) trackEntry("toque_time", originId);
     setHeartClub(club);
     setStage("login");
+    // a página desce sozinha até o cartão "Seu voto" ficar inteiro à vista
+    setTimeout(() => cardRef.current?.scrollIntoView?.({ behavior: "smooth", block: "center" }), 120);
   };
 
   const changeClub = () => {
@@ -371,7 +378,7 @@ const Entrar = () => {
         variant="outline"
         onClick={onGoogleClick}
         disabled={!!busy}
-        className="glass-card-hover h-14 w-full border-border/50 text-base font-medium text-foreground"
+        className="h-14 w-full rounded-2xl border-0 bg-white text-lg font-bold text-neutral-900 hover:bg-white/90 hover:text-neutral-900"
       >
         {busy === "google" ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <GoogleIcon />}
         {t("entrar.google")}
@@ -385,7 +392,7 @@ const Entrar = () => {
           {t("entrar.inapp_ios_tap")}
         </p>
       )}
-      <div className="flex items-center gap-3 text-[11px] uppercase text-white/40">
+      <div className="flex items-center gap-3 text-sm text-white/55">
         <div className="h-px flex-1 bg-white/10" />
         {t("entrar.or_email")}
         <div className="h-px flex-1 bg-white/10" />
@@ -393,10 +400,34 @@ const Entrar = () => {
     </>
   );
 
+  const accent = entryAccent(heartClub);
+  const chooseLayout = (stage === "pick" && !showWelcomeBack && !signinMode) || (stage === "login" && !!heartClub);
+  // "Qual é o time do SEU CORAÇÃO?": as 2 últimas palavras em laranja (ou na cor do time escolhido)
+  const titleWords = t("entrar.pick_title").split(" ");
+  const titleHead = titleWords.length >= 3 ? titleWords.slice(0, -2).join(" ") + " " : "";
+  const titleTail = titleWords.length >= 3 ? titleWords.slice(-2).join(" ") : t("entrar.pick_title");
+
   return (
     <div className="min-h-screen w-full max-w-full overflow-x-hidden bg-background text-white">
-      <div className="mx-auto flex w-full min-w-0 max-w-lg flex-col items-center gap-6 px-4 py-8">
-        <img src={logo} alt="Heart Club" className="h-20 w-20 object-contain" />
+      {/* faixa fina no topo: laranja do Heart Club; ao escolher o time, as cores dele */}
+      <div className="flex h-[6px] w-full" data-testid="entrar-strip">
+        {accent.strip.map((c, i) => (
+          <span key={i} className="flex-1 transition-colors duration-300" style={{ backgroundColor: c }} />
+        ))}
+      </div>
+      <div
+        className="min-h-screen w-full"
+        style={{ backgroundImage: `radial-gradient(ellipse 80% 40% at 50% 0%, ${accent.main}30, transparent 70%)` }}
+      >
+        <div className="mx-auto flex w-full min-w-0 max-w-lg flex-col items-center gap-6 px-4 pb-10 pt-4">
+          {/* cabeçalho: logo + idioma */}
+          <div className="flex w-full items-center justify-between">
+            <img src={logo} alt="Heart Club" className="h-16 w-16 object-contain mix-blend-screen" />
+            <div className="flex items-center gap-0.5 rounded-full border border-white/10 bg-white/5 pl-3" data-testid="entrar-lang">
+              <span className="text-xs font-bold text-white/80">{(language || "pt").toUpperCase()}</span>
+              <LanguageSwitcher />
+            </div>
+          </div>
 
         {/* ── BEM-VINDO DE VOLTA, TORCEDOR DO <CLUBE> (aparelho que já teve um voto, sem login) ou "Já votei — Entrar" */}
         {stage === "pick" && (showWelcomeBack || signinMode) && (
@@ -464,16 +495,25 @@ const Entrar = () => {
           </div>
         )}
 
-        {/* ── AÇÃO 1: ESCOLHER O TIME */}
-        {stage === "pick" && !showWelcomeBack && !signinMode && (
-          <div className="w-full min-w-0 space-y-5">
-            <div className="space-y-2 text-center">
-              <h1 className="text-3xl font-black italic uppercase leading-tight tracking-tighter">{t("entrar.pick_title")}</h1>
-              <p className="text-sm text-white/60">{t("entrar.pick_sub")}</p>
-            </div>
-            <div className="space-y-3">
+          {/* ── TUDO NA MESMA TELA: escolher o time e votar (Google ou e-mail) */}
+          {chooseLayout && (
+            <div className="w-full min-w-0 space-y-5">
+              <div className="space-y-3 text-center">
+                <span
+                  className="inline-block rounded-full border px-4 py-1.5 text-[11px] font-black uppercase tracking-[0.18em]"
+                  style={{ color: accent.main, borderColor: `${accent.main}66`, backgroundColor: `${accent.main}14` }}
+                >
+                  {t("entrar.census_pill")}
+                </span>
+                <h1 className="text-4xl font-black not-italic uppercase leading-[1.02] tracking-tighter">
+                  {titleHead}
+                  <span style={{ color: accent.main }}>{titleTail}</span>
+                </h1>
+                <p className="mx-auto max-w-xs text-base text-white/65">{t("entrar.pick_sub")}</p>
+              </div>
+
               <div className="relative">
-                <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-primary opacity-60" />
+                <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-white/50" />
                 <Input
                   value={heartSearch.query}
                   onChange={(e) => heartSearch.setQuery(e.target.value)}
@@ -489,84 +529,87 @@ const Entrar = () => {
                   onPick={pickHeart}
                 />
               </div>
-              {/* Os mais votados: toca no escudo do seu time, sem digitar */}
-              <PopularClubs onPick={pickHeart} />
-              {/* "Já votei — Entrar": sóbrio, do tamanho da caixa de busca; mostra direto Google/e-mail, sem pedir clube */}
-              <button
-                type="button"
-                onClick={() => setSigninMode(true)}
-                data-testid="entrar-already-voted"
-                className="h-14 w-full rounded-2xl border border-white/20 bg-card text-base font-medium text-white transition-colors hover:border-white/40 focus-visible:border-white/50 focus-visible:outline-none"
-              >
-                {t("entrar.already_voted_btn")}
-              </button>
-            </div>
-            <p className="text-center text-xs text-white/50">{t("entrar.privacy_line")}</p>
-          </div>
-        )}
 
-        {/* ── AÇÃO 2: ENTRAR (clube escolhido no topo) */}
-        {stage === "login" && heartClub && (
-          <div className="w-full min-w-0 space-y-5">
-            <div
-              className="flex w-full min-w-0 items-center gap-3 rounded-2xl border border-primary/30 bg-card p-3"
-              data-testid="entrar-chosen-club"
-            >
-              <ClubLogo src={heartClub.logo} alt={heartClub.name} size="md" />
-              <p className="min-w-0 flex-1 truncate text-lg font-black uppercase italic">{heartClub.name}</p>
-              <Heart className="h-5 w-5 shrink-0 fill-current text-primary" />
-            </div>
-            <div className="space-y-2 text-center">
-              <h1 className="text-3xl font-black italic uppercase tracking-tighter">{t("entrar.login_title")}</h1>
-              <p className="text-sm text-white/60">{t("entrar.login_sub")}</p>
-            </div>
+              {/* os mais votados: toque no escudo (só marca o time; o Google só abre no botão) */}
+              <PopularClubs onPick={pickHeart} selectedId={heartClub?.id ?? null} />
 
-            <div className="w-full min-w-0 space-y-4">
-              {googleBlock}
-              <form onSubmit={loginMagic} className="space-y-3">
-                <Input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder={t("entrar.email_placeholder")}
-                  className="h-12 rounded-xl border-white/10 bg-card"
-                />
-                <Button
-                  type="submit"
-                  disabled={!!busy || !email.trim()}
-                  variant="outline"
-                  className="h-12 w-full gap-2 rounded-xl font-bold"
-                >
-                  {busy === "magic" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}
-                  {t("entrar.send_link")}
-                </Button>
-              </form>
+              {/* cartão "Seu voto" */}
+              <div ref={cardRef} className="scroll-mt-4">
+                {!heartClub ? (
+                  <div
+                    className="rounded-3xl border border-dashed border-white/20 p-6 text-center text-base text-white/55"
+                    data-testid="entrar-pick-hint"
+                  >
+                    {t("entrar.pick_hint")}
+                  </div>
+                ) : (
+                  <div
+                    className="w-full min-w-0 space-y-4 rounded-3xl border bg-card p-5 transition-colors"
+                    style={{ borderColor: `${accent.main}99` }}
+                    data-testid="entrar-vote-card"
+                  >
+                    <div className="flex w-full min-w-0 items-center gap-3" data-testid="entrar-chosen-club">
+                      <ClubLogo src={heartClub.logo} alt={heartClub.name} size="md" />
+                      <div className="min-w-0 flex-1">
+                        <p className="text-[11px] font-bold uppercase tracking-widest text-white/55">{t("entrar.your_vote")}</p>
+                        <p className="truncate text-2xl font-black uppercase leading-tight tracking-tight">{heartClub.name}</p>
+                      </div>
+                      <button onClick={changeClub} className="shrink-0 text-sm text-white/60 underline underline-offset-2 hover:text-white">
+                        {t("entrar.change_club")}
+                      </button>
+                    </div>
+                    <div className="h-px w-full bg-white/10" />
+                    {googleBlock}
+                    <form onSubmit={loginMagic} className="space-y-3">
+                      <label className="block text-sm font-bold" htmlFor="entrar-email">
+                        {t("entrar.email_label")}
+                      </label>
+                      <div className="relative">
+                        <Mail className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-white/50" />
+                        <Input
+                          id="entrar-email"
+                          type="email"
+                          value={email}
+                          onChange={(e) => setEmail(e.target.value)}
+                          placeholder={t("entrar.email_placeholder")}
+                          className="h-14 rounded-2xl border-2 bg-transparent pl-11 text-base"
+                          style={{ borderColor: HEART_ORANGE }} /* a borda do e-mail é sempre laranja (desenho aprovado) */
+                        />
+                      </div>
+                      <Button
+                        type="submit"
+                        disabled={!!busy || !email.trim()}
+                        variant="outline"
+                        className="h-14 w-full gap-2 rounded-2xl border-white/10 bg-white/5 text-base font-bold"
+                      >
+                        {busy === "magic" ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+                        {t("entrar.send_link")}
+                      </Button>
+                    </form>
+                  </div>
+                )}
+              </div>
 
-              {/* Aviso dos Termos logo abaixo das opções de entrar: continuar = aceitar (registrado junto com o voto) */}
-              <p className="text-center text-xs leading-snug text-white/60" data-testid="entrar-terms-notice">
+              {/* aviso dos Termos: continuar = aceitar (registrado junto com o voto) */}
+              <p className="text-sm leading-snug text-white/65" data-testid="entrar-terms-notice">
                 {t("entrar.terms_notice_pre")}
-                <Link to="/termos" target="_blank" className="text-primary underline">
+                <Link to="/termos" target="_blank" className="underline" style={{ color: accent.main }}>
                   {t("entrar.terms_link")}
                 </Link>
                 {t("entrar.terms_and")}
-                <Link to="/privacidade" target="_blank" className="text-primary underline">
+                <Link to="/privacidade" target="_blank" className="underline" style={{ color: accent.main }}>
                   {t("entrar.privacy_link")}
                 </Link>
                 .
               </p>
+              <p className="text-sm text-white/55">{t("entrar.privacy_line")}</p>
             </div>
-            <p className="text-center text-xs text-white/50">{t("entrar.privacy_line")}</p>
-            <button
-              onClick={changeClub}
-              className="mx-auto block text-xs font-bold uppercase text-white/40 hover:text-white/70"
-            >
-              {t("entrar.change_club")}
-            </button>
-          </div>
-        )}
+          )}
+        </div>
       </div>
     </div>
   );
 };
 
 export default Entrar;
+

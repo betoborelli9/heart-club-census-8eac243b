@@ -83,23 +83,14 @@ describe("Entrar — 'Já votei — Entrar' e 'Bem-vindo de volta, torcedor do <
   });
   afterEach(() => uaSpy.mockRestore());
 
-  it("(a) nunca votou: busca de clube normal + botão 'Já votei — Entrar' logo abaixo dela (o link pequeno antigo some)", async () => {
+  it("(a) nunca votou: busca de clube normal e SEM botão 'Já votei — Entrar' (o visual novo tirou; quem votou entra direto no painel)", async () => {
     renderAt();
     expect(await screen.findByText("entrar.pick_title")).toBeTruthy();
-    const input = screen.getByPlaceholderText("entrar.search_placeholder");
-    const button = screen.getByTestId("entrar-already-voted") as HTMLButtonElement;
-    expect(button.textContent).toBe("entrar.already_voted_btn");
-    // fica DEPOIS da caixa de busca
-    expect(input.compareDocumentPosition(button) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
-    // sóbrio e do tamanho da caixa de busca: mesma altura e arredondamento, borda fina branca, sem degradê/sombra/brilho
-    expect(button.className).toContain("h-14");
-    expect(button.className).toContain("w-full");
-    expect(button.className).toContain("rounded-2xl");
-    expect(button.className).toContain("border-white/20");
-    expect(button.className).toContain("hover:border-white/40");
-    expect(button.className).not.toMatch(/gradient|shadow|glow|animate/);
-    expect(screen.queryByText("entrar.already_voted")).toBeNull(); // o link pequeno antigo saiu
+    expect(screen.getByPlaceholderText("entrar.search_placeholder")).toBeTruthy();
+    expect(screen.queryByTestId("entrar-already-voted")).toBeNull();
+    expect(screen.queryByText("entrar.already_voted")).toBeNull();
     expect(screen.queryByTestId("entrar-welcome-back")).toBeNull();
+    expect(screen.queryByTestId("entrar-signin")).toBeNull();
   });
 
   it("(b) votou neste aparelho, sem sessão: 'Bem-vindo de volta, torcedor do <Clube>!' com escudo, e-mail mascarado e Google — sem busca", async () => {
@@ -125,7 +116,7 @@ describe("Entrar — 'Já votei — Entrar' e 'Bem-vindo de volta, torcedor do <
     renderAt();
     fireEvent.click(await screen.findByText("entrar.back_not_you"));
     expect(await screen.findByText("entrar.pick_title")).toBeTruthy();
-    expect(screen.getByTestId("entrar-already-voted")).toBeTruthy();
+    expect(screen.getByPlaceholderText("entrar.search_placeholder")).toBeTruthy();
     expect(readVotedDevice()).toBeNull();
     expect(localStorage.getItem("hc_device_voted")).toBeNull();
     expect(document.cookie).not.toContain("hc_voted=");
@@ -138,9 +129,8 @@ describe("Entrar — 'Já votei — Entrar' e 'Bem-vindo de volta, torcedor do <
     expect(await screen.findByText("entrar.back_title_club:Vila Nova")).toBeTruthy();
   });
 
-  it("(c) votou em OUTRO aparelho: 'Já votei — Entrar' → Google e e-mail direto, sem pedir clube → Google não grava voto nenhum", async () => {
-    renderAt();
-    fireEvent.click(await screen.findByTestId("entrar-already-voted"));
+  it("(c) votou em OUTRO aparelho: /entrar?ja-votei=1 → Google e e-mail direto, sem pedir clube → Google não grava voto nenhum", async () => {
+    renderAt("/entrar?ja-votei=1"); // o modo "Já votei" segue disponível por este endereço
     expect(await screen.findByTestId("entrar-signin")).toBeTruthy();
     expect(screen.queryByPlaceholderText("entrar.search_placeholder")).toBeNull(); // sem busca de clube
     expect(screen.queryByTestId("entrar-chosen-club")).toBeNull();
@@ -157,8 +147,7 @@ describe("Entrar — 'Já votei — Entrar' e 'Bem-vindo de volta, torcedor do <
   });
 
   it("(c) por e-mail: o pedido do link não leva nenhum clube", async () => {
-    renderAt();
-    fireEvent.click(await screen.findByTestId("entrar-already-voted"));
+    renderAt("/entrar?ja-votei=1"); // o modo "Já votei" segue disponível por este endereço
     fireEvent.change(await screen.findByPlaceholderText("entrar.email_placeholder"), { target: { value: "fan@exemplo.com" } });
     fireEvent.click(screen.getByText("entrar.send_link"));
     await waitFor(() => expect(invoke).toHaveBeenCalledTimes(1));
@@ -166,8 +155,7 @@ describe("Entrar — 'Já votei — Entrar' e 'Bem-vindo de volta, torcedor do <
   });
 
   it("(c) 'Voltar' do modo entrar volta à busca de clube", async () => {
-    renderAt();
-    fireEvent.click(await screen.findByTestId("entrar-already-voted"));
+    renderAt("/entrar?ja-votei=1"); // o modo "Já votei" segue disponível por este endereço
     fireEvent.click(await screen.findByText("entrar.back"));
     expect(await screen.findByText("entrar.pick_title")).toBeTruthy();
   });
@@ -189,8 +177,7 @@ describe("Entrar — 'Já votei — Entrar' e 'Bem-vindo de volta, torcedor do <
       },
     });
     try {
-      renderAt();
-      fireEvent.click(await screen.findByTestId("entrar-already-voted"));
+      renderAt("/entrar?ja-votei=1"); // o modo "Já votei" segue disponível por este endereço
       fireEvent.click(await screen.findByText("entrar.google"));
       expect(hrefSet).toHaveBeenCalledTimes(1);
       expect(hrefSet.mock.calls[0][0]).toContain("go=google");

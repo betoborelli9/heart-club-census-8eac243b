@@ -183,7 +183,7 @@ describe("Entrar — navegador interno do Instagram/Facebook", () => {
     withUa(ANDROID_CHROME);
     renderLogin();
     expect(await screen.findByText("Vila Nova")).toBeTruthy();
-    expect(screen.getByText("entrar.login_title")).toBeTruthy();
+    expect(screen.getByTestId("entrar-vote-card")).toBeTruthy(); // cartão "Seu voto" na mesma tela
     await waitFor(() => expect(loadPendingVote()?.club.name).toBe("Vila Nova"));
     expect(loadPendingVote()?.terms).toBe(false);
   });

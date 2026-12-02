@@ -45,7 +45,7 @@ const renderEntrar = () =>
     </MemoryRouter>,
   );
 
-describe("Entrar — faixa 'Toque no seu time'", () => {
+describe("Entrar — faixa 'Mais votados até agora'", () => {
   beforeEach(() => {
     localStorage.clear();
     sessionStorage.setItem("hc_intro_seen", "1");
@@ -57,7 +57,7 @@ describe("Entrar — faixa 'Toque no seu time'", () => {
     renderEntrar();
     const tiles = await screen.findAllByTestId("entrar-popular-club");
     expect(tiles.map((t) => t.textContent)).toEqual(["Vila Nova", "Flamengo", "Goiás"]); // só os que o cadastro tem, na ordem da lista
-    expect(screen.getByTestId("entrar-already-voted")).toBeTruthy();
+    expect(screen.queryByTestId("entrar-already-voted")).toBeNull(); // o botão "Já votei" saiu do visual novo
     expect(screen.getByText("entrar.popular_title")).toBeTruthy();
     expect(screen.getByText("entrar.pick_title")).toBeTruthy();
   });
@@ -73,7 +73,8 @@ describe("Entrar — faixa 'Toque no seu time'", () => {
     await screen.findAllByTestId("entrar-popular-club");
     expect(inSpy).toHaveBeenCalledTimes(1);
     expect(inSpy.mock.calls[0][0]).toBe("nome");
-    expect(inSpy.mock.calls[0][1]).toEqual(expect.arrayContaining(["Flamengo", "Atletico Goianiense", "Vasco DA Gama"]));
+    expect(inSpy.mock.calls[0][1]).toHaveLength(6); // lista de reserva (a função do censo não respondeu)
+    expect(inSpy.mock.calls[0][1]).toEqual(expect.arrayContaining(["Vila Nova", "Flamengo", "Atletico Goianiense"]));
   });
 
   it("um toque no escudo escolhe o time e vai direto às opções de entrar (usa a linha com o código da API)", async () => {
@@ -91,7 +92,7 @@ describe("Entrar — faixa 'Toque no seu time'", () => {
     renderEntrar();
     await waitFor(() => expect(inSpy).toHaveBeenCalled());
     expect(screen.queryByTestId("entrar-popular")).toBeNull();
-    expect(screen.getByTestId("entrar-already-voted")).toBeTruthy();
+    expect(screen.getByTestId("entrar-pick-hint")).toBeTruthy();
     expect(screen.getByText("entrar.pick_title")).toBeTruthy();
   });
 });
