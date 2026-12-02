@@ -1141,5 +1141,31 @@
     "empty": "This competition's games haven't been released yet.",
     "all": "All",
     "mine": "My team only"
+  },
+  "ambassador_page": {
+    "ambassador_of": "{{club}} Ambassador",
+    "vacant": "Open post",
+    "vacant_sub": "Be the first to refer friends",
+    "in_post": "in the post for",
+    "today": "today",
+    "day": "day",
+    "days": "days",
+    "referred": "referred",
+    "your_position": "Your position in the race",
+    "you_referred_one": "You referred {{count}} friend",
+    "you_referred_other": "You referred {{count}} friends",
+    "you_are_ambassador": "You are the {{club}} ambassador! Keep the lead.",
+    "missing_one": "{{count}} more referral to become the {{club}} ambassador!",
+    "missing_other": "{{count}} more referrals to become the {{club}} ambassador!",
+    "invite_title": "Invite the crowd",
+    "your_link": "Your personal link",
+    "copy": "Copy",
+    "invite_cta": "Invite the crowd",
+    "contest_title": "The race for the post",
+    "contest_empty": "Nobody has referred yet. Be the first!",
+    "you": "you",
+    "latest_title": "Your latest referrals",
+    "latest_empty": "When a friend votes through your link, it shows up here.",
+    "voted_by_link": "{{name}} voted through your link"
   }
 }

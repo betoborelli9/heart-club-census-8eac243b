@@ -1141,5 +1141,31 @@
     "empty": "Os jogos deste campeonato ainda não foram divulgados.",
     "all": "Todos",
     "mine": "Só do meu time"
+  },
+  "ambassador_page": {
+    "ambassador_of": "Embaixador do {{club}}",
+    "vacant": "Posto livre",
+    "vacant_sub": "Seja o primeiro a indicar amigos",
+    "in_post": "no posto há",
+    "today": "hoje",
+    "day": "dia",
+    "days": "dias",
+    "referred": "indicados",
+    "your_position": "Sua posição na disputa",
+    "you_referred_one": "Você indicou {{count}} amigo",
+    "you_referred_other": "Você indicou {{count}} amigos",
+    "you_are_ambassador": "Você é o embaixador do {{club}}! Mantenha a liderança.",
+    "missing_one": "Falta {{count}} indicado para você virar o embaixador do {{club}}!",
+    "missing_other": "Faltam {{count}} indicados para você virar o embaixador do {{club}}!",
+    "invite_title": "Convide a tropa",
+    "your_link": "Seu link pessoal",
+    "copy": "Copiar",
+    "invite_cta": "Convidar a tropa",
+    "contest_title": "Disputa pelo posto",
+    "contest_empty": "Ninguém indicou ainda. Seja o primeiro!",
+    "you": "você",
+    "latest_title": "Suas últimas indicações",
+    "latest_empty": "Quando um amigo votar pelo seu link, aparece aqui.",
+    "voted_by_link": "{{name}} votou pelo seu link"
   }
 }

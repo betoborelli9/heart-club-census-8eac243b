@@ -1141,5 +1141,31 @@
     "empty": "Los partidos de este campeonato aún no se publicaron.",
     "all": "Todos",
     "mine": "Solo mi equipo"
+  },
+  "ambassador_page": {
+    "ambassador_of": "Embajador del {{club}}",
+    "vacant": "Puesto libre",
+    "vacant_sub": "Sé el primero en invitar amigos",
+    "in_post": "en el puesto hace",
+    "today": "hoy",
+    "day": "día",
+    "days": "días",
+    "referred": "invitados",
+    "your_position": "Tu posición en la disputa",
+    "you_referred_one": "Invitaste a {{count}} amigo",
+    "you_referred_other": "Invitaste a {{count}} amigos",
+    "you_are_ambassador": "¡Eres el embajador del {{club}}! Mantén el liderazgo.",
+    "missing_one": "¡Falta {{count}} invitado para que seas el embajador del {{club}}!",
+    "missing_other": "¡Faltan {{count}} invitados para que seas el embajador del {{club}}!",
+    "invite_title": "Invita a la hinchada",
+    "your_link": "Tu enlace personal",
+    "copy": "Copiar",
+    "invite_cta": "Invitar a la hinchada",
+    "contest_title": "Disputa por el puesto",
+    "contest_empty": "Nadie invitó todavía. ¡Sé el primero!",
+    "you": "tú",
+    "latest_title": "Tus últimas invitaciones",
+    "latest_empty": "Cuando un amigo vote por tu enlace, aparece aquí.",
+    "voted_by_link": "{{name}} votó por tu enlace"
   }
 }

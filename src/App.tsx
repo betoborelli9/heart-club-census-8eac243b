@@ -17,7 +17,7 @@ import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
-import { BrowserRouter, Routes, Route } from "react-router-dom";
+import { BrowserRouter, Routes, Route, Navigate } from "react-router-dom";
 import { UserProvider } from "@/contexts/UserContext";
 import { ViewedClubProvider } from "@/contexts/ViewedClubContext";
 import FeedbackWidget from "@/components/FeedbackWidget";
@@ -132,7 +132,8 @@ const App = () => (
             <Route path="/stats" element={<Stats />} />
             <Route path="/estatisticas" element={<Stats />} />
             <Route path="/ranking" element={<Stats />} />
-            <Route path="/embaixadores" element={<Ambassadors />} />
+            {/* Embaixadores e Painel do embaixador viraram uma página só (visual novo): /embaixadores leva para /embaixador */}
+            <Route path="/embaixadores" element={<Navigate to="/embaixador" replace />} />
             <Route path="/parceiro" element={<Parceiro />} />
             <Route path="/parceiro/relatorio" element={<ParceiroRelatorio />} />
             <Route path="/clube/:teamId" element={<Clube />} />
