@@ -577,7 +577,10 @@
     "confirm_territory": "Confirm your territory",
     "blocked_until_confirm": "The Heatmap is locked until you confirm where you live.",
     "open_confirmation": "Open confirmation",
-    "votes_word": "VOTES"
+    "votes_word": "VOTES",
+    "defend_title": "Defend {{city}}!",
+    "defend_sub": "Call your crowd to paint {{city}} orange on the map.",
+    "defend_btn": "Call the crowd"
   },
   "club_banner": {
     "heart_label": "Heart Club",
@@ -595,11 +598,13 @@
     }
   },
   "rivals": {
-    "title": "Rivals Monitoring",
+    "title": "Rivals in the census",
     "validating": "Validating real classics...",
     "empty": "No historic rivalry confirmed.",
     "historic": "Historic Rival",
-    "votes": "Votes"
+    "votes": "Votes",
+    "subtitle": "Who leads the derby",
+    "call_friends": "Call your friends to open a lead!"
   },
   "competitions": {
     "title": "Active Competitions",
@@ -1166,6 +1171,26 @@
     "you": "you",
     "latest_title": "Your latest referrals",
     "latest_empty": "When a friend votes through your link, it shows up here.",
-    "voted_by_link": "{{name}} voted through your link"
+    "voted_by_link": "{{name}} voted through your link",
+    "share": "Share"
+  },
+  "painel": {
+    "heart_club": "Heart club",
+    "pick_club": "Pick your heart club to see your dashboard.",
+    "map_title": "Fan map",
+    "open": "Open",
+    "map_sub": "See where the {{club}} fans are around the world",
+    "news_title": "{{club}} news",
+    "see_all": "See all",
+    "season_title": "Season",
+    "season_goals_for": "Goals scored",
+    "season_goals_against": "Goals conceded",
+    "season_wins": "Wins",
+    "season_rate": "Win rate",
+    "my_clubs": "Your clubs",
+    "profile_title": "Complete your profile",
+    "profile_sub": "Tell us your profession (optional) and help unlock the fan X-ray.",
+    "profile_save": "Save",
+    "profile_later": "Not now"
   }
 }

@@ -577,7 +577,10 @@
     "confirm_territory": "Confirma tu territorio",
     "blocked_until_confirm": "El Mapa de Calor está bloqueado hasta que confirmes dónde vives.",
     "open_confirmation": "Abrir confirmación",
-    "votes_word": "VOTOS"
+    "votes_word": "VOTOS",
+    "defend_title": "¡Defiende {{city}}!",
+    "defend_sub": "Llama a tu hinchada para pintar {{city}} de naranja en el mapa.",
+    "defend_btn": "Llamar a la hinchada"
   },
   "club_banner": {
     "heart_label": "Club del Corazón",
@@ -595,11 +598,13 @@
     }
   },
   "rivals": {
-    "title": "Monitoreo de Rivales",
+    "title": "Rivales en el censo",
     "validating": "Validando clásicos reales...",
     "empty": "Ninguna rivalidad histórica confirmada.",
     "historic": "Rival Histórico",
-    "votes": "Votos"
+    "votes": "Votos",
+    "subtitle": "Quién va adelante en el clásico",
+    "call_friends": "¡Llama a tus amigos para abrir ventaja!"
   },
   "competitions": {
     "title": "Competiciones Activas",
@@ -1166,6 +1171,26 @@
     "you": "tú",
     "latest_title": "Tus últimas invitaciones",
     "latest_empty": "Cuando un amigo vote por tu enlace, aparece aquí.",
-    "voted_by_link": "{{name}} votó por tu enlace"
+    "voted_by_link": "{{name}} votó por tu enlace",
+    "share": "Compartir"
+  },
+  "painel": {
+    "heart_club": "Club del corazón",
+    "pick_club": "Elige tu club del corazón para ver tu panel.",
+    "map_title": "Mapa de la hinchada",
+    "open": "Abrir",
+    "map_sub": "Mira dónde está la hinchada del {{club}} en el mundo",
+    "news_title": "Noticias del {{club}}",
+    "see_all": "Ver todo",
+    "season_title": "Temporada",
+    "season_goals_for": "Goles a favor",
+    "season_goals_against": "Goles en contra",
+    "season_wins": "Victorias",
+    "season_rate": "Rendimiento",
+    "my_clubs": "Tus clubes",
+    "profile_title": "Completa tu perfil",
+    "profile_sub": "Cuéntanos tu profesión (es opcional) y ayuda a desbloquear los Rayos X de la hinchada.",
+    "profile_save": "Guardar",
+    "profile_later": "Ahora no"
   }
 }

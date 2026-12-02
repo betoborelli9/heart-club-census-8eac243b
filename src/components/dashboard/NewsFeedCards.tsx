@@ -11,6 +11,7 @@ import { useEffect, useState } from "react";
 import { Zap, Loader2, ExternalLink, Clock } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useTranslationApp } from "@/hooks/useTranslationApp";
+import { ClubLogo } from "@/components/ClubLogo";
 
 interface NewsItem {
   title: string;
@@ -33,9 +34,17 @@ interface Props {
   teamName: string | null;
   primaryColor?: string;
   clubMeta?: ClubMeta | null;
+  /** visual novo do Painel: "cards" = 3 cartões (manchete, fonte, hora) com a cor do time no lugar da foto */
+  variant?: "list" | "cards";
+  limit?: number;
+  crest?: string | null;
+  nickname?: string | null;
+  bgColor?: string;
+  fgColor?: string;
+  onSeeAll?: () => void;
 }
 
-export default function NewsFeedCards({ teamName, primaryColor = "#ff6200", clubMeta }: Props) {
+export default function NewsFeedCards({ teamName, primaryColor = "#ff6200", clubMeta, variant = "list", limit = 3, crest, nickname, bgColor, fgColor = "#ffffff", onSeeAll }: Props) {
   const { t } = useTranslationApp();
   const [news, setNews] = useState<NewsItem[]>([]);
   const [loading, setLoading] = useState(false);
@@ -130,6 +139,57 @@ export default function NewsFeedCards({ teamName, primaryColor = "#ff6200", club
       cancelled = true;
     };
   }, [teamName, clubMeta?.apiId, clubMeta?.cidade, clubMeta?.pais]);
+
+  if (variant === "cards") {
+    const shownNews = news.slice(0, limit);
+    return (
+      <section className="rounded-[28px] border border-white/10 bg-zinc-950 p-4" data-testid="news-cards">
+        <div className="mb-3 flex items-center justify-between">
+          <h2 className="text-lg font-black uppercase">📰 {t("painel.news_title", { club: nickname || teamName || "" })}</h2>
+          {onSeeAll && (
+            <button onClick={onSeeAll} className="text-base font-semibold" style={{ color: "#FF5500" }} data-testid="news-see-all">
+              {t("painel.see_all")} ›
+            </button>
+          )}
+        </div>
+        {loading ? (
+          <div className="flex h-24 items-center justify-center">
+            <Loader2 className="h-5 w-5 animate-spin" style={{ color: primaryColor }} />
+          </div>
+        ) : shownNews.length === 0 ? (
+          <p className="py-4 text-center text-sm italic text-white/45">{t("news.empty_48h")}</p>
+        ) : (
+          <div className="space-y-2.5">
+            {shownNews.map((item, i) => (
+              <a
+                key={i}
+                href={item.link}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="flex items-stretch gap-3 rounded-2xl border border-white/10 bg-black/50 p-2.5 active:scale-[0.99]"
+                data-testid="news-card"
+              >
+                {/* no lugar da foto: fundo na cor do time com o escudo (nada de foto de terceiros) */}
+                <span className="flex h-[76px] w-[76px] shrink-0 items-center justify-center rounded-xl" style={{ backgroundColor: bgColor || primaryColor, color: fgColor }}>
+                  <span className="flex h-12 w-12 items-center justify-center rounded-full bg-white">
+                    <ClubLogo src={crest ?? undefined} alt={teamName || ""} clubName={teamName || undefined} size="sm" />
+                  </span>
+                </span>
+                <div className="min-w-0 flex-1">
+                  <h3 className="line-clamp-3 text-[15px] font-bold leading-snug text-white">{item.title}</h3>
+                  <p className="mt-1 truncate text-xs text-white/55">
+                    {item.source}
+                    {(item.pubDate || item.time) && <> · {item.time || timeAgo(item.pubDate)}</>}
+                    {Array.isArray(item.alsoIn) && item.alsoIn.length > 0 && <> · {t("news.also_in", { count: item.alsoIn.length })}</>}
+                  </p>
+                </div>
+              </a>
+            ))}
+          </div>
+        )}
+      </section>
+    );
+  }
 
   return (
     <section className="p-4 space-y-4">

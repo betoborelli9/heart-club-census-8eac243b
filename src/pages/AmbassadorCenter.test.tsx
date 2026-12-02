@@ -127,10 +127,14 @@ describe("Embaixador — página única (visual novo)", () => {
     expect(await screen.findByTestId("share-modal")).toBeTruthy();
   });
 
-  it("a página usa as cores do time (botão de convite na cor principal)", async () => {
+  it("botões de compartilhar nas cores das marcas (WhatsApp verde, Telegram azul, E-mail cinza, Compartilhar laranja)", async () => {
     renderPage();
-    const btn = await screen.findByTestId("open-share");
-    expect(btn.getAttribute("style")).toContain("rgb(255, 0, 0)");
+    const share = await screen.findByTestId("open-share");
+    expect(share.getAttribute("style")).toContain("rgb(255, 85, 0)");
+    expect(screen.getByTestId("share-whatsapp").getAttribute("style")).toContain("rgb(37, 211, 102)");
+    expect(screen.getByTestId("share-telegram").getAttribute("style")).toContain("rgb(0, 136, 204)");
+    expect(screen.getByTestId("share-email").getAttribute("style")).toContain("rgb(90, 90, 90)");
+    expect(screen.getByTestId("share-whatsapp").getAttribute("href")).toContain("https://wa.me/?text=");
   });
 });
 

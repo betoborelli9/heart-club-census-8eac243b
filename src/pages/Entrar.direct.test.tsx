@@ -120,16 +120,18 @@ describe("Entrar — fluxo direto (logo parado, busca, opções de entrar)", () 
       expect(screen.queryByPlaceholderText("entrar.sympathy_placeholder_n")).toBeNull();
     });
 
-    it("mostra o aviso dos Termos abaixo das opções, com links para Termos e Privacidade", async () => {
+    it("mostra o aviso dos Termos logo abaixo do campo de e-mail (antes do botão), com links para Termos e Privacidade", async () => {
       renderAt();
       await chooseClub();
       const notice = screen.getByTestId("entrar-terms-notice");
       expect(notice.textContent).toContain("entrar.terms_notice_pre");
       const hrefs = Array.from(notice.querySelectorAll("a")).map((a) => a.getAttribute("href"));
       expect(hrefs).toEqual(["/termos", "/privacidade"]);
-      // o aviso fica DEPOIS do botão de e-mail (abaixo das opções de entrar)
+      // visual novo v2: o aviso fica logo ABAIXO do campo de e-mail e ANTES do botão "Votar com meu e-mail"
       const sendLink = screen.getByText("entrar.send_link");
-      expect(sendLink.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+      expect(sendLink.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+      const emailInput = document.getElementById("entrar-email")!;
+      expect(emailInput.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
 
     it("'Trocar de clube' volta para a busca", async () => {

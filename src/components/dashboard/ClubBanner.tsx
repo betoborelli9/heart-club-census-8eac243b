@@ -29,6 +29,8 @@ interface ClubBannerProps {
   ambassadorLevel?: string | null;
   pageLabel?: string;
   showProfileInfo?: boolean;
+  /** visual novo: só o menu de atalhos (Master / Parceiro); o banner do time agora é o TeamHeroBanner */
+  navOnly?: boolean;
   clubData?: unknown;
   theme?: unknown;
 }
@@ -56,6 +58,7 @@ const ClubBanner = ({
   profileState = "",
   ambassadorLevel = null,
   showProfileInfo = false,
+  navOnly = false,
 }: ClubBannerProps) => {
   const navigate = useNavigate();
   const location = useLocation();
@@ -236,6 +239,7 @@ const ClubBanner = ({
       `}</style>
 
       <div className="overflow-hidden rounded-[2.5rem] border border-[#1a1a1a] shadow-2xl flex flex-col">
+        {!navOnly && (
         <section
           className="relative h-[180px] md:h-[180px] w-full flex items-center overflow-hidden"
           style={{
@@ -305,6 +309,7 @@ const ClubBanner = ({
             </div>
           </div>
         </section>
+        )}
 
         <nav className="flex items-center justify-center gap-1.5 bg-[#1a1a1a] px-4 py-3.5 overflow-x-auto no-scrollbar">
           <NavItem icon={Flame} label={t("club_banner.nav.heatmap")} path="/mapa-calor" active={isActive("/mapa-calor")} />

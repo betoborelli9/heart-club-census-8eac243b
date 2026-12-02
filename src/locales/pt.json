@@ -577,7 +577,10 @@
     "confirm_territory": "Confirme seu território",
     "blocked_until_confirm": "O Mapa de Calor está bloqueado até você confirmar onde mora.",
     "open_confirmation": "Abrir confirmação",
-    "votes_word": "VOTOS"
+    "votes_word": "VOTOS",
+    "defend_title": "Defenda {{city}}!",
+    "defend_sub": "Chame a tropa para pintar {{city}} de laranja no mapa.",
+    "defend_btn": "Chamar a tropa"
   },
   "club_banner": {
     "heart_label": "Clube do Coração",
@@ -595,11 +598,13 @@
     }
   },
   "rivals": {
-    "title": "Monitoramento de Rivais",
+    "title": "Rivais no censo",
     "validating": "Validando clássicos reais...",
     "empty": "Nenhuma rivalidade histórica confirmada.",
     "historic": "Rival Histórico",
-    "votes": "Votos"
+    "votes": "Votos",
+    "subtitle": "Quem está na frente no clássico",
+    "call_friends": "Chame os amigos para abrir vantagem!"
   },
   "competitions": {
     "title": "Competições Ativas",
@@ -1166,6 +1171,26 @@
     "you": "você",
     "latest_title": "Suas últimas indicações",
     "latest_empty": "Quando um amigo votar pelo seu link, aparece aqui.",
-    "voted_by_link": "{{name}} votou pelo seu link"
+    "voted_by_link": "{{name}} votou pelo seu link",
+    "share": "Compartilhar"
+  },
+  "painel": {
+    "heart_club": "Clube do coração",
+    "pick_club": "Escolha o seu clube do coração para ver o seu painel.",
+    "map_title": "Mapa da torcida",
+    "open": "Abrir",
+    "map_sub": "Veja onde a torcida do {{club}} está pelo mundo",
+    "news_title": "Notícias do {{club}}",
+    "see_all": "Ver tudo",
+    "season_title": "Temporada",
+    "season_goals_for": "Gols marcados",
+    "season_goals_against": "Gols sofridos",
+    "season_wins": "Vitórias",
+    "season_rate": "Aproveitamento",
+    "my_clubs": "Seus clubes",
+    "profile_title": "Complete seu perfil",
+    "profile_sub": "Conte sua profissão (é opcional) e ajude a liberar o Raio-X da torcida.",
+    "profile_save": "Salvar",
+    "profile_later": "Agora não"
   }
 }

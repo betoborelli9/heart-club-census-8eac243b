@@ -8,7 +8,7 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Check, Copy, Crown, Loader2, Megaphone } from "lucide-react";
+import { Check, Copy, Crown, Loader2, Mail, Megaphone, MessageCircle, Send, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import { useUser } from "@/contexts/UserContext";
 import { useViewedClubOptional } from "@/contexts/ViewedClubContext";
@@ -64,7 +64,11 @@ export default function AmbassadorCenter() {
   const [copied, setCopied] = useState(false);
 
   const myCode = profile?.codigo_indicacao ?? null;
+  const shareBody = t("components.share_tropa.invite_text");
   const inviteUrl = useMemo(() => `https://heartclubapp.com/convite?ref=${encodeURIComponent(myCode ?? user?.id ?? "")}`, [myCode, user?.id]);
+  const shareText = `${shareBody}
+
+${inviteUrl}`;
 
   useEffect(() => {
     if (isLoading) return;
@@ -174,18 +178,25 @@ export default function AmbassadorCenter() {
           </p>
           <div className="flex gap-2">
             <input readOnly value={inviteUrl} className="min-w-0 flex-1 rounded-2xl bg-white/5 px-3 py-3 text-xs" aria-label={t("ambassador_page.your_link")} />
-            <button onClick={copyLink} className="flex shrink-0 items-center gap-1.5 rounded-2xl border border-white/15 px-4 text-sm font-bold" data-testid="copy-link">
+            <button onClick={copyLink} className="flex shrink-0 items-center gap-1.5 rounded-2xl px-4 text-sm font-extrabold text-white" style={{ backgroundColor: "#FF5500" }} data-testid="copy-link">
               {copied ? <Check className="h-4 w-4" /> : <Copy className="h-4 w-4" />} {t("ambassador_page.copy")}
             </button>
           </div>
-          <button
-            onClick={() => setShareOpen(true)}
-            className="mt-3 flex h-14 w-full items-center justify-center gap-2 rounded-2xl text-lg font-black text-white active:scale-[0.98]"
-            style={{ backgroundColor: team.palette.primary, color: team.palette.onPrimary }}
-            data-testid="open-share"
-          >
-            <Megaphone className="h-5 w-5" /> {t("ambassador_page.invite_cta")}
-          </button>
+          {/* botões nas cores das marcas (WhatsApp verde, Telegram azul, E-mail cinza, Compartilhar laranja) */}
+          <div className="mt-3 grid grid-cols-2 gap-2.5" data-testid="share-buttons">
+            <a href={`https://wa.me/?text=${encodeURIComponent(shareText)}`} target="_blank" rel="noopener noreferrer" className="flex h-14 items-center justify-center gap-2 rounded-2xl text-base font-extrabold text-white active:scale-[0.98]" style={{ backgroundColor: "#25D366" }} data-testid="share-whatsapp">
+              <MessageCircle className="h-5 w-5" /> WhatsApp
+            </a>
+            <a href={`https://t.me/share/url?url=${encodeURIComponent(inviteUrl)}&text=${encodeURIComponent(shareBody)}`} target="_blank" rel="noopener noreferrer" className="flex h-14 items-center justify-center gap-2 rounded-2xl text-base font-extrabold text-white active:scale-[0.98]" style={{ backgroundColor: "#0088CC" }} data-testid="share-telegram">
+              <Send className="h-5 w-5" /> Telegram
+            </a>
+            <a href={`mailto:?subject=${encodeURIComponent("Heart Club")}&body=${encodeURIComponent(shareText)}`} className="flex h-14 items-center justify-center gap-2 rounded-2xl text-base font-extrabold text-white active:scale-[0.98]" style={{ backgroundColor: "#5A5A5A" }} data-testid="share-email">
+              <Mail className="h-5 w-5" /> E-mail
+            </a>
+            <button onClick={() => setShareOpen(true)} className="flex h-14 items-center justify-center gap-2 rounded-2xl text-base font-extrabold text-white active:scale-[0.98]" style={{ backgroundColor: "#FF5500" }} data-testid="open-share">
+              <Share2 className="h-5 w-5" /> {t("ambassador_page.share")}
+            </button>
+          </div>
         </section>
         <ShareTropaModal open={shareOpen} onOpenChange={setShareOpen} refCode={myCode ?? user?.id} />
 

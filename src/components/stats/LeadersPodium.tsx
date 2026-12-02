@@ -17,15 +17,17 @@ const MEDAL = [
 /** ordem na tela: 2º, 1º, 3º (a ordem no HTML é 1º, 2º, 3º — o `order` do CSS embaralha só o visual) */
 const VISUAL_ORDER = [2, 1, 3];
 
-export function LeadersPodium({ entries, accent }: { entries: PodiumEntry[]; accent: string }) {
+/** variant "medals": ouro, prata e bronze (Ranking). variant "rivals": rivais em cinza e a vela do time do torcedor na cor dele (Painel). */
+export function LeadersPodium({ entries, accent, variant = "medals" }: { entries: PodiumEntry[]; accent: string; variant?: "medals" | "rivals" }) {
   const top = entries.slice(0, 3);
   if (top.length === 0) return null;
   return (
     <div className="flex items-end justify-center gap-3" data-testid="leaders-podium">
       {top.map((e, i) => {
         const m = MEDAL[i];
-        const body = e.isMine ? `linear-gradient(180deg,${accent} 0%,${accent}AA 100%)` : m.body;
-        const glow = e.isMine ? `${accent}99` : m.glow;
+        const grey = variant === "rivals";
+        const body = e.isMine ? `linear-gradient(180deg,${accent} 0%,${accent}AA 100%)` : grey ? "linear-gradient(180deg,#7A7A7A 0%,#3E3E3E 100%)" : m.body;
+        const glow = e.isMine ? `${accent}99` : grey ? "rgba(150,150,150,0.25)" : m.glow;
         return (
           <div key={e.club} className="flex min-w-0 flex-1 flex-col items-center" style={{ order: VISUAL_ORDER[i] }} data-testid="podium-slot" data-place={i + 1}>
             <span className="flex h-[58px] w-[58px] items-center justify-center rounded-full bg-white" style={{ boxShadow: `0 0 18px ${glow}` }}>
@@ -46,7 +48,7 @@ export function LeadersPodium({ entries, accent }: { entries: PodiumEntry[]; acc
               <span className="h-3 w-[2px]" style={{ background: m.glow }} />
             </div>
             <p className="mt-1 max-w-full truncate text-center text-[12px] text-white/80">
-              {m.label} · <span className={e.isMine ? "font-black text-white" : ""}>{e.club}</span>
+              {grey ? null : <>{m.label} · </>}<span className={e.isMine ? "font-black text-white" : ""}>{e.club}</span>
             </p>
           </div>
         );

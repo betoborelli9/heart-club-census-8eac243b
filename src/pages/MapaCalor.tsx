@@ -29,6 +29,9 @@ import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { useUser } from "@/contexts/UserContext";
 import { useViewedClub } from "@/contexts/ViewedClubContext";
+import { useVoteNumbers } from "@/hooks/useVoteNumbers";
+import ShareTropaModal from "@/components/dashboard/ShareTropaModal";
+import { percentText } from "@/lib/vote-visibility";
 import { supabase } from "@/integrations/supabase/client";
 import { ClubLogo } from "@/components/ClubLogo";
 import { searchClubsLocal, ClubSearchResult } from "@/lib/search-clubs";
@@ -118,14 +121,15 @@ function countryIso2FromName(country: string): string | null {
 
 /* Paleta War Room (laranja imediato → laranja profundo) */
 
+// Escala laranja aprovada (visual novo): #F7A35C (pouco voto) -> #6E2A0B (muito voto). Sem brilho; com 1 voto o lugar já é pintado.
 const HEAT_PALETTE = [
-  "#ffb36b", // 1 voto já aparece claramente
-  "#ff9340",
-  "#ff7a1f",
-  "#ff6200", // marca
-  "#d94f00",
-  "#a83a00",
-  "#6f2500", // máximo
+  "#f7a35c",
+  "#e08f4f",
+  "#c97b41",
+  "#b36734",
+  "#9c5226",
+  "#853e19",
+  "#6e2a0b",
 ];
 
 // Escala invasora (Time Consultado): Lilás → Roxo
@@ -851,6 +855,7 @@ const MapaCalor = () => {
   const [searchQuery, setSearchQuery] = useState("");
   const [searchResults, setSearchResults] = useState<ClubSearchResult[]>([]);
   const [citySearchQuery, setCitySearchQuery] = useState("");
+  const [shareOpen, setShareOpen] = useState(false);
   const [citySearchResults, setCitySearchResults] = useState<CityHit[]>([]);
   const [citySearchLoading, setCitySearchLoading] = useState(false);
   const citySearchDebounce = useRef<ReturnType<typeof setTimeout>>();
@@ -1039,6 +1044,9 @@ const MapaCalor = () => {
   }, [activeClubName, compareClubName, viewMode, activeCountry, activeState, activeCity, explicitGeneral, viewedClubReady]);
 
   const totalVotes = useMemo(() => heatData.reduce((s, e) => s + Number(e.votes), 0), [heatData]);
+  // Visual novo: o torcedor vê PERCENTUAL, não quantidade, até o censo passar de 10.000 votos (admin/master sempre veem tudo)
+  const showNumbers = useVoteNumbers();
+  const fmtV = useCallback((n: number, total: number) => (showNumbers ? fmt(n) : percentText(Number(n), total) ?? "—"), [showNumbers]);
 
   useEffect(() => {
     let cancelled = false;
@@ -1574,8 +1582,8 @@ const MapaCalor = () => {
     (feature: any, layer: any) => {
       const { name, votes, heartVotes, invaderVotes } = lookupVotesForFeature(feature?.properties);
       const breakdown = compareClubName
-        ? `<div style="color:#ff6200;font-weight:900;font-size:10px;margin-top:2px">❤️ ${fmt(heartVotes)}</div><div style="color:#b066ff;font-weight:900;font-size:10px">⚔️ ${fmt(invaderVotes)}</div>`
-        : `<div style="color:#ff6200;font-weight:900;font-size:11px;margin-top:2px">${fmt(votes)} ${t("heatmap.votes_word")}</div>`;
+        ? `<div style="color:#ff6200;font-weight:900;font-size:10px;margin-top:2px">❤️ ${fmtV(heartVotes, totalVotes)}</div><div style="color:#b066ff;font-weight:900;font-size:10px">⚔️ ${fmtV(invaderVotes, totalVotes)}</div>`
+        : `<div style="color:#ff6200;font-weight:900;font-size:11px;margin-top:2px">${fmtV(votes, totalVotes)}${showNumbers ? " " + t("heatmap.votes_word") : ""}</div>`;
       layer.bindTooltip(
         `<div style="font-family:Verdana,sans-serif"><div style="font-weight:900;font-style:italic;text-transform:uppercase;font-size:11px;color:#fff">${name}</div>${breakdown}</div>`,
         { sticky: true, direction: "top", opacity: 0.95, className: "war-tooltip" },
@@ -1603,7 +1611,7 @@ const MapaCalor = () => {
         },
       });
     },
-    [lookupVotesForFeature, viewMode, activeState, goCountry, goState, goCity, compareClubName, t],
+    [lookupVotesForFeature, viewMode, activeState, goCountry, goState, goCity, compareClubName, t, fmtV, totalVotes, showNumbers],
   );
 
   const geoKey = useMemo(
@@ -1756,14 +1764,18 @@ const MapaCalor = () => {
                         </h3>
                       </div>
                     </div>
-                    <p className="text-[9px] text-muted-foreground font-black uppercase">{t("heatmap.total_visible")}</p>
-                    <p className="text-base text-primary font-black italic">
-                      {fmt(heartCompareData?.totalVotes ?? totalVotes)}
-                    </p>
+                    {showNumbers && (
+                      <>
+                        <p className="text-[9px] text-muted-foreground font-black uppercase">{t("heatmap.total_visible")}</p>
+                        <p className="text-base text-primary font-black italic">
+                          {fmt(heartCompareData?.totalVotes ?? totalVotes)}
+                        </p>
+                      </>
+                    )}
                     {heartCompareData?.topRegion && (
                       <p className="text-[8px] text-muted-foreground mt-1 truncate">
                         {t("heatmap.top")} <span className="font-black uppercase">{heartCompareData.topRegion.region}</span> (
-                        {fmt(heartCompareData.topRegion.votes)})
+                        {fmtV(heartCompareData.topRegion.votes, heartCompareData.totalVotes)})
                       </p>
                     )}
                   </div>
@@ -1788,14 +1800,18 @@ const MapaCalor = () => {
                       </div>
                       {compareData.totalVotes > 0 ? (
                         <>
-                          <p className="text-[9px] text-muted-foreground font-black uppercase">{t("heatmap.total_visible")}</p>
-                          <p className="text-base font-black italic" style={{ color: HEAT_PALETTE[3] }}>
-                            {fmt(compareData.totalVotes)}
-                          </p>
+                          {showNumbers && (
+                            <>
+                              <p className="text-[9px] text-muted-foreground font-black uppercase">{t("heatmap.total_visible")}</p>
+                              <p className="text-base font-black italic" style={{ color: HEAT_PALETTE[3] }}>
+                                {fmt(compareData.totalVotes)}
+                              </p>
+                            </>
+                          )}
                           {compareData.topRegion && (
                             <p className="text-[8px] text-muted-foreground mt-1 truncate">
                               {t("heatmap.top")} <span className="font-black uppercase">{compareData.topRegion.region}</span> (
-                              {fmt(compareData.topRegion.votes)})
+                              {fmtV(compareData.topRegion.votes, compareData.totalVotes)})
                             </p>
                           )}
                         </>
@@ -1838,7 +1854,7 @@ const MapaCalor = () => {
                           <span className="font-black italic uppercase truncate text-left">
                             {c.city} <span className="text-muted-foreground font-normal">/ {c.state}</span>
                           </span>
-                          <span className="font-black text-primary shrink-0">{fmt(Number(c.votes))}</span>
+                          <span className="font-black text-primary shrink-0">{fmtV(Number(c.votes), totalVotes)}</span>
                         </button>
                       ))}
                     </div>
@@ -1885,7 +1901,7 @@ const MapaCalor = () => {
                             </span>
                             <span className="truncate group-hover:text-primary transition-colors">{entry.region}</span>
                           </span>
-                          <span className="font-black text-primary shrink-0">{fmt(v)}</span>
+                          <span className="font-black text-primary shrink-0">{fmtV(v, ranking.reduce((a, r) => a + Number(r.votes), 0))}</span>
                         </div>
                         <div className="h-1 w-full bg-white/5 rounded-full overflow-hidden">
                           <motion.div
@@ -1902,6 +1918,18 @@ const MapaCalor = () => {
                 </div>
               )}
             </div>
+
+            {/* Chamado para pintar o lugar (visual novo): usa a cidade do torcedor e chama a tropa */}
+            {activeClubName && (simProfile as any)?.cidade && (
+              <div className="rounded-[24px] border border-[#FF5500]/40 bg-[#FF5500]/10 p-4 text-center" data-testid="defend-city">
+                <p className="text-base font-black uppercase">{t("heatmap.defend_title", { city: (simProfile as any).cidade })}</p>
+                <p className="mt-1 text-sm text-white/70">{t("heatmap.defend_sub", { city: (simProfile as any).cidade })}</p>
+                <button onClick={() => setShareOpen(true)} className="mt-3 h-12 w-full rounded-2xl text-base font-extrabold text-white active:scale-[0.98]" style={{ backgroundColor: "#FF5500" }} data-testid="defend-city-btn">
+                  📣 {t("heatmap.defend_btn")}
+                </button>
+                <ShareTropaModal open={shareOpen} onOpenChange={setShareOpen} refCode={(simProfile as any)?.codigo_indicacao ?? user?.id} />
+              </div>
+            )}
 
             {viewMode === "city" && activeCity && (
               <div className="rounded-[24px] bg-black/40 backdrop-blur-xl border border-primary/20 p-4">
@@ -1928,7 +1956,7 @@ const MapaCalor = () => {
                             {c.club === heartClubName && <span className="text-primary text-[8px] shrink-0">❤️</span>}
                             {c.club === compareClubName && <span className="text-[8px] shrink-0">⚔️</span>}
                           </span>
-                          <span className="font-black text-primary shrink-0">{fmt(Number(c.votes))}</span>
+                          <span className="font-black text-primary shrink-0">{fmtV(Number(c.votes), cityClubs.reduce((a, r) => a + Number(r.votes), 0))}</span>
                         </div>
                       );
                     })}

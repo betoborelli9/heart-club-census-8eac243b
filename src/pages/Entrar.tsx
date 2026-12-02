@@ -597,6 +597,18 @@ const Entrar = () => {
                           style={{ borderColor: HEART_ORANGE }} /* a borda do e-mail é sempre laranja (desenho aprovado) */
                         />
                       </div>
+                      {/* aviso dos Termos: continuar = aceitar (registrado junto com o voto) */}
+                      <p className="text-sm leading-snug text-white/65" data-testid="entrar-terms-notice">
+                        {t("entrar.terms_notice_pre")}
+                        <Link to="/termos" target="_blank" className="underline" style={{ color: accent.main }}>
+                          {t("entrar.terms_link")}
+                        </Link>
+                        {t("entrar.terms_and")}
+                        <Link to="/privacidade" target="_blank" className="underline" style={{ color: accent.main }}>
+                          {t("entrar.privacy_link")}
+                        </Link>
+                        .
+                      </p>
                       <Button
                         type="submit"
                         disabled={!!busy || !email.trim()}
@@ -611,18 +623,6 @@ const Entrar = () => {
                 )}
               </div>
 
-              {/* aviso dos Termos: continuar = aceitar (registrado junto com o voto) */}
-              <p className="text-sm leading-snug text-white/65" data-testid="entrar-terms-notice">
-                {t("entrar.terms_notice_pre")}
-                <Link to="/termos" target="_blank" className="underline" style={{ color: accent.main }}>
-                  {t("entrar.terms_link")}
-                </Link>
-                {t("entrar.terms_and")}
-                <Link to="/privacidade" target="_blank" className="underline" style={{ color: accent.main }}>
-                  {t("entrar.privacy_link")}
-                </Link>
-                .
-              </p>
               <p className="text-sm text-white/55">{t("entrar.privacy_line")}</p>
             </div>
           )}

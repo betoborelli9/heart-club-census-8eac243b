@@ -10,6 +10,8 @@ import ShareTropaModal from "@/components/dashboard/ShareTropaModal";
 import { ClubLogo } from "@/components/ClubLogo";
 import { useTranslationApp } from "@/hooks/useTranslationApp";
 import { norm as normalizeName } from "@/lib/rivalries";
+import { LeadersPodium, type PodiumEntry } from "@/components/stats/LeadersPodium";
+import { percentText } from "@/lib/vote-visibility";
 
 type RivalItem = {
   name: string;
@@ -25,6 +27,7 @@ export default function RivalsColumn({ clubName, refCode, primaryColor = "#ff620
   const [rivals, setRivals] = useState<RivalItem[]>([]);
   const [loading, setLoading] = useState(false);
   const [shareOpen, setShareOpen] = useState(false);
+  const [ownVotes, setOwnVotes] = useState(0);
 
   useEffect(() => {
     let cancelled = false;
@@ -62,14 +65,16 @@ export default function RivalsColumn({ clubName, refCode, primaryColor = "#ff620
         const rivalNames = baseList.map((r) => r.name);
         let votesMap: Record<string, number> = {};
         if (rivalNames.length) {
+          // o próprio time entra na conta para o pódio (a vela do torcedor)
           const { data: counts } = await supabase.rpc("get_votes_count_by_clubs_fuzzy" as any, {
-            p_club_names: rivalNames,
+            p_club_names: [clubName, ...rivalNames],
           });
           (counts || []).forEach((row: any) => {
             votesMap[row.clube_nome] = Number(row.votes) || 0;
           });
         }
         if (cancelled) return;
+        setOwnVotes(votesMap[clubName] || 0);
         setRivals(baseList.map((r) => ({ ...r, votes: votesMap[r.name] || 0 })));
       };
 
@@ -197,65 +202,44 @@ export default function RivalsColumn({ clubName, refCode, primaryColor = "#ff620
     };
   }, [clubName]);
 
+  // PÓDIO EM VELAS: o time do torcedor + os 2 rivais mais fortes; 1º no meio e mais alto, 2º à esquerda, 3º à direita.
+  // A porcentagem é a fatia de cada um entre os que aparecem (nada de número de votos).
+  const group = [{ name: clubName as string, logo: null as string | null, votes: ownVotes, mine: true }, ...rivals.slice(0, 2).map((r) => ({ name: r.name, logo: r.logo, votes: r.votes ?? 0, mine: false }))]
+    .sort((x, y) => y.votes - x.votes);
+  const groupTotal = group.reduce((acc, g) => acc + g.votes, 0);
+  const entries: PodiumEntry[] = group.map((g) => ({ club: g.name, logo: g.logo ?? undefined, pct: percentText(g.votes, groupTotal), isMine: g.mine }));
+
   return (
-    <section className="space-y-4 rounded-[32px] p-5 bg-white/[0.02] border border-white/5 backdrop-blur-md shadow-2xl">
-      <header className="flex items-center gap-2 mb-2">
-        <Swords className="w-4 h-4" style={{ color: primaryColor }} />
-        <h2 className="text-[11px] font-black uppercase italic tracking-widest text-white/60">
+    <section className="space-y-4 rounded-[28px] border border-white/10 bg-zinc-950 p-5" data-testid="rivals-podium">
+      <header className="mb-1">
+        <h2 className="flex items-center gap-2 text-lg font-black uppercase">
+          <Swords className="h-5 w-5" style={{ color: primaryColor }} />
           {t("rivals.title")}
         </h2>
+        <p className="mt-1 text-sm text-white/60">{t("rivals.subtitle")}</p>
       </header>
 
-      <div className="space-y-3">
-        {loading ? (
-          <div className="py-4 flex items-center justify-center gap-2 text-[10px] text-white/35 uppercase font-black italic">
-            <Loader2 className="w-3.5 h-3.5 animate-spin" style={{ color: primaryColor }} />
-            {t("rivals.validating")}
-          </div>
-        ) : rivals.length === 0 ? (
-          <div className="py-4 text-center text-[10px] text-white/25 uppercase font-black italic">
-            {t("rivals.empty")}
-          </div>
-        ) : (
-          rivals.map((rival, i) => (
-            <div
-              key={i}
-              className="flex items-center gap-2.5 p-2.5 rounded-2xl bg-white/[0.04] border border-white/10 backdrop-blur-xl hover:bg-white/[0.07] hover:border-white/20 transition-all group"
-            >
-              <div className="w-9 h-9 shrink-0 flex items-center justify-center bg-black/40 rounded-lg p-1 border border-white/10 group-hover:border-white/20 transition-colors">
-                <ClubLogo
-                  src={rival.logo || undefined}
-                  alt={`${rival.name}`}
-                  size="md"
-                  className="w-full h-full rounded-lg bg-transparent group-hover:scale-110 transition-transform duration-500"
-                  loading="eager"
-                  fetchPriority="high"
-                />
-              </div>
-              <div className="flex-1 min-w-0">
-                <h3 className="text-[11px] font-black uppercase italic text-white leading-tight break-words">
-                  {rival.name}
-                </h3>
-                <span className="text-[8px] font-bold text-white/30 uppercase truncate block leading-tight mt-0.5">
-                  {[rival.city, rival.country].filter(Boolean).join(" • ") || t("rivals.historic")}
-                </span>
-              </div>
-              <div className="shrink-0 flex flex-col items-end leading-none">
-                <span
-                  className="text-sm font-black italic tabular-nums"
-                  style={{ color: primaryColor }}
-                >
-                  {(rival.votes ?? 0).toLocaleString()}
-                </span>
-                <span className="text-[7px] font-black uppercase italic text-white/40 tracking-widest mt-0.5">
-                  {t("rivals.votes")}
-                </span>
-              </div>
-            </div>
-          ))
-        )}
-      </div>
-
+      {loading ? (
+        <div className="flex items-center justify-center gap-2 py-6 text-[10px] font-black uppercase italic text-white/35">
+          <Loader2 className="h-3.5 w-3.5 animate-spin" style={{ color: primaryColor }} />
+          {t("rivals.validating")}
+        </div>
+      ) : rivals.length === 0 ? (
+        <div className="py-6 text-center text-[10px] font-black uppercase italic text-white/25">{t("rivals.empty")}</div>
+      ) : (
+        <>
+          <LeadersPodium entries={entries} accent={primaryColor} variant="rivals" />
+          <button
+            onClick={() => setShareOpen(true)}
+            className="mx-auto flex items-center gap-2 rounded-2xl px-4 py-2.5 text-sm font-extrabold active:scale-95"
+            style={{ backgroundColor: `${primaryColor}26`, color: primaryColor }}
+            data-testid="rivals-cta"
+          >
+            <Megaphone className="h-4 w-4" /> {t("rivals.call_friends")}
+          </button>
+        </>
+      )}
+      <ShareTropaModal open={shareOpen} onOpenChange={setShareOpen} refCode={refCode} />
     </section>
   );
 }
