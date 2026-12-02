@@ -158,7 +158,30 @@
       "copied_desc": "Share it with the fans 🔥"
     },
     "share_of": "{{pct}} of votes",
-    "share_hint": "The percentage is the share of Heart Club votes in this view. It is not a share of all football fans."
+    "share_hint": "The percentage is the share of Heart Club votes in this view. It is not a share of all football fans.",
+    "new": {
+      "title": "Ranking",
+      "subtitle": "Who has the biggest fan base in the census",
+      "tab_heart": "Heart",
+      "tab_sympathy": "Sympathy",
+      "pill_world": "World",
+      "pill_my_hood": "My neighborhood",
+      "tag_heart": "Heart club",
+      "tag_radar": "Radar",
+      "pos_world": "worldwide",
+      "pos_in_country": "in {{scope}}",
+      "pos_in": "in {{scope}}",
+      "week": "this week",
+      "of_votes": "of the votes",
+      "close_to": "Almost there: pass",
+      "leader_msg": "You lead! Defend the top spot.",
+      "no_row_msg": "Rally the crowd to enter the ranking.",
+      "leaders": "Leaders in {{scope}}",
+      "see_all": "See all clubs ›",
+      "see_less": "See less",
+      "your_team": "your team",
+      "since": "since {{year}}"
+    }
   },
   "common": {
     "copy": "Copy",

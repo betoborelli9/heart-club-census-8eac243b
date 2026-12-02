@@ -158,7 +158,30 @@
       "copied_desc": "Comparte con la hinchada 🔥"
     },
     "share_of": "{{pct}} de los votos",
-    "share_hint": "El porcentaje es la parte de los votos de Heart Club en este recorte. No es el porcentaje de la afición del fútbol."
+    "share_hint": "El porcentaje es la parte de los votos de Heart Club en este recorte. No es el porcentaje de la afición del fútbol.",
+    "new": {
+      "title": "Ranking",
+      "subtitle": "Quién tiene la mayor hinchada en el censo",
+      "tab_heart": "Corazón",
+      "tab_sympathy": "Simpatía",
+      "pill_world": "Mundo",
+      "pill_my_hood": "Mi barrio",
+      "tag_heart": "Club del corazón",
+      "tag_radar": "Radar",
+      "pos_world": "en el mundo",
+      "pos_in_country": "en {{scope}}",
+      "pos_in": "en {{scope}}",
+      "week": "en la semana",
+      "of_votes": "de los votos",
+      "close_to": "Falta poco para pasar al",
+      "leader_msg": "¡Lideras! Defiende la punta.",
+      "no_row_msg": "Convoca a la hinchada para entrar al ranking.",
+      "leaders": "Los líderes en {{scope}}",
+      "see_all": "Ver todos los clubes ›",
+      "see_less": "Ver menos",
+      "your_team": "tu equipo",
+      "since": "desde {{year}}"
+    }
   },
   "common": {
     "copy": "Copiar",

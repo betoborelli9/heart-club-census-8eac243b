@@ -158,7 +158,30 @@
       "copied_desc": "Compartilhe com a torcida 🔥"
     },
     "share_of": "{{pct}} dos votos",
-    "share_hint": "A porcentagem é a fatia dos votos do Heart Club neste recorte. Não é a porcentagem da torcida do futebol."
+    "share_hint": "A porcentagem é a fatia dos votos do Heart Club neste recorte. Não é a porcentagem da torcida do futebol.",
+    "new": {
+      "title": "Ranking",
+      "subtitle": "Quem tem a maior torcida no censo",
+      "tab_heart": "Coração",
+      "tab_sympathy": "Simpatia",
+      "pill_world": "Mundo",
+      "pill_my_hood": "Meu bairro",
+      "tag_heart": "Clube do coração",
+      "tag_radar": "Radar",
+      "pos_world": "no mundo",
+      "pos_in_country": "no {{scope}}",
+      "pos_in": "em {{scope}}",
+      "week": "na semana",
+      "of_votes": "dos votos",
+      "close_to": "Falta pouco para passar o",
+      "leader_msg": "Você lidera! Defenda a ponta.",
+      "no_row_msg": "Convoque a tropa para entrar no ranking.",
+      "leaders": "Os líderes no {{scope}}",
+      "see_all": "Ver todos os clubes ›",
+      "see_less": "Ver menos",
+      "your_team": "seu time",
+      "since": "desde {{year}}"
+    }
   },
   "common": {
     "copy": "Copiar",
