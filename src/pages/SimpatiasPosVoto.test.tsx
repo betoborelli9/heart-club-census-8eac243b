@@ -1,0 +1,172 @@
+// @vitest-environment jsdom
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
+
+// Visual novo da tela pós-voto (/simpatias): banner na cor do time, 4 vagas, "Mais escolhidos", busca e "Ir para o meu painel".
+const state = { simActive: false, saved: [] as string[], ranking: [] as any[] };
+const saveSympathy = vi.fn(async (_uid: string, club: any) => {
+  state.saved = [...state.saved, club.name];
+  return state.saved;
+});
+const setSimSympathies = vi.fn();
+
+const clubRows = [
+  { id: 1, nome: "Flamengo", nome_curto: "FLA", api_id: "127", escudo_url: "x/127.png", cor_primaria: "#C60C30", cor_secundaria: "#000000" },
+  { id: 2, nome: "Goias", nome_curto: "GOI", api_id: "151", escudo_url: "x/151.png", cor_primaria: "#006633", cor_secundaria: "#FFFFFF" },
+  { id: 3, nome: "Corinthians", nome_curto: "COR", api_id: "131", escudo_url: "x/131.png", cor_primaria: "#FFFFFF", cor_secundaria: "#000000" },
+  { id: 4, nome: "Palmeiras", nome_curto: "PAL", api_id: "121", escudo_url: "x/121.png", cor_primaria: "#006437", cor_secundaria: "#FFFFFF" },
+  { id: 5, nome: "Vasco DA Gama", nome_curto: "VAS", api_id: "133", escudo_url: "x/133.png", cor_primaria: "#000000", cor_secundaria: "#FFFFFF" },
+  { id: 6, nome: "Vila Nova", nome_curto: "VIL", api_id: "144", escudo_url: "x/144.png", mascote: "Tigrão", cor_primaria: "#FF0000", cor_secundaria: "#FFFFFF" },
+];
+
+vi.mock("@/integrations/supabase/client", () => ({
+  supabase: {
+    rpc: (name: string) => Promise.resolve({ data: name === "get_sympathy_ranking" ? state.ranking : null, error: null }),
+    from: () => ({
+      select: () => ({
+        in: (_c: string, names: string[]) => Promise.resolve({ data: clubRows.filter((r) => names.includes(r.nome)), error: null }),
+        eq: (_c: string, v: string) => ({ limit: () => Promise.resolve({ data: clubRows.filter((r) => r.nome === v), error: null }) }),
+      }),
+    }),
+  },
+}));
+vi.mock("@/contexts/UserContext", () => ({
+  useUser: () => ({ user: { id: "u1", email: "fan@exemplo.com" }, isAuthReady: true, isLoading: false, isAuthenticated: true, hasVoted: true, simActive: state.simActive }),
+}));
+vi.mock("@/contexts/ViewedClubContext", () => ({ useViewedClubOptional: () => null }));
+vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
+vi.mock("@/hooks/useTranslationApp", () => ({
+  useTranslationApp: () => ({ t: (k: string, o?: any) => k + (o?.count !== undefined ? `:${o.count}` : "") + (o?.club ? `:${o.club}` : "") }),
+}));
+vi.mock("@/components/ClubLogo", () => ({ ClubLogo: () => null }));
+vi.mock("@/components/entrar/ClubSearchBox", () => ({
+  ResultsList: () => null,
+  useClubSearch: () => ({ query: "", setQuery: vi.fn(), results: [], loading: false, open: false, setOpen: vi.fn(), reset: vi.fn() }),
+}));
+vi.mock("@/lib/sim-fan", () => ({
+  getSimClub: () => "Vila Nova",
+  getSimSympathies: () => [],
+  setSimSympathies: (...a: any[]) => (setSimSympathies as any)(...a),
+}));
+vi.mock("@/lib/sympathy-vote", async (orig) => ({
+  ...(await orig<typeof import("@/lib/sympathy-vote")>()),
+  loadSympathies: async () => state.saved,
+  saveSympathy: (...a: any[]) => (saveSympathy as any)(...a),
+}));
+
+import SimpatiasPosVoto from "./SimpatiasPosVoto";
+
+function Where() {
+  const l = useLocation();
+  return <div data-testid="where">{l.pathname}</div>;
+}
+const renderPage = () =>
+  render(
+    <MemoryRouter initialEntries={[{ pathname: "/simpatias", state: { club: { name: "Vila Nova", logo: "x/144.png" } } }]}>
+      <Routes>
+        <Route path="/simpatias" element={<SimpatiasPosVoto />} />
+        <Route path="*" element={<Where />} />
+      </Routes>
+    </MemoryRouter>,
+  );
+const sugestoes = async () => await screen.findAllByTestId("simpatias-sugestao");
+const stripColors = () => [...screen.getByTestId("simpatias-strip").children].map((c) => (c as HTMLElement).style.backgroundColor);
+
+describe("SimpatiasPosVoto — visual novo", () => {
+  beforeEach(() => {
+    state.simActive = false;
+    state.saved = [];
+    state.ranking = [
+      { club: "Goias", votes: 9 },
+      { club: "Vila Nova", votes: 7 }, // o time do coração NUNCA aparece nos mais escolhidos
+      { club: "Corinthians", votes: 5 },
+      { club: "Palmeiras", votes: 3 },
+      { club: "Vasco DA Gama", votes: 2 },
+    ];
+    saveSympathy.mockClear();
+    setSimSympathies.mockClear();
+  });
+
+  it("banner 'Voto registrado!' com o apelido do time e as cores dele (vermelho e branco, nunca verde)", async () => {
+    renderPage();
+    const banner = await screen.findByTestId("heart-vote-ok");
+    expect(banner.textContent).toContain("sympathy_page.registered_title");
+    expect(banner.textContent).toContain("Tigrão"); // apelido (mascote) do time
+    await waitFor(() => expect(stripColors()).toEqual(["rgb(255, 0, 0)", "rgb(255, 255, 255)", "rgb(255, 0, 0)", "rgb(255, 255, 255)"]));
+    expect(screen.getByTestId("go-dashboard").getAttribute("style")).toContain("rgb(255, 0, 0)");
+  });
+
+  it("4 vagas livres lado a lado e o aviso 'ainda restam 4 vagas'", async () => {
+    renderPage();
+    await screen.findByTestId("sympathy-slots");
+    expect(screen.getAllByTestId("sympathy-slot-free")).toHaveLength(4);
+    expect(screen.getByTestId("simpatias-aviso").textContent).toBe("sympathy_page.warn_many:4");
+  });
+
+  it("'Mais escolhidos': os 4 mais escolhidos do censo, sem o time do coração e sem números", async () => {
+    renderPage();
+    const tiles = await sugestoes();
+    expect(tiles.map((t) => t.textContent)).toEqual(["Goias", "Corinthians", "Palmeiras", "Vasco DA Gama"]);
+    expect(screen.getByTestId("simpatias-mais-escolhidos").textContent).not.toMatch(/\d/);
+    expect(tiles.some((t) => t.textContent === "Vila Nova")).toBe(false);
+  });
+
+  it("se o censo ainda tem poucas simpatias, a lista de reserva completa as 4", async () => {
+    state.ranking = [{ club: "Goias", votes: 1 }];
+    renderPage();
+    const tiles = await sugestoes();
+    expect(tiles).toHaveLength(4);
+    expect(tiles[0].textContent).toBe("Goias");
+  });
+
+  it("um toque adiciona na primeira vaga livre, a vaga é preenchida, o aviso muda e o time some dos 'Mais escolhidos'", async () => {
+    renderPage();
+    fireEvent.click((await sugestoes()).find((t) => t.textContent === "Goias")!);
+    await waitFor(() => expect(screen.getAllByTestId("sympathy-slot-filled")).toHaveLength(1));
+    expect(saveSympathy).toHaveBeenCalledTimes(1);
+    expect(screen.getAllByTestId("sympathy-slot-free")).toHaveLength(3);
+    expect(screen.getByTestId("simpatias-aviso").textContent).toBe("sympathy_page.warn_many:3");
+    expect((await sugestoes()).some((t) => t.textContent === "Goias")).toBe(false);
+  });
+
+  it("com 1 vaga sobrando: 'ainda resta 1 vaga'", async () => {
+    state.saved = ["Flamengo", "Palmeiras", "Vasco DA Gama"];
+    renderPage();
+    await screen.findByTestId("sympathy-slots");
+    expect(screen.getByTestId("simpatias-aviso").textContent).toBe("sympathy_page.warn_one");
+  });
+
+  it("com as 4 escolhidas: 'Suas 4 simpatias estão escolhidas' e a fileira e a busca somem", async () => {
+    state.saved = ["Flamengo", "Goias", "Corinthians", "Palmeiras"];
+    renderPage();
+    await screen.findByTestId("sympathy-slots");
+    expect(screen.getByTestId("simpatias-aviso").textContent).toBe("sympathy_page.all_chosen");
+    expect(screen.getAllByTestId("sympathy-slot-filled")).toHaveLength(4);
+    expect(screen.queryByTestId("simpatias-mais-escolhidos")).toBeNull();
+    expect(screen.queryByPlaceholderText("sympathy_page.search_placeholder")).toBeNull();
+  });
+
+  it("'Pular' e 'Ir para o meu painel' levam ao painel, com 0 a 4 simpatias", async () => {
+    const a = renderPage();
+    fireEvent.click(await screen.findByTestId("simpatias-skip"));
+    await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/dashboard"));
+    a.unmount();
+    renderPage();
+    fireEvent.click(await screen.findByTestId("go-dashboard"));
+    await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/dashboard"));
+  });
+
+  it("teste do Master (simulação): escolhe sem gravar nada no banco", async () => {
+    state.simActive = true;
+    renderPage();
+    fireEvent.click((await sugestoes()).find((t) => t.textContent === "Goias")!);
+    await waitFor(() => expect(setSimSympathies).toHaveBeenCalledWith(["Goias"]));
+    expect(saveSympathy).not.toHaveBeenCalled();
+  });
+
+  it("tem a busca por qualquer clube do mundo", async () => {
+    renderPage();
+    expect(await screen.findByPlaceholderText("sympathy_page.search_placeholder")).toBeTruthy();
+  });
+});

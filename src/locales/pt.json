@@ -1095,12 +1095,20 @@
   "sympathy_page": {
     "heart_ok": "Seu voto está registrado",
     "title": "Times de simpatia",
-    "sub": "Além do seu time do coração, você pode escolher até 4 times de simpatia.",
+    "sub": "Acompanha outro time de longe? Escolha até 4. Eles aparecem no seu painel.",
     "final": "Toque no time para registrar. A escolha é definitiva.",
     "free_slot": "Vaga livre",
     "is_heart": "Esse já é o seu time do coração. Escolha outro time de simpatia.",
     "full": "Você já escolheu os 4 times de simpatia.",
-    "go_dashboard": "Ir para o painel"
+    "go_dashboard": "Ir para o meu painel ›",
+    "skip": "Pular",
+    "registered_title": "Voto registrado!",
+    "registered_sub": "Você agora faz parte da torcida do {{club}}.",
+    "warn_many": "⚠️ Cada escolha é definitiva. Escolha com calma: ainda restam {{count}} vagas.",
+    "warn_one": "⚠️ Cada escolha é definitiva. Escolha com calma: ainda resta 1 vaga.",
+    "all_chosen": "✓ Suas 4 simpatias estão escolhidas.",
+    "most_chosen": "🔥 Mais escolhidos · toque para adicionar",
+    "search_placeholder": "Busque qualquer clube do mundo"
   },
   "all_games": {
     "show": "Todos os jogos do campeonato",

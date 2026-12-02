@@ -1094,13 +1094,21 @@
   },
   "sympathy_page": {
     "heart_ok": "Your vote is recorded",
-    "title": "Teams you also like",
-    "sub": "Besides your heart club, you can pick up to 4 teams you also support.",
+    "title": "Sympathy teams",
+    "sub": "Following another team from afar? Pick up to 4. They show up on your dashboard.",
     "final": "Tap a team to record it. Your choice is final.",
-    "free_slot": "Open slot",
+    "free_slot": "Free slot",
     "is_heart": "That's already your heart club. Pick another team.",
     "full": "You've already picked 4 teams.",
-    "go_dashboard": "Go to dashboard"
+    "go_dashboard": "Go to my dashboard ›",
+    "skip": "Skip",
+    "registered_title": "Vote registered!",
+    "registered_sub": "You are now part of the {{club}} fans.",
+    "warn_many": "⚠️ Every choice is final. Take your time: {{count}} slots left.",
+    "warn_one": "⚠️ Every choice is final. Take your time: 1 slot left.",
+    "all_chosen": "✓ Your 4 sympathy teams are chosen.",
+    "most_chosen": "🔥 Most chosen · tap to add",
+    "search_placeholder": "Search any club in the world"
   },
   "all_games": {
     "show": "All games in this competition",

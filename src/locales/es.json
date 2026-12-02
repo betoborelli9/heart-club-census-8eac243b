@@ -1095,12 +1095,20 @@
   "sympathy_page": {
     "heart_ok": "Tu voto está registrado",
     "title": "Equipos de simpatía",
-    "sub": "Además del equipo de tu corazón, puedes elegir hasta 4 equipos de simpatía.",
+    "sub": "¿Sigues a otro equipo de lejos? Elige hasta 4. Aparecen en tu panel.",
     "final": "Toca el equipo para registrarlo. La elección es definitiva.",
     "free_slot": "Lugar libre",
     "is_heart": "Ese ya es el equipo de tu corazón. Elige otro equipo de simpatía.",
     "full": "Ya elegiste los 4 equipos de simpatía.",
-    "go_dashboard": "Ir al panel"
+    "go_dashboard": "Ir a mi panel ›",
+    "skip": "Omitir",
+    "registered_title": "¡Voto registrado!",
+    "registered_sub": "Ahora eres parte de la hinchada del {{club}}.",
+    "warn_many": "⚠️ Cada elección es definitiva. Elige con calma: quedan {{count}} lugares.",
+    "warn_one": "⚠️ Cada elección es definitiva. Elige con calma: queda 1 lugar.",
+    "all_chosen": "✓ Tus 4 simpatías están elegidas.",
+    "most_chosen": "🔥 Más elegidos · toca para agregar",
+    "search_placeholder": "Busca cualquier club del mundo"
   },
   "all_games": {
     "show": "Todos los partidos del campeonato",
