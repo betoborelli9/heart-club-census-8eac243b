@@ -293,6 +293,26 @@ const Entrar = () => {
     void startGoogle();
   }, [wantsAutoGoogle, inApp.inApp, sim, isAuthReady, isLoading, isAuthenticated, startGoogle]);
 
+  // E-mail digitado: ao sair do campo fica guardado com o time escolhido, mesmo que a pessoa desista. Entra no lembrete único que já
+  // existe (1 e-mail 24 h depois, só para quem ainda não votou). O e-mail master do dono nunca é gravado (nem aqui, nem no banco).
+  const capturedEmail = useRef("");
+  const captureTypedEmail = () => {
+    try {
+      const typed = email.trim().toLowerCase();
+      if (sim || !heartClub || typed.length > 254 || !/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(typed) || isMasterEmail(typed)) return;
+      const key = typed + "|" + heartClub.name;
+      if (capturedEmail.current === key) return;
+      capturedEmail.current = key;
+      void Promise.resolve(
+        (supabase as any).rpc("registrar_email_interessado", { p_email: typed, p_club: heartClub.name, p_pv: encodePendingVoteParam(heartClub, []) }),
+      )
+        .then(() => undefined)
+        .catch(() => undefined);
+    } catch {
+      /* nunca atrapalha a tela */
+    }
+  };
+
   const loginMagic = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!email.trim() || !heartClub) return;
@@ -571,6 +591,7 @@ const Entrar = () => {
                           type="email"
                           value={email}
                           onChange={(e) => setEmail(e.target.value)}
+                          onBlur={captureTypedEmail}
                           placeholder={t("entrar.email_placeholder")}
                           className="h-14 rounded-2xl border-2 bg-transparent pl-11 text-base"
                           style={{ borderColor: HEART_ORANGE }} /* a borda do e-mail é sempre laranja (desenho aprovado) */

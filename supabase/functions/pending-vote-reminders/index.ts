@@ -40,7 +40,7 @@ const buildEmail = (club: string, accessUrl: string) => {
         </div>
         <div style="margin-top: 30px; border-top: 1px solid #222; padding-top: 20px;">
           <p style="font-size: 11px; color: #52525b; line-height: 1.6;">
-            Este é um lembrete único: você pediu um link de acesso ao Heart Club e não chegamos a confirmar o seu voto.
+            Este é um lembrete único: você começou a votar no Heart Club e não chegamos a confirmar o seu voto.
             O link vale por 7 dias e é de uso único. Se não foi você, é só ignorar este e-mail.
           </p>
         </div>

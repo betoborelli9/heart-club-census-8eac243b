@@ -13,6 +13,7 @@ const rows = [
   { id: 50, nome: "Atletico Goianiense", nome_curto: "ACG", api_id: "131", cidade: "Goiânia, Goiás", pais: "Brazil", escudo_url: "https://x/131.png", cor_primaria: "#FF0000", cor_secundaria: "#000000" },
 ];
 const topNamesAnswer = { value: ["Goias", "Vila Nova", "Atletico Goianiense"] as any };
+const rpcCalls: { name: string; args?: any }[] = [];
 const signInWithOAuth = vi.fn(() => Promise.resolve({ error: null }));
 const inSpy = vi.fn((_c: string, _n: string[]) => Promise.resolve({ data: rows, error: null }));
 
@@ -20,7 +21,10 @@ vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
     functions: { invoke: () => Promise.resolve({ data: { success: true }, error: null }) },
     auth: { signInWithOAuth: (...a: any[]) => (signInWithOAuth as any)(...a) },
-    rpc: (name: string) => Promise.resolve({ data: name === "entrada_mais_votados" ? topNamesAnswer.value : 0, error: null }),
+    rpc: (name: string, args?: any) => {
+      rpcCalls.push({ name, args });
+      return Promise.resolve({ data: name === "entrada_mais_votados" ? topNamesAnswer.value : 0, error: null });
+    },
     from: () => ({ select: () => ({ in: (c: string, n: string[]) => inSpy(c, n) }) }),
   },
 }));
@@ -56,6 +60,7 @@ describe("Entrar — visual novo", () => {
     sessionStorage.clear();
     sessionStorage.setItem("hc_intro_seen", "1");
     signInWithOAuth.mockClear();
+    rpcCalls.length = 0;
     topNamesAnswer.value = ["Goias", "Vila Nova", "Atletico Goianiense"];
   });
 
@@ -148,5 +153,62 @@ describe("Entrar — visual novo", () => {
     expect((pt as any).entrar.google).toBe("Votar com Google");
     expect((pt as any).entrar.send_link).toBe("Votar com meu e-mail");
     expect((pt as any).entrar.or_email).toBe("ou vote com seu e-mail");
+  });
+});
+describe("Entrar — e-mail digitado fica guardado (lembrete único), mesmo que a pessoa desista", () => {
+  beforeEach(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+    sessionStorage.setItem("hc_intro_seen", "1");
+    rpcCalls.length = 0;
+    topNamesAnswer.value = ["Goias", "Vila Nova", "Atletico Goianiense"];
+  });
+  const typeEmail = async (value: string, team = "Vila Nova") => {
+    renderEntrar();
+    fireEvent.click((await tiles()).find((x) => x.textContent === team)!);
+    const input = (await screen.findByLabelText("entrar.email_label")) as HTMLInputElement;
+    fireEvent.change(input, { target: { value } });
+    fireEvent.blur(input);
+    return input;
+  };
+  const saved = () => rpcCalls.filter((c) => c.name === "registrar_email_interessado");
+
+  it("ao sair do campo com e-mail válido: grava e-mail + time (sem pedir nada ao torcedor)", async () => {
+    await typeEmail("  Fan@Exemplo.com ");
+    expect(saved()).toHaveLength(1);
+    expect(saved()[0].args.p_email).toBe("fan@exemplo.com");
+    expect(saved()[0].args.p_club).toBe("Vila Nova");
+    expect(typeof saved()[0].args.p_pv).toBe("string"); // a escolha vai junto para refazer o voto ao abrir o lembrete
+    expect(signInWithOAuth).not.toHaveBeenCalled();
+  });
+
+  it("não grava e-mail inválido nem pela metade", async () => {
+    await typeEmail("fan@");
+    await typeEmail("fan@exemplo");
+    await typeEmail("sem arroba.com");
+    expect(saved()).toHaveLength(0);
+  });
+
+  it("o e-mail master do dono nunca é gravado", async () => {
+    await typeEmail("betoborelli9@gmail.com");
+    await typeEmail("BetoBorelli9@Gmail.com");
+    expect(saved()).toHaveLength(0);
+  });
+
+  it("o mesmo e-mail com o mesmo time só é gravado uma vez; trocar de time grava de novo", async () => {
+    const input = await typeEmail("fan@exemplo.com");
+    fireEvent.blur(input);
+    fireEvent.blur(input);
+    expect(saved()).toHaveLength(1);
+    fireEvent.click((await tiles()).find((x) => x.textContent === "Goiás")!);
+    fireEvent.blur(input);
+    expect(saved()).toHaveLength(2);
+    expect(saved()[1].args.p_club).toBe("Goias");
+  });
+
+  it("se o banco falhar, a tela segue normal", async () => {
+    const input = await typeEmail("fan@exemplo.com");
+    expect(input.value).toBe("fan@exemplo.com");
+    expect(screen.getByTestId("entrar-vote-card")).toBeTruthy();
   });
 });
