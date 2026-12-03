@@ -451,7 +451,7 @@ const Clube = () => {
                       </span>
                     ))}
                   </div>
-                  <span className="text-[17px] lg:text-[18px]" data-testid="club-pct">
+                  <span className="relative z-10 rounded-full bg-black/55 px-3 py-1 text-[17px] text-white backdrop-blur-sm lg:text-[18px]" data-testid="club-pct">
                     {t("clube.aprov")} <b className="font-bold">{sum.pct}%</b>
                   </span>
                 </div>
