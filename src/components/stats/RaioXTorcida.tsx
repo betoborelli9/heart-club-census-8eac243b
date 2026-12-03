@@ -70,7 +70,7 @@ function Locked({ total, min, kind }: { total: number; min: number; kind: Skelet
   return (
     <div className="space-y-3">
       <SkeletonChart kind={kind} />
-      <p className="flex items-center gap-1.5 whitespace-nowrap text-[14px] text-hc-text-2 xl:text-[15px]" data-testid="raiox-locked">
+      <p className="flex items-center justify-center gap-1 whitespace-nowrap text-[13px] leading-none text-hc-text-2" data-testid="raiox-locked">
         <Lock className="h-4 w-4 flex-none" aria-hidden /> {enough ? t("raiox.need_answers_short") : t("raiox.unlock_at", { n: min })}
       </p>
     </div>
