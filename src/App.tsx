@@ -41,9 +41,11 @@ import { Loader2 } from "lucide-react";
 // verify) e em /debug — visível em todo o resto, inclusive /admin/*, que é
 // onde estava faltando o acesso ao painel de embaixador.
 const HIDE_NAV_ROUTES = ["/", "/splash", "/login", "/profile-setup", "/voting", "/convite", "/verify", "/entrar", "/confirmar-voto", "/simpatias"];
+// Telas de formulário com barra própria no pé (Cancelar + Enviar): sem a barra de baixo no celular (mockup tela 10)
+const HIDE_BOTTOM_NAV_ROUTES = ["/correcao"];
 const GlobalNav = () => {
   const { pathname } = useLocation();
-  if (HIDE_NAV_ROUTES.includes(pathname)) return null;
+  if (HIDE_NAV_ROUTES.includes(pathname) || HIDE_BOTTOM_NAV_ROUTES.includes(pathname)) return null;
   if (pathname.startsWith("/debug")) return null;
   return <AppNavBar />;
 };

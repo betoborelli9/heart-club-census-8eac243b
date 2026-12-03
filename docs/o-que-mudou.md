@@ -166,3 +166,12 @@ Registro em português simples de cada mudança do design novo. Tudo isso está 
 > **Registro de compartilhamentos voltou:** copiar o link, WhatsApp, Telegram, Stories e o menu de compartilhar voltam a alimentar a aba **Convites** do Admin (a versão anterior da página tinha parado de registrar).
 > **Cidades mais fanáticas:** visual novo. A densidade (que revela quantos votos a cidade tem) só aparece para admin/master ou depois de 10.000 votos, como manda a regra do dono; antes aparecia para todo mundo.
 > **Para o dono decidir:** o mockup tem abas **Cidade · Estado · Brasil · Mundo** no ranking de embaixadores. Hoje o banco só calcula a disputa dentro do time. Para ter as abas é preciso uma função nova no banco (não foi criada, para não mexer no banco de produção). Também falta definir se Prata e Ouro continuam em 50 e 100, já que o mockup diz "a definir".
+
+### Etapa 11 · Tela 10 (Corrigir dados), igual ao mockup aprovado (03/12/2026)
+
+> **Tela:** Corrigir dados (`/correcao`).
+> **Ordem:** voltar + "CORRIGIR DADOS" + escudo + nome do clube → aviso → cards **Cores oficiais** (amostras; toque numa cor para trocar por código ou nome, ou escolha na paleta; "Adicionar" até 4 cores), **Clube**, **Estádio**, **Competição** (com "Tem time feminino"), **Rivais** (chips com escudo e X + "Adicionar rival") → barra **Cancelar** + **Enviar N correção(ões)**. No computador, um menu de seções à esquerda acompanha a rolagem.
+> **Comportamento:** os campos já vêm com o valor atual. O que foi alterado fica com borda laranja e "Alterado · antes 11.788", e o botão conta as alterações (sem alteração, fica "Nada alterado"). Cancelar desfaz tudo; sem alterações, volta ao Início. O país aparece em português ("Brasil") sem virar correção.
+> **Regra (não mudou):** só o clube do coração; tudo vai para a mesma função de antes (`apply-club-correction`), com os mesmos campos e a mesma regra de cores (código ou nome).
+> **Texto corrigido para dizer a verdade:** o mockup dizia "Toda sugestão é conferida antes de entrar no app", mas o código **aplica na hora**. A IA só deixa uma observação, sem bloquear, e cada mudança fica registrada no painel do Admin. A tela antiga também se contradizia. Agora o aviso diz: "A correção entra no app na hora e fica registrada para a equipe conferir". Se o seu pai quiser que passe por aprovação antes, é uma mudança de regra a decidir.
+> **Celular:** a barra de navegação de baixo some nesta tela, como no mockup, porque a barra Cancelar/Enviar ocupa o pé.
