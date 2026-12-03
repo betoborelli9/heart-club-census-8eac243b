@@ -47,12 +47,12 @@ export function InicioHero({
   const soft = palette.onPrimary === "#FFFFFF" || palette.onPrimary.toLowerCase() === "#ffffff" ? "rgba(0,0,0,.25)" : "rgba(255,255,255,.35)";
   return (
     <section
-      className="relative overflow-hidden rounded-hero p-[22px] lg:p-11"
+      className="relative overflow-hidden rounded-hero p-[22px] lg:flex lg:flex-col lg:p-11"
       style={{ backgroundColor: palette.primary, color: palette.onPrimary }}
       data-testid="inicio-hero"
     >
       <TeamStripes palette={palette} testId="inicio-hero-stripes" className="lg:h-full lg:w-[58%]" />
-      <div className="relative z-10 flex h-full flex-col">
+      <div className="relative z-10 flex h-full flex-col lg:flex-1">
         <div className="flex items-start justify-between gap-3">
           <span className="inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-[13px] font-bold uppercase tracking-[.08em] lg:px-[18px] lg:py-2.5 lg:text-sm" style={{ background: soft }}>
             <Heart className={cn("h-3 w-3", !sympathy && "fill-current")} aria-hidden /> {sympathy ? t("inicio.sympathy") : t("inicio.heart_pill")}
@@ -70,7 +70,7 @@ export function InicioHero({
           {name}
         </h2>
         {details.length > 0 && <p className="mt-2 text-[15px] opacity-90 lg:text-[17px]" data-testid="inicio-hero-details">{details.join(" · ")}</p>}
-        <div className="mt-[18px] flex flex-wrap items-end justify-between gap-3 lg:mt-6">
+        <div className="mt-[18px] flex flex-wrap items-end justify-between gap-3 lg:mt-auto lg:pt-8">
           <div className="grid flex-1 grid-cols-2 gap-2.5 lg:flex lg:flex-none">
             {stats.map((s) => (
               <div key={s.testId} className="rounded-[18px] px-[18px] py-3.5 lg:min-w-[146px]" style={{ background: soft }} data-testid={s.testId}>

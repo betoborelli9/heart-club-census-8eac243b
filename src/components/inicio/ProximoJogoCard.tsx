@@ -94,7 +94,7 @@ function GameCard({ fixture, teamId, diff }: { fixture: Fixture; teamId: number 
   );
 
   return (
-    <section className="flex flex-col rounded-card-lg border border-white/[.07] bg-hc-surface p-[22px] lg:h-full lg:p-9" data-testid="proximo-jogo">
+    <section className="flex flex-col rounded-card-lg border border-white/[.07] bg-hc-surface p-[22px] lg:h-full lg:p-9 lg:pb-11" data-testid="proximo-jogo">
       <div className="flex items-center justify-between gap-3">
         <h2 className="hidden font-display text-[30px] font-bold uppercase lg:block">{t("inicio.next_game")}</h2>
         <span className="mx-auto rounded-full bg-hc-surface-3 px-3 py-1.5 text-[13px] font-semibold lg:mx-0" data-testid="proximo-jogo-liga">
