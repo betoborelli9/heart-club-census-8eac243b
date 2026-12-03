@@ -287,7 +287,7 @@ const Dashboard = () => {
 
         {/* HERO (2/3) + PRÓXIMO JOGO (1/3) */}
         {bannerName ? (
-          <div className="grid gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,470px)]">
+          <div className="grid gap-7 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
             <InicioHero
               clubName={bannerName}
               palette={team.palette}

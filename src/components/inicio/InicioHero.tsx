@@ -66,11 +66,11 @@ export function InicioHero({
             </span>
           </span>
         </div>
-        <h2 className={cn("mt-5 font-display font-extrabold uppercase leading-[.9] [overflow-wrap:break-word] lg:mt-[84px] lg:max-w-[62%]", nameSize(longestWord(name)))} data-testid="inicio-hero-name">
+        <h2 className={cn("mt-5 font-display font-extrabold uppercase leading-[.9] [overflow-wrap:break-word] lg:mt-auto lg:max-w-[62%] lg:pt-12", nameSize(longestWord(name)))} data-testid="inicio-hero-name">
           {name}
         </h2>
         {details.length > 0 && <p className="mt-2 text-[15px] opacity-90 lg:text-[17px]" data-testid="inicio-hero-details">{details.join(" · ")}</p>}
-        <div className="mt-[18px] flex flex-wrap items-end justify-between gap-3 lg:mt-auto lg:pt-8">
+        <div className="mt-[18px] flex flex-wrap items-end justify-between gap-3 lg:mt-6">
           <div className="grid flex-1 grid-cols-2 gap-2.5 lg:flex lg:flex-none">
             {stats.map((s) => (
               <div key={s.testId} className="rounded-[18px] px-[18px] py-3.5 lg:min-w-[146px]" style={{ background: soft }} data-testid={s.testId}>
@@ -82,7 +82,7 @@ export function InicioHero({
           <button
             type="button"
             onClick={onProfile}
-            className="hc-press hidden h-12 items-center gap-2 rounded-full bg-white px-[22px] text-base font-bold text-[#0B0B0C] lg:inline-flex"
+            className="hc-press hidden h-12 items-center gap-2 rounded-full bg-white px-[22px] text-base font-bold text-[#0B0B0C] shadow-[0_8px_24px_rgba(0,0,0,.22)] lg:inline-flex"
             data-testid="inicio-hero-profile"
           >
             {profileBusy && <Loader2 className="h-4 w-4 animate-spin" />}
