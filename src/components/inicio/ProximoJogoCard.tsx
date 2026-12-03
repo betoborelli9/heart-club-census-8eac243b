@@ -6,6 +6,7 @@
  * O "remover onde assistir" do Master continua igual.
  */
 import { useEffect, useState } from "react";
+import MatchExtras from "@/components/match/MatchExtras";
 import { Link } from "react-router-dom";
 import { Trash2, Tv } from "lucide-react";
 import { toast } from "sonner";
@@ -144,6 +145,11 @@ function GameCard({ fixture, teamId, diff }: { fixture: Fixture; teamId: number 
           )}
         </p>
       )}
+
+      {/* chance de vitória, últimos 5 e o palpite do torcedor (antes ficavam em "Mais do seu clube") */}
+      <div className="mt-6 border-t border-white/[.07] pt-5">
+        <MatchExtras fixture={fixture} teamId={teamId} />
+      </div>
     </section>
   );
 }

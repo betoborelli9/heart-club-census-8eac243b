@@ -1,12 +1,13 @@
 /**
  * [CAMINHO]: src/components/match/MatchExtras.tsx
- * [MÓDULO]: Extras do "Próximo jogo" no Painel (visual novo): Chance de vitória, Últimos 5 jogos e o Palpite ("quem vence?").
+ * [MÓDULO]: Extras do "Próximo jogo" (fica DENTRO do cartão Próximo jogo do Início, visual novo): Chance de vitória, Últimos 5 jogos e o Palpite ("quem vence?").
  *  - Chance de vitória: estimativa do Heart Club pelos gols da temporada dos dois times (src/lib/win-chances.ts). Com poucos jogos, some.
  *  - Últimos 5: V / E / D do time do torcedor, da temporada que o site já guarda (função club-season, com cache no servidor).
  *  - Palpite: 1 toque, 1 por jogo. Só depois de palpitar aparece o que a torcida acha (em %). Nunca é "aposta".
  *  Master e simulação de torcedor novo: o palpite não é gravado (os dados de controle do Master não são tocados).
  */
 import { useEffect, useMemo, useState } from "react";
+import { clubDisplayName } from "@/lib/display-names";
 import { supabase } from "@/integrations/supabase/client";
 import { useUser } from "@/contexts/UserContext";
 import { isMasterEmail } from "@/lib/master";
@@ -117,38 +118,42 @@ export default function MatchExtras({ fixture, teamId }: { fixture: Fixture; tea
   const names = { home: fixture.home.name, draw: t("match.draw"), away: fixture.away.name };
   const mineSide = ours === "home" ? "home" : "away";
   const seg = (side: Pick) => (side === mineSide ? accent : side === "draw" ? "#3a3a3f" : "#5a5a62");
-  const FORM_BG: Record<Form, string> = { V: accent, E: "#5a5a62", D: "#0a0a0a" };
 
   return (
-    <div className="mt-3 space-y-4 rounded-[28px] border border-white/10 bg-zinc-950 p-4 text-white" data-testid="match-extras">
+    <div className="space-y-5" data-testid="match-extras">
       {chances && (
         <div data-testid="win-chances">
-          <p className="text-xs font-black uppercase tracking-widest text-white/55">{t("match.win_chance")}</p>
-          <div className="mt-2 flex h-3 w-full gap-[3px] overflow-hidden rounded-full">
-            {(["home", "draw", "away"] as Pick[]).map((s) => (
-              <span key={s} className="h-full" style={{ width: `${Math.max(chances[s], 2)}%`, backgroundColor: seg(s) }} />
+          <p className="text-[13px] font-semibold uppercase tracking-[.06em] text-hc-muted">{t("match.win_chance")}</p>
+          <div className="mt-2.5 flex h-2.5 w-full gap-[3px] overflow-hidden rounded-full">
+            {(["home", "draw", "away"] as Pick[]).map((s, i) => (
+              <span key={s} className="hc-bar hc-in h-full first:rounded-l-full last:rounded-r-full" style={{ width: `${Math.max(chances[s], 2)}%`, backgroundColor: seg(s), ["--i" as any]: i }} />
             ))}
           </div>
-          <div className="mt-2 flex justify-between gap-2 text-sm">
+          <div className="mt-2 flex justify-between gap-2 text-[14px]">
             {(["home", "draw", "away"] as Pick[]).map((s) => (
-              <span key={s} className={`min-w-0 truncate ${s === mineSide ? "font-black text-white" : "text-white/65"}`} data-testid={`chance-${s}`}>
-                {names[s]} {chances[s]}%
+              <span key={s} className={`min-w-0 truncate ${s === mineSide ? "font-bold text-hc-text" : "text-hc-muted"}`} data-testid={`chance-${s}`}>
+                {clubDisplayName(names[s])} <span className="tabular-nums">{chances[s]}%</span>
               </span>
             ))}
           </div>
-          <p className="mt-1 text-[10px] text-white/35">{t("match.win_chance_note")}</p>
+          <p className="mt-1 text-[12px] text-hc-faint">{t("match.win_chance_note")}</p>
         </div>
       )}
 
       {form.length > 0 && (
         <div className="flex items-center justify-between gap-3" data-testid="last5">
-          <p className="text-xs font-black uppercase tracking-widest text-white/55">{t("match.last5")}</p>
-          <div className="flex gap-2">
+          <p className="text-[13px] font-semibold uppercase tracking-[.06em] text-hc-muted">{t("match.last5")}</p>
+          <div className="flex gap-1.5">
             {form.map((f, i) => (
               <span
                 key={i}
-                className="flex h-9 w-9 items-center justify-center rounded-full text-sm font-black text-white"
-                style={{ backgroundColor: FORM_BG[f], boxShadow: f === "D" ? "inset 0 0 0 1px rgba(255,255,255,0.35)" : undefined }}
+                className="hc-pop grid h-8 w-8 place-items-center rounded-full text-[13px] font-bold"
+                style={{
+                  backgroundColor: f === "V" ? accent : f === "E" ? "#3F3F46" : "transparent",
+                  color: f === "V" ? readableOn(accent) : "#F5F5F5",
+                  boxShadow: f === "D" ? "inset 0 0 0 1.5px rgba(255,255,255,0.28)" : undefined,
+                  ["--i" as any]: i,
+                }}
                 data-testid="form-dot"
               >
                 {f}
@@ -158,12 +163,12 @@ export default function MatchExtras({ fixture, teamId }: { fixture: Fixture; tea
         </div>
       )}
 
-      <div className="rounded-2xl border p-3" style={{ borderColor: `${accent}66` }} data-testid="palpite">
-        <div className="flex items-center justify-between">
-          <p className="text-base font-black">🔮 {t("match.guess_title")}</p>
-          <span className="text-xs text-white/45">{mine ? t("match.guess_done") : t("match.guess_one_tap")}</span>
+      <div className="rounded-card bg-hc-surface-2 p-4" data-testid="palpite">
+        <div className="flex items-center justify-between gap-3">
+          <p className="text-[16px] font-bold">{t("match.guess_title")}</p>
+          <span className="text-[13px] text-hc-muted">{mine ? t("match.guess_done") : t("match.guess_one_tap")}</span>
         </div>
-        <div className="mt-2 grid grid-cols-3 gap-2">
+        <div className="mt-3 grid grid-cols-3 gap-2">
           {(["home", "draw", "away"] as Pick[]).map((s) => {
             const pct = result ? percentText(result[s], result.total) : null;
             const chosen = mine === s;
@@ -174,17 +179,34 @@ export default function MatchExtras({ fixture, teamId }: { fixture: Fixture; tea
                 disabled={!!mine || saving}
                 aria-pressed={chosen}
                 data-testid={`pick-${s}`}
-                className="min-h-12 rounded-2xl border border-white/10 px-1 py-2 text-sm font-bold leading-tight disabled:opacity-100"
-                style={chosen ? { backgroundColor: accent, color: "#fff", borderColor: accent } : { backgroundColor: "#18181b" }}
+                className={`hc-press min-h-[52px] rounded-field border px-1.5 py-2 text-[14px] font-semibold leading-tight disabled:cursor-default ${chosen ? "" : "border-white/[.1] bg-hc-surface-3"}`}
+                style={chosen ? { backgroundColor: accent, color: readableOn(accent), borderColor: accent } : undefined}
               >
-                <span className="block truncate">{names[s]}</span>
-                {mine && pct && <span className="block text-xs font-black opacity-90" data-testid={`pick-pct-${s}`}>{pct}</span>}
+                <span className="block truncate">{clubDisplayName(names[s])}</span>
+                {mine && pct && (
+                  <span className="mt-0.5 block text-[13px] font-bold tabular-nums opacity-90" data-testid={`pick-pct-${s}`}>
+                    {pct}
+                  </span>
+                )}
               </button>
             );
           })}
         </div>
-        {!mine && <p className="mt-2 text-xs text-white/50">{t("match.guess_hint")}</p>}
+        {!mine && <p className="mt-2.5 text-[13px] text-hc-muted">{t("match.guess_hint")}</p>}
       </div>
     </div>
   );
+}
+
+/** Texto preto ou branco sobre a cor do time (o que der mais contraste). */
+function readableOn(hex: string): string {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex || "");
+  if (!m) return "#FFFFFF";
+  const n = parseInt(m[1], 16);
+  const [r, g, b] = [(n >> 16) & 255, (n >> 8) & 255, n & 255].map((c) => {
+    const v = c / 255;
+    return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4;
+  });
+  const L = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+  return L > 0.4 ? "#0B0B0C" : "#FFFFFF";
 }

@@ -4,9 +4,12 @@
  * cápsula flutuante (16 px das bordas, 20 px do fim, 72 px de altura, fundo rgba(28,28,31,.92), raio 999, sombra --shadow-nav).
  * 5 itens: Início, Jogos, Ranking, Mapa, Embaixador. Item ativo = pílula laranja de 56 px com ícone + nome (texto preto);
  * os outros só o ícone (24 px, traço 1.8) com nome acessível. Atrás da barra, um degradê de 130 px que não recebe clique.
+ * Movimento: a pílula laranja DESLIZA até o item tocado enquanto ele estica e mostra o nome; o ícone dá um pulinho e o
+ * Android vibra de leve. Tudo some com "reduzir movimento".
  * No computador a navegação fica no cabeçalho (AppHeader). O atalho do Admin continua só para o Master.
  */
 
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Link, useLocation } from "react-router-dom";
 import { Home, Trophy, Map, Megaphone, LayoutDashboard, CalendarDays } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -39,10 +42,72 @@ export function useNavItems() {
   ];
 }
 
+const ITEM = 52; // largura do item sem nome (ícone)
+const PAD = 8; // px-2 da cápsula
+
+/** Vibração curtinha no toque (Android). iPhone e computador ignoram. */
+export function tapHaptic() {
+  try {
+    (navigator as any).vibrate?.(8);
+  } catch {
+    /* sem vibração */
+  }
+}
+
+/**
+ * Posição de cada item numa fila "justify-between": o espaço que sobra é dividido igual entre os itens.
+ * Com isso a pílula laranja e as larguras dos itens animam JUNTAS para o lugar final, sem medir no meio da animação.
+ */
+export function navLayout(widths: number[], inner: number): { x: number[]; gap: number } {
+  const n = widths.length;
+  const free = Math.max(0, inner - widths.reduce((a, b) => a + b, 0));
+  const gap = n > 1 ? free / (n - 1) : 0;
+  const x: number[] = [];
+  let acc = 0;
+  widths.forEach((w, i) => {
+    x.push(acc + i * gap);
+    acc += w;
+  });
+  return { x, gap };
+}
+
 export default function AppNavBar() {
   const { t } = useTranslationApp();
   const { pathname } = useLocation();
   const items = useNavItems();
+  const navRef = useRef<HTMLElement>(null);
+  const measureRef = useRef<HTMLDivElement>(null);
+  const [full, setFull] = useState<number[]>([]); // largura de cada item COM o nome
+  const [inner, setInner] = useState(0);
+  const [ready, setReady] = useState(false); // 1ª pintura sem animar (a pílula já nasce no lugar)
+
+  const labelsKey = items.map((i) => i.label).join("|");
+  const activeIdx = items.findIndex(({ to }) => (NAV_MATCH[to] ?? ((p: string) => p === to))(pathname));
+
+  // mede o nome de cada item (fila invisível) e a largura útil da cápsula; refaz se a tela ou o idioma mudar
+  useLayoutEffect(() => {
+    const measure = () => {
+      const kids = measureRef.current ? Array.from(measureRef.current.children) : [];
+      const next = kids.map((k) => Math.ceil((k as HTMLElement).getBoundingClientRect().width));
+      setFull((prev) => (prev.length === next.length && prev.every((v, i) => v === next[i]) ? prev : next));
+      if (navRef.current) setInner(navRef.current.clientWidth - PAD * 2);
+    };
+    measure();
+    const ro = typeof ResizeObserver !== "undefined" ? new ResizeObserver(measure) : null;
+    if (ro && navRef.current) ro.observe(navRef.current);
+    (document as any).fonts?.ready?.then?.(measure);
+    return () => ro?.disconnect();
+  }, [labelsKey]);
+
+  useEffect(() => {
+    if (!full.length || !inner) return;
+    const id = requestAnimationFrame(() => setReady(true));
+    return () => cancelAnimationFrame(id);
+  }, [full.length, inner]);
+
+  const widths = items.map((_, i) => (i === activeIdx ? full[i] || ITEM : ITEM));
+  const { x } = navLayout(widths, inner);
+  const measured = full.length === items.length && inner > 0;
 
   return (
     <div className="lg:hidden">
@@ -53,31 +118,57 @@ export default function AppNavBar() {
         style={{ background: "linear-gradient(to bottom, transparent, rgba(11,11,12,.7))" }}
       />
       <nav
-        className="fixed left-4 right-4 z-40 flex h-[72px] items-center justify-between rounded-full border border-white/[.08] px-2 shadow-nav"
+        ref={navRef}
+        className="hc-nav-enter fixed left-4 right-4 z-40 flex h-[72px] items-center justify-between rounded-full border border-white/[.08] px-2 shadow-nav"
         style={{ bottom: "calc(20px + env(safe-area-inset-bottom))", background: "rgba(28,28,31,.92)", backdropFilter: "blur(12px)" }}
         aria-label={t("navbar.aria")}
         data-testid="app-navbar"
       >
-        {items.map(({ to, label, icon: Icon }) => {
-          const active = (NAV_MATCH[to] ?? ((p: string) => p === to))(pathname);
+        {/* pílula laranja: desliza até o item tocado e estica/encolhe junto com ele */}
+        {activeIdx >= 0 && measured && (
+          <span
+            aria-hidden
+            className={cn("hc-nav-pill pointer-events-none absolute left-2 top-2 h-14 rounded-full bg-hc-orange", ready && "hc-nav-pill-anim")}
+            style={{ width: widths[activeIdx], transform: `translateX(${x[activeIdx]}px)` }}
+            data-testid="nav-pill"
+          />
+        )}
+        {items.map(({ to, label, icon: Icon }, i) => {
+          const active = i === activeIdx;
           return (
             <Link
               key={to}
               to={to}
+              onClick={tapHaptic}
               aria-current={active ? "page" : undefined}
               aria-label={active ? undefined : label}
               data-active={active ? "true" : "false"}
               className={cn(
-                "hc-press flex items-center justify-center rounded-full",
-                active ? "h-14 gap-1.5 bg-hc-orange px-4 text-sm font-bold text-hc-on-orange" : "h-14 w-[52px] text-hc-text-2",
+                "hc-nav-item relative z-10 flex h-14 flex-none items-center justify-center overflow-hidden rounded-full",
+                active ? "text-hc-on-orange" : "text-hc-text-2",
+                ready && "hc-nav-item-anim",
+                // sem medida ainda (1ª pintura / testes): o item ativo pinta a própria pílula
+                active && !measured && "bg-hc-orange",
               )}
+              style={{ width: measured ? widths[i] : active ? undefined : ITEM, paddingInline: active && !measured ? 16 : undefined }}
             >
-              <Icon className={active ? "h-[22px] w-[22px]" : "h-6 w-6"} strokeWidth={active ? 2 : 1.8} aria-hidden />
-              {active && <span className="whitespace-nowrap">{label}</span>}
+              <span className="flex items-center gap-1.5">
+                <Icon className="hc-nav-icon h-6 w-6 flex-none" strokeWidth={active ? 2 : 1.8} aria-hidden />
+                {active && <span className="hc-nav-label whitespace-nowrap text-sm font-bold">{label}</span>}
+              </span>
             </Link>
           );
         })}
       </nav>
+      {/* fila invisível para medir cada item com o nome (mesmo desenho do item ativo) */}
+      <div ref={measureRef} aria-hidden className="pointer-events-none invisible fixed left-0 top-0 flex" data-testid="nav-measure">
+        {items.map(({ to, label, icon: Icon }) => (
+          <span key={to} className="flex h-14 items-center gap-1.5 px-4 text-sm font-bold">
+            <Icon className="h-6 w-6 flex-none" strokeWidth={2} />
+            <span className="whitespace-nowrap">{label}</span>
+          </span>
+        ))}
+      </div>
     </div>
   );
 }

@@ -175,3 +175,14 @@ Registro em português simples de cada mudança do design novo. Tudo isso está 
 > **Regra (não mudou):** só o clube do coração; tudo vai para a mesma função de antes (`apply-club-correction`), com os mesmos campos e a mesma regra de cores (código ou nome).
 > **Texto corrigido para dizer a verdade:** o mockup dizia "Toda sugestão é conferida antes de entrar no app", mas o código **aplica na hora**. A IA só deixa uma observação, sem bloquear, e cada mudança fica registrada no painel do Admin. A tela antiga também se contradizia. Agora o aviso diz: "A correção entra no app na hora e fica registrada para a equipe conferir". Se o seu pai quiser que passe por aprovação antes, é uma mudança de regra a decidir.
 > **Celular:** a barra de navegação de baixo some nesta tela, como no mockup, porque a barra Cancelar/Enviar ocupa o pé.
+
+### Início: "Mais do seu clube" saiu; barra de baixo com pílula deslizante (03/12/2026)
+
+> **Por quê:** o grupo "Mais do seu clube" juntava cartões que o Beto colocou no Painel em 02/12 e que o mockup não tem. Eles repetiam outras telas e deixavam o Início comprido.
+> **Para onde foi cada um (nada sumiu):**
+> - Palpite, chance de vitória e últimos 5 jogos ficam **dentro do cartão Próximo jogo**, que é o assunto deles.
+> - Mapa da torcida: já é a aba **Mapa de calor**.
+> - Temporada (vitórias, aproveitamento, gols): está na **Página do clube** ("Perfil do clube").
+> - "Complete seu perfil": continua no fim do Início, no visual novo. Só aparece com a chave do Admin ligada e para quem ainda não respondeu.
+> **Para o dono:** se ele quiser o mapa ou a temporada de volta no Início, é só pedir.
+> **Barra de baixo do celular:** a pílula laranja desliza até o item tocado, o nome aparece suave, o ícone dá um pulinho e o Android vibra de leve. Com "reduzir movimento" ligado no celular, nada anima.

@@ -231,3 +231,29 @@
 /* Faixas roláveis na horizontal (chips, dias) sem barra de rolagem visível */
 .no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
 .no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* =====================================================================
+   8. BARRA DE BAIXO DO CELULAR (pílula que desliza)
+   A pílula e a largura dos itens usam o mesmo tempo e a mesma curva: chegam juntas.
+   ===================================================================== */
+.hc-nav-item { -webkit-tap-highlight-color: transparent; }
+.hc-nav-item-anim { transition: width 380ms var(--ease-out), color var(--dur-base) var(--ease-standard), transform var(--dur-base) var(--ease-spring); }
+.hc-nav-pill-anim { transition: transform 380ms var(--ease-out), width 380ms var(--ease-out); }
+.hc-nav-pill { box-shadow: 0 6px 18px rgba(255, 107, 0, .28); will-change: transform, width; }
+.hc-nav-item:active { transform: scale(var(--press-scale-icon)); transition-duration: var(--dur-press); }
+.hc-nav-item[data-active="true"] .hc-nav-label { animation: hc-nav-label 320ms var(--ease-out) 60ms both; }
+.hc-nav-item[data-active="true"] .hc-nav-icon { animation: hc-nav-icon 460ms var(--ease-spring) both; }
+@keyframes hc-nav-label { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }
+@keyframes hc-nav-icon { 0% { transform: scale(.82); } 55% { transform: scale(1.12); } 100% { transform: none; } }
+
+/* =====================================================================
+   9. TROCA DE PÁGINA (sem recriar a página): o conteúdo novo sobe 8px e aparece
+   ===================================================================== */
+.hc-page-enter { animation: hc-page-enter 380ms var(--ease-out) both; }
+@keyframes hc-page-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+
+/* Indicador que desliza entre abas/links (useSlidingIndicator) */
+.hc-slide-ind { position: absolute; left: 0; pointer-events: none; will-change: transform, width; }
+.hc-slide-ind-anim { transition: transform 340ms var(--ease-out), width 340ms var(--ease-out), opacity var(--dur-fast) var(--ease-standard); }
+/* o ícone/nome só fica preto quando a pílula já está chegando por baixo */
+.hc-nav-item-anim[data-active="true"] { transition-delay: 0ms, 150ms, 0ms; }

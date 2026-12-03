@@ -24,12 +24,9 @@ import { ClubSearch } from "@/components/dashboard/ClubSearch";
 import ClubBanner from "@/components/dashboard/ClubBanner";
 import { useTeamPalette } from "@/hooks/useTeamPalette";
 import { usePartnerStatus } from "@/hooks/usePartnerStatus";
-import MapaTorcidaCard from "@/components/dashboard/MapaTorcidaCard";
-import TemporadaCard from "@/components/dashboard/TemporadaCard";
 import CompleteProfileCard from "@/components/dashboard/CompleteProfileCard";
 import NewsFeedCards from "@/components/dashboard/NewsFeedCards";
 import MasterAlerts from "@/components/dashboard/MasterAlerts";
-import MatchExtras from "@/components/match/MatchExtras";
 import { InicioTopBar } from "@/components/inicio/InicioTopBar";
 import { InicioHero, heroStats } from "@/components/inicio/InicioHero";
 import { ProximoJogoCard, ProximoJogoTitle } from "@/components/inicio/ProximoJogoCard";
@@ -48,7 +45,6 @@ import { useVoteNumbers } from "@/hooks/useVoteNumbers";
 import { useOpenClub } from "@/hooks/useOpenClub";
 import { cityUF, clubDisplayName, placeDisplay } from "@/lib/display-names";
 
-const LIVE = new Set(["1H", "2H", "HT", "ET", "BT", "P", "LIVE"]);
 
 /** "Bom dia" até 12h, "Boa tarde" até 18h, "Boa noite" depois (TELAS.md, tela 04). */
 export function greetingKey(hour: number) {
@@ -233,7 +229,6 @@ const Dashboard = () => {
   const details = [team.nickname, team.city ? placeDisplay(team.city) : null, team.founded ? t("inicio.since", { year: team.founded }) : null, team.stadium].filter(Boolean) as string[];
   const stats = heroStats({ t, showNumbers, votes: rank?.votes ?? (rivalsData.ownVotes || null), total: rank?.total ?? 0, rankGlobal: rank?.position ?? null });
   const upcoming = fx.upcoming;
-  const isLiveNow = !!upcoming && LIVE.has((fx.liveState?.status || upcoming.status) as string);
   const opponent = upcoming && fx.teamId ? (upcoming.home.id === fx.teamId ? upcoming.away : upcoming.home) : null;
   const firstGame = !!upcoming && /(^|\D)1$/.test(String(upcoming.league.round || "").trim());
   const canAddSympathy = !isMasterAdmin || simActive;
@@ -349,21 +344,10 @@ const Dashboard = () => {
           </div>
         )}
 
-        {/* MAIS DO SEU CLUBE — o que o Início já tinha e o mockup não mostra continua aqui, no estilo novo
-            (regra "nada some"): palpite e chances do próximo jogo, mapa da torcida, temporada e completar perfil. */}
-        <section className="space-y-5" data-testid="inicio-mais">
-          <h2 className="font-display text-[26px] font-bold uppercase lg:text-[30px]">{t("inicio.more_title")}</h2>
-          <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
-            {upcoming && !isLiveNow && (
-              <div className="min-w-0">
-                <MatchExtras fixture={upcoming} teamId={fx.teamId} />
-              </div>
-            )}
-            {bannerName && <MapaTorcidaCard clubName={bannerName} nickname={apelido} accent={team.palette.accent} />}
-            <TemporadaCard teamId={fx.teamId ?? team.apiId} accent={team.palette.accent} />
-            <CompleteProfileCard accent={team.palette.accent} />
-          </div>
-        </section>
+        {/* "Mais do seu clube" saiu (03/12): o palpite, a chance de vitória e os últimos 5 foram para DENTRO do cartão Próximo jogo;
+            o mapa da torcida já é a aba Mapa de calor e a temporada está na Página do clube ("Perfil do clube"). Fica só o pedido
+            OPCIONAL de completar o perfil (some sozinho quando respondido ou com "Agora não"). */}
+        <CompleteProfileCard accent={team.palette.accent} />
       </main>
 
       {/* Painel flutuante de testes — exclusivo do Master Admin */}
