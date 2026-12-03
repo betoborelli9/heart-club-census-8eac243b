@@ -100,10 +100,25 @@ export function placeDisplay(location: string | null | undefined): string {
     if (rest.length === 1) return `${rest[0]}, Brasil`;
     return "Brasil";
   }
+  // "Goiânia, Goiás" (sem país) também vira "Goiânia, GO" quando o fim é um estado do Brasil
+  if (parts.length >= 2 && UF[last]) return `${parts.slice(0, -1).join(", ")}, ${UF[last]}`;
   return parts.join(", ");
 }
 
 /** "1 voto" / "2 votos" (bug #22). */
 export function plural(n: number, one: string, many: string): string {
   return `${n.toLocaleString("pt-BR")} ${Math.abs(n) === 1 ? one : many}`;
+}
+
+/** Estado do Brasil por extenso ou sigla → sigla ("Goiás" → "GO", "go" → "GO"). Desconhecido: devolve como veio. */
+export function stateUF(state: string | null | undefined): string {
+  const raw = (state ?? "").trim();
+  if (!raw) return "";
+  if (raw.length === 2) return raw.toUpperCase();
+  return UF[strip(raw)] ?? raw;
+}
+
+/** "Aparecida de Goiânia" + "Goiás" → "Aparecida de Goiânia, GO". */
+export function cityUF(city: string | null | undefined, state: string | null | undefined): string {
+  return [String(city ?? "").trim(), stateUF(state)].filter(Boolean).join(", ");
 }

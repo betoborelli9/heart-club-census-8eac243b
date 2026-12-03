@@ -1,0 +1,111 @@
+/**
+ * [CAMINHO]: src/components/inicio/InicioHero.tsx
+ * [MÓDULO]: Hero do clube do coração no Início (mockup aprovado, tela 04): fundo na cor do time com as 3 listras (regra do dono),
+ * pílula "♥ CLUBE DO CORAÇÃO", escudo num círculo branco, nome grande, "Apelido · Cidade, UF · desde Ano · Estádio",
+ * 2 números (votos no censo e posição no ranking global) e "Perfil do clube".
+ * Regra do dono: até o censo passar de 10.000 votos o torcedor não vê a QUANTIDADE de votos; no lugar, a posição no Brasil.
+ * Enquanto o cadastro do clube carrega, aparece um esqueleto (nunca cinza com "O manto está chegando…").
+ */
+import { Heart, Loader2 } from "lucide-react";
+import { TeamStripes } from "@/components/TeamHeroBanner";
+import { ClubLogo } from "@/components/ClubLogo";
+import { useTranslationApp } from "@/hooks/useTranslationApp";
+import { clubDisplayName } from "@/lib/display-names";
+import { ordinalPt, percentText } from "@/lib/vote-visibility";
+import type { TeamPalette } from "@/lib/team-palette";
+
+export type HeroStat = { value: string; label: string; testId: string };
+
+export function InicioHero({
+  clubName,
+  palette,
+  crest,
+  details,
+  stats,
+  loaded,
+  onProfile,
+  profileBusy,
+}: {
+  clubName: string;
+  palette: TeamPalette;
+  crest: string | null;
+  details: string[];
+  stats: HeroStat[];
+  loaded: boolean;
+  onProfile: () => void;
+  profileBusy?: boolean;
+}) {
+  const { t } = useTranslationApp();
+  if (!loaded) {
+    return <div className="h-[294px] animate-pulse rounded-hero bg-hc-surface lg:h-[536px]" data-testid="inicio-hero-skeleton" aria-busy="true" />;
+  }
+  const name = clubDisplayName(clubName);
+  const soft = palette.onPrimary === "#FFFFFF" || palette.onPrimary.toLowerCase() === "#ffffff" ? "rgba(0,0,0,.25)" : "rgba(255,255,255,.35)";
+  return (
+    <section
+      className="relative overflow-hidden rounded-hero p-[22px] lg:p-11"
+      style={{ backgroundColor: palette.primary, color: palette.onPrimary }}
+      data-testid="inicio-hero"
+    >
+      <TeamStripes palette={palette} testId="inicio-hero-stripes" className="lg:h-full lg:w-[58%]" />
+      <div className="relative z-10 flex h-full flex-col">
+        <div className="flex items-start justify-between gap-3">
+          <span className="inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-[13px] font-bold uppercase tracking-[.08em] lg:px-[18px] lg:py-2.5 lg:text-sm" style={{ background: soft }}>
+            <Heart className="h-3 w-3 fill-current" aria-hidden /> {t("inicio.heart_pill")}
+          </span>
+          <span className="grid h-[72px] w-[72px] flex-none place-items-center rounded-full bg-white shadow-crest lg:absolute lg:right-[52px] lg:top-[46px] lg:h-[164px] lg:w-[164px]" data-testid="inicio-hero-crest">
+            <span className="lg:hidden">
+              <ClubLogo src={crest ?? undefined} alt={name} clubName={clubName} size="md" />
+            </span>
+            <span className="hidden lg:block">
+              <ClubLogo src={crest ?? undefined} alt={name} clubName={clubName} size="xl" className="!h-[104px] !w-[104px]" />
+            </span>
+          </span>
+        </div>
+        <h2 className="mt-5 font-display text-[54px] font-extrabold uppercase leading-[.9] [overflow-wrap:anywhere] lg:mt-[84px] lg:max-w-[62%] lg:text-[92px]" data-testid="inicio-hero-name">
+          {name}
+        </h2>
+        {details.length > 0 && <p className="mt-2 text-[15px] opacity-90 lg:text-[17px]" data-testid="inicio-hero-details">{details.join(" · ")}</p>}
+        <div className="mt-[18px] flex flex-wrap items-end justify-between gap-3 lg:mt-6">
+          <div className="grid flex-1 grid-cols-2 gap-2.5 lg:flex lg:flex-none">
+            {stats.map((s) => (
+              <div key={s.testId} className="rounded-[18px] px-[18px] py-3.5 lg:min-w-[146px]" style={{ background: soft }} data-testid={s.testId}>
+                <div className="font-display text-[30px] font-extrabold leading-none lg:text-[36px]">{s.value}</div>
+                <div className="mt-1 text-[13px] opacity-90 lg:text-sm">{s.label}</div>
+              </div>
+            ))}
+          </div>
+          <button
+            type="button"
+            onClick={onProfile}
+            className="hc-press hidden h-12 items-center gap-2 rounded-full bg-white px-[22px] text-base font-bold text-[#0B0B0C] lg:inline-flex"
+            data-testid="inicio-hero-profile"
+          >
+            {profileBusy && <Loader2 className="h-4 w-4 animate-spin" />}
+            {t("inicio.club_profile")}
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+/** Os 2 números do hero conforme a regra de visibilidade do dono (número de votos só quando liberado; senão a fatia em %). */
+export function heroStats(opts: {
+  t: (k: string, o?: any) => string;
+  showNumbers: boolean;
+  votes: number | null;
+  total: number;
+  rankGlobal: number | null;
+}): HeroStat[] {
+  const { t, showNumbers, votes, total, rankGlobal } = opts;
+  const out: HeroStat[] = [];
+  if (showNumbers && votes != null) {
+    out.push({ value: votes.toLocaleString("pt-BR"), label: t(votes === 1 ? "inicio.votes_census_one" : "inicio.votes_census"), testId: "inicio-stat-votes" });
+  } else {
+    const pct = percentText(votes ?? 0, total);
+    if (pct) out.push({ value: pct, label: t("inicio.share_census"), testId: "inicio-stat-share" });
+  }
+  if (rankGlobal) out.push({ value: ordinalPt(rankGlobal), label: t("inicio.rank_global"), testId: "inicio-stat-global" });
+  return out;
+}

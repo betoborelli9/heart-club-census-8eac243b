@@ -35,7 +35,7 @@ interface Props {
   primaryColor?: string;
   clubMeta?: ClubMeta | null;
   /** visual novo do Painel: "cards" = 3 cartões (manchete, fonte, hora) com a cor do time no lugar da foto */
-  variant?: "list" | "cards" | "full";
+  variant?: "list" | "cards" | "full" | "hc";
   limit?: number;
   crest?: string | null;
   nickname?: string | null;
@@ -193,6 +193,56 @@ export default function NewsFeedCards({ teamName, primaryColor = "#ff6200", club
             </ul>
           </div>
         )}
+      </section>
+    );
+  }
+
+  // Início (design novo, tela 04): "NOTÍCIAS DO <APELIDO>" — 3 manchetes (título 16 px, fonte · tempo), "Ver todas" e a nota
+  // "Só fontes oficiais". No celular cada notícia é um cartão; no computador, linhas dentro de um cartão.
+  if (variant === "hc") {
+    const items = news.slice(0, limit);
+    const when = (i: NewsItem) => i.time || timeAgo(i.pubDate);
+    const title = t("inicio.news_of", { club: nickname || teamName || "" });
+    const seeAll = onSeeAll ? (
+      <button type="button" onClick={onSeeAll} className="text-[15px] font-semibold text-hc-orange-text lg:text-[17px]" data-testid="news-see-all">
+        {t("inicio.see_all")}
+      </button>
+    ) : null;
+    const body = loading ? (
+      <div className="flex h-32 items-center justify-center">
+        <Loader2 className="h-6 w-6 animate-spin text-hc-orange" />
+      </div>
+    ) : !items.length ? (
+      <p className="py-6 text-sm text-hc-muted" data-testid="news-empty">{t("inicio.news_empty")}</p>
+    ) : (
+      <ul className="space-y-3 lg:space-y-0">
+        {items.map((item, i) => (
+          <li key={i} className="lg:border-b lg:border-white/[.07]">
+            <a href={item.link} target="_blank" rel="noopener noreferrer" className="block rounded-card border border-white/[.07] bg-hc-surface p-[18px] lg:rounded-none lg:border-0 lg:bg-transparent lg:px-0 lg:py-5" data-testid="news-row">
+              <h3 className="line-clamp-3 text-[17px] font-semibold normal-case leading-snug [font-family:var(--font-body)] lg:text-[19px]">{item.title}</h3>
+              <p className="mt-2 truncate text-[14px] text-hc-muted lg:text-[16px]">
+                {item.source}
+                {when(item) && <> · {when(item)}</>}
+              </p>
+            </a>
+          </li>
+        ))}
+      </ul>
+    );
+    return (
+      <section data-testid="news-hc">
+        <div className="mb-3 flex items-center justify-between lg:hidden">
+          <h2 className="font-display text-[26px] font-bold uppercase">{title}</h2>
+          {seeAll}
+        </div>
+        <div className="lg:h-full lg:rounded-card-lg lg:border lg:border-white/[.07] lg:bg-hc-surface lg:p-8">
+          <div className="mb-1 hidden items-center justify-between gap-3 lg:flex">
+            <h2 className="font-display text-[30px] font-bold uppercase">{title}</h2>
+            {seeAll}
+          </div>
+          {body}
+          <p className="mt-3 px-1 text-[13px] text-hc-faint lg:mt-6 lg:px-0 lg:text-[15px]">{t("inicio.news_sources")}</p>
+        </div>
       </section>
     );
   }

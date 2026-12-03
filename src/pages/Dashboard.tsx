@@ -1,56 +1,64 @@
 /**
  * [CAMINHO/ARQUIVO]: src/pages/Dashboard.tsx
- * [MÓDULO]: DASHBOARD CALEIDOSCÓPIO — REESTRUTURAÇÃO FINAL 5.0
- * [STATUS]: PROTEÇÃO DE LINKS MASTER ADMIN (BETOBORELLI9)
+ * [MÓDULO]: INÍCIO (/dashboard) — design novo igual ao mockup aprovado (tela 04).
+ * Ordem: topo (celular) → saudação → hero do clube + próximo jogo → seus clubes → rivais · notícias · tabela → mais do seu clube.
+ * Ferramentas do Master (alertas, consultar outro clube, painel de testes) e atalhos do Parceiro continuam.
  */
 
 import { useEffect, useState } from "react";
-import { LogOut, Loader2, Heart, Beaker } from "lucide-react";
-import { Button } from "@/components/ui/button";
+import { Loader2, Heart, MapPin } from "lucide-react";
 import { useNavigate } from "react-router-dom";
 import { useUser } from "@/contexts/UserContext";
 import { useViewedClub } from "@/contexts/ViewedClubContext";
-import { readableOnDark } from "@/lib/readable-color";
 import { supabase } from "@/integrations/supabase/client";
 import { CLUBS_DATA } from "@/clubes-data";
 import { isMasterEmail } from "@/lib/master";
 import { getSimSympathies, SIM_EVENT } from "@/lib/sim-fan";
 import MasterTestPanel from "@/components/MasterTestPanel";
-import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { useTranslation } from "react-i18next";
 
 /* ═══════════════════════════════════════════════════════════
-    MÓDULO 1: COMPONENTES DO DASHBOARD
+    MÓDULO 1: COMPONENTES DO INÍCIO (design novo, mockup aprovado — tela 04)
    ═══════════════════════════════════════════════════════════ */
 import { ClubSearch } from "@/components/dashboard/ClubSearch";
 import ClubBanner from "@/components/dashboard/ClubBanner";
-import { PageHeader } from "@/components/PageHeader";
-import { TeamHeroBanner } from "@/components/TeamHeroBanner";
 import { useTeamPalette } from "@/hooks/useTeamPalette";
 import { usePartnerStatus } from "@/hooks/usePartnerStatus";
 import MapaTorcidaCard from "@/components/dashboard/MapaTorcidaCard";
 import TemporadaCard from "@/components/dashboard/TemporadaCard";
-import MyClubsRow from "@/components/dashboard/MyClubsRow";
 import CompleteProfileCard from "@/components/dashboard/CompleteProfileCard";
 import NewsFeedCards from "@/components/dashboard/NewsFeedCards";
-import RivalsColumn from "@/components/dashboard/RivalsColumn";
-import SympathyAddCard from "@/components/dashboard/SympathyAddCard";
-import SocialShareBanners from "@/components/dashboard/SocialShareBanners";
-import ClubIdentityCard from "@/components/dashboard/ClubIdentityCard";
 import MasterAlerts from "@/components/dashboard/MasterAlerts";
-import { MatchCenter } from "@/components/match/MatchCenter";
-import { NotificationBell } from "@/components/notifications/NotificationBell";
+import MatchExtras from "@/components/match/MatchExtras";
+import { InicioTopBar } from "@/components/inicio/InicioTopBar";
+import { InicioHero, heroStats } from "@/components/inicio/InicioHero";
+import { ProximoJogoCard, ProximoJogoTitle } from "@/components/inicio/ProximoJogoCard";
+import { SeusClubes } from "@/components/inicio/SeusClubes";
+import { RivaisCard } from "@/components/inicio/RivaisCard";
+import { TabelaCard } from "@/components/inicio/TabelaCard";
 
 /* ═══════════════════════════════════════════════════════════
-    MÓDULO 2: HOOKS E ASSETS
+    MÓDULO 2: HOOKS
    ═══════════════════════════════════════════════════════════ */
 import { useClubTheme } from "@/hooks/useClubTheme";
-import logo from "@/assets/logo.png";
+import { useHeartClubFixture } from "@/hooks/useHeartClubFixture";
+import { useRivals } from "@/hooks/useRivals";
+import { useClubRank } from "@/hooks/useClubRank";
+import { useVoteNumbers } from "@/hooks/useVoteNumbers";
+import { useOpenClub } from "@/hooks/useOpenClub";
+import { cityUF, clubDisplayName, placeDisplay } from "@/lib/display-names";
+
+const LIVE = new Set(["1H", "2H", "HT", "ET", "BT", "P", "LIVE"]);
+
+/** "Bom dia" até 12h, "Boa tarde" até 18h, "Boa noite" depois (TELAS.md, tela 04). */
+export function greetingKey(hour: number) {
+  return hour < 12 ? "inicio.good_morning" : hour < 18 ? "inicio.good_afternoon" : "inicio.good_evening";
+}
 
 const Dashboard = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
-  const { user, profile, isLoading, isAuthReady, isAuthenticated, signOut, simActive } = useUser();
+  const { user, profile, isLoading, isAuthReady, isAuthenticated, simActive } = useUser();
   const { heartClubName, viewedClubName, viewedClubId, setViewedClubName, isViewingHeart, ready: clubReady } = useViewedClub();
 
   const [heartClubData, setHeartClubData] = useState<any>(null);
@@ -121,14 +129,16 @@ const Dashboard = () => {
     setViewedClubData(info || { nome: viewedClubName });
   }, [viewedClubName]);
 
+  // Clube mostrado no Início: o do coração (o Master pode consultar outro clube pela busca de admin)
+  const shownName = isMasterEmail(user?.email) ? viewedClubName : heartClubName;
   useEffect(() => {
     let cancelled = false;
     const fetchLogo = async () => {
-      if (!viewedClubName) {
+      if (!shownName) {
         setViewedLogo(null);
         return;
       }
-      const local = (viewedClubData as any)?.logoUrl;
+      const local = isMasterEmail(user?.email) ? (viewedClubData as any)?.logoUrl : (heartClubData as any)?.logoUrl;
       if (local) {
         setViewedLogo(local);
         return;
@@ -136,7 +146,7 @@ const Dashboard = () => {
       const { data } = await supabase
         .from("clubes_cache")
         .select("escudo_url, api_id, cidade, pais, nome_curto")
-        .ilike("nome", viewedClubName)
+        .ilike("nome", shownName)
         .maybeSingle();
       if (!cancelled) {
         setViewedLogo(data?.escudo_url || null);
@@ -154,7 +164,7 @@ const Dashboard = () => {
     };
     fetchLogo();
     return () => { cancelled = true; };
-  }, [viewedClubName, viewedClubData]);
+  }, [shownName, viewedClubData, heartClubData, user?.email]);
 
   const handlePickClub = (name: string, apiId?: number | null) => {
     if (name === viewedClubName) return;
@@ -164,10 +174,6 @@ const Dashboard = () => {
 
   const viewedTheme = useClubTheme(viewedClubName);
   const heartTheme = useClubTheme(heartClubName);
-  const primary = viewedTheme?.primaryHex || "#ff6200";
-  const secondary = viewedTheme?.secondaryHex || "#000000";
-  // Cor do clube para TEXTO sobre o fundo escuro (azul-marinho, preto e vinho viram uma versão clara do mesmo matiz)
-  const primaryText = readableOnDark(primary);
 
   // Exclusivo do Master Admin: ao consultar outro clube na busca, a Dashboard
   // inteira (banner, identidade, próximo jogo) reflete o clube consultado —
@@ -187,80 +193,73 @@ const Dashboard = () => {
     if (isMasterAdmin && heartClubName) handlePickClub(heartClubName);
   };
 
-  // Visual novo: cores oficiais do time (banner do coração e do clube em exibição)
+  // Visual novo: cores oficiais, escudo, apelido, estádio do time mostrado
   const team = useTeamPalette(effectiveHeartName);
-  const viewedTeam = useTeamPalette(viewedClubName);
   const { isPartner } = usePartnerStatus();
+  const fx = useHeartClubFixture(user?.id, masterTeamIdOverride);
+  const rivalsData = useRivals(effectiveHeartName);
+  const rank = useClubRank(effectiveHeartName);
+  const showNumbers = useVoteNumbers();
+  const { openClub, busy: openingClub } = useOpenClub();
 
   if (!isAuthReady || isLoading || (!profile && !isMasterAdmin))
     return (
-      <div className="h-screen flex items-center justify-center bg-background">
-        <Loader2 className="animate-spin text-primary w-10 h-10" />
+      <div className="flex h-screen items-center justify-center bg-hc-bg">
+        <Loader2 className="h-10 w-10 animate-spin text-hc-orange" />
       </div>
     );
 
   // Perfil efetivo: master sem perfil ganha placeholders neutros para renderizar
-  // o dashboard exatamente como o torcedor comum veria após preencher tudo.
+  // o Início exatamente como o torcedor comum veria após preencher tudo.
   const effectiveProfile = profile ?? {
     nome_exibicao: "MASTER",
-    cidade: "BRASIL",
+    cidade: "",
     estado: "",
     nivel_embaixador: "BRONZE",
     codigo_indicacao: null as string | null,
   };
 
   const bannerName = effectiveHeartName || "";
-  const apelido = team.nickname || bannerName || "";
-  const viewedApelido = viewedTeam.nickname || viewedClubName || "";
-  const city = [effectiveProfile.cidade, effectiveProfile.estado].filter(Boolean).join(", ");
+  const apelido = team.nickname || clubDisplayName(bannerName);
+  const where = cityUF(effectiveProfile.cidade, effectiveProfile.estado);
+  const details = [team.nickname, team.city ? placeDisplay(team.city) : null, team.founded ? t("inicio.since", { year: team.founded }) : null, team.stadium].filter(Boolean) as string[];
+  const stats = heroStats({ t, showNumbers, votes: rank?.votes ?? (rivalsData.ownVotes || null), total: rank?.total ?? 0, rankGlobal: rank?.position ?? null });
+  const upcoming = fx.upcoming;
+  const isLiveNow = !!upcoming && LIVE.has((fx.liveState?.status || upcoming.status) as string);
+  const opponent = upcoming && fx.teamId ? (upcoming.home.id === fx.teamId ? upcoming.away : upcoming.home) : null;
+  const firstGame = !!upcoming && /(^|\D)1$/.test(String(upcoming.league.round || "").trim());
+  const canAddSympathy = !isMasterAdmin || simActive;
 
   return (
-    <div className="min-h-screen overflow-x-hidden bg-black pb-28 font-sans text-white">
-      <style>{`
-        @keyframes fadeInScale { from { opacity: 0; transform: scale(0.99) translateY(8px); } to { opacity: 1; transform: scale(1) translateY(0); } }
-        .fade-in { animation: fadeInScale 0.5s cubic-bezier(0.16, 1, 0.3, 1) forwards; }
-      `}</style>
+    <div className="min-h-screen overflow-x-hidden bg-hc-bg text-hc-text">
+      <main className="mx-auto max-w-container space-y-7 px-5 pt-5 lg:space-y-7 lg:px-8 lg:pt-14">
+        <InicioTopBar />
 
-      {/* CABEÇALHO: faixa nas cores do time + barra preta (logo, idioma, notificações) */}
-      <PageHeader palette={team.palette} userId={user?.id}>
-        <Button variant="ghost" size="icon" onClick={() => signOut()} aria-label={t("header.logout")} title={t("header.logout")} className="rounded-full border border-white/10 bg-white/5 text-white/60 hover:text-white">
-          <LogOut className="h-4 w-4" />
-        </Button>
-      </PageHeader>
-
-      <main className="mx-auto max-w-6xl space-y-5 px-4 pt-4">
         {/* Alertas e termômetros — SÓ Master Admin (o banco também recusa os demais) */}
         {isMasterAdmin && <MasterAlerts />}
 
-        {/* Busca de qualquer clube do mundo */}
-        <div className="mx-auto w-full max-w-xl">
-          <ClubSearch onSelect={(club) => handlePickClub(club.name, club.api_id)} onClear={isMasterAdmin ? handleClearMasterPreview : undefined} />
-        </div>
-
-        {/* 1) BANNER DO CLUBE (cor principal + 3 listras nas cores secundárias do cadastro do clube) */}
-        {bannerName ? (
-          <TeamHeroBanner
-            palette={team.palette}
-            clubName={bannerName}
-            crest={team.crest}
-            tag={<>♥ {t("painel.heart_club")}</>}
-            title={bannerName}
-            footer={
-              <>
-                <p className="text-xl font-black leading-tight">{effectiveProfile.nome_exibicao || "TORCEDOR"}</p>
-                {city && <p className="mt-0.5 text-sm opacity-90">📍 {city}</p>}
-              </>
-            }
-          />
-        ) : (
-          <p className="rounded-3xl border border-white/10 bg-zinc-950 p-6 text-center text-white/60">{t("painel.pick_club")}</p>
+        {/* Ferramenta do Master: consultar outro clube no Início (o torcedor usa a busca do topo, que abre a Página do clube) */}
+        {isMasterAdmin && (
+          <div className="mx-auto w-full max-w-xl">
+            <ClubSearch onSelect={(club) => handlePickClub(club.name, club.api_id)} onClear={handleClearMasterPreview} />
+          </div>
+        )}
+        {isMasterAdmin && !isViewingHeart && viewedClubName && (
+          <div className="flex items-center justify-between gap-4 rounded-field border border-white/[.07] bg-hc-surface px-4 py-3">
+            <p className="text-[13px] font-semibold text-hc-muted">
+              Radar: <span className="text-hc-text">{clubDisplayName(viewedClubName)}</span>
+            </p>
+            <button onClick={() => heartClubName && handlePickClub(heartClubName)} className="flex items-center gap-1 text-[13px] font-bold text-hc-orange-text">
+              <Heart className="h-3 w-3 fill-current" /> {t("navbar.back_to_heart")}
+            </button>
+          </div>
         )}
 
-        {/* Atalhos de gestão: só Master e Parceiro (o torcedor usa o menu de baixo) */}
+        {/* Atalhos de gestão: só Master e Parceiro */}
         {(isMasterAdmin || isPartner) && (
           <ClubBanner
             navOnly
-            clubName={bannerName || ""}
+            clubName={bannerName}
             clubData={effectiveHeartData}
             theme={effectiveHeartTheme}
             profileName={effectiveProfile.nome_exibicao || "TORCEDOR"}
@@ -270,68 +269,81 @@ const Dashboard = () => {
           />
         )}
 
-        {/* Radar: o torcedor (ou o Master) está vendo outro clube */}
-        {!isViewingHeart && viewedClubName && (
-          <div className="flex items-center justify-between gap-4 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-white/60">
-              Radar: <span className="text-white">{viewedClubName}</span>
+        {/* SAUDAÇÃO */}
+        <div className="lg:flex lg:items-end lg:justify-between" data-testid="inicio-saudacao">
+          <div>
+            <p className="text-[16px] text-hc-text-2 lg:text-[18px]">{t(greetingKey(new Date().getHours()))}</p>
+            {apelido && <h1 className="mt-1 font-display text-[36px] font-extrabold uppercase leading-none lg:text-[62px]">{t("inicio.fan_of", { club: apelido })}</h1>}
+          </div>
+          {where && (
+            <p className="mt-2 flex items-center gap-1.5 text-[15px] text-hc-text-2 lg:mt-0 lg:pb-2 lg:text-[17px]" data-testid="inicio-local">
+              <MapPin className="h-4 w-4" aria-hidden /> {where}
             </p>
-            <button onClick={() => heartClubName && handlePickClub(heartClubName)} className="flex items-center gap-1 text-[11px] font-black uppercase" style={{ color: team.palette.accent }}>
-              <Heart className="h-3 w-3 fill-current" /> {t("navbar.back_to_heart")}
-            </button>
-          </div>
-        )}
-
-        <div className="grid gap-5 lg:grid-cols-2">
-          <div className="min-w-0 space-y-5">
-            {/* 2) INFORMAÇÕES DO TIME (cores oficiais, Corrigir, apelido, fundação, estádio, competições, feminino) */}
-            {effectiveHeartName && <ClubIdentityCard clubName={effectiveHeartName} />}
-
-            {/* 3) PRÓXIMO JOGO — só renderiza se há time e jogos no cache */}
-            <section className="fade-in w-full">
-              <MatchCenter userId={user?.id} teamIdOverride={masterTeamIdOverride} />
-            </section>
-
-            {/* 4) MAPA DA TORCIDA */}
-            {viewedClubName && <MapaTorcidaCard clubName={viewedClubName} nickname={viewedApelido} accent={viewedTeam.palette.accent} />}
-          </div>
-
-          <div key={`col2-${fadeKey}`} className="fade-in min-w-0 space-y-5">
-            {/* 5) RIVAIS NO CENSO (pódio em velas) */}
-            {viewedClubName && (
-              <RivalsColumn clubName={viewedClubName} refCode={effectiveProfile.codigo_indicacao} primaryColor={viewedTeam.palette.accent} />
-            )}
-
-            {/* 6) NOTÍCIAS DO TIME (3 cartões) */}
-            {viewedClubName && (
-              <NewsFeedCards
-                variant="cards"
-                teamName={viewedClubName}
-                primaryColor={viewedTeam.palette.accent}
-                clubMeta={viewedClubMeta}
-                crest={viewedTeam.crest || viewedLogo}
-                nickname={viewedApelido}
-                bgColor={viewedTeam.palette.primary}
-                fgColor={viewedTeam.palette.onPrimary}
-                onSeeAll={() => navigate("/noticias")}
-              />
-            )}
-
-            {/* 7) TEMPORADA */}
-            <TemporadaCard teamId={viewedClubId ? Number(viewedClubId) : null} accent={viewedTeam.palette.accent} />
-          </div>
+          )}
         </div>
 
-        {/* 8) SEUS CLUBES (só escudos: coração + simpatias) */}
-        <MyClubsRow heartName={isMasterAdmin ? viewedClubName : heartClubName} sympathies={sympathies} accent={team.palette.accent} onFallbackPick={(n) => handlePickClub(n)} />
-
-        {/* Simpatias: o torcedor adiciona até 4 (opcional). Master só no teste (simulação). */}
-        {(!isMasterAdmin || simActive) && isViewingHeart && (
-          <SympathyAddCard heartClubName={effectiveHeartName} sympathies={sympathies} onChanged={setSympathies} />
+        {/* HERO (2/3) + PRÓXIMO JOGO (1/3) */}
+        {bannerName ? (
+          <div className="grid gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,470px)]">
+            <InicioHero
+              clubName={bannerName}
+              palette={team.palette}
+              crest={team.crest || viewedLogo}
+              details={details}
+              stats={stats}
+              loaded={team.loaded}
+              onProfile={() => openClub({ name: bannerName, api_id: team.apiId })}
+              profileBusy={openingClub === bannerName}
+            />
+            <div>
+              <ProximoJogoTitle />
+              <ProximoJogoCard fx={fx} />
+            </div>
+          </div>
+        ) : (
+          <p className="rounded-card-lg border border-white/[.07] bg-hc-surface p-6 text-center text-hc-muted">{t("painel.pick_club")}</p>
         )}
 
-        {/* 9) COMPLETE SEU PERFIL (opcional) */}
-        <CompleteProfileCard accent={team.palette.accent} />
+        {/* SEUS CLUBES (coração + simpatias + vaga "Adicionar") */}
+        <SeusClubes heartName={effectiveHeartName} sympathies={sympathies} canAdd={canAddSympathy} />
+
+        {/* 3 COLUNAS: rivais · notícias · tabela */}
+        {bannerName && (
+          <div className="grid gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1fr)] lg:items-start">
+            <RivaisCard clubName={bannerName} crest={team.crest || viewedLogo} refCode={effectiveProfile.codigo_indicacao} showNumbers={showNumbers} data={rivalsData} />
+            <NewsFeedCards
+              variant="hc"
+              teamName={bannerName}
+              clubMeta={viewedClubMeta}
+              nickname={apelido}
+              onSeeAll={() => navigate("/noticias")}
+            />
+            <TabelaCard
+              clubName={bannerName}
+              teamId={fx.teamId ?? team.apiId}
+              opponent={opponent ? { name: opponent.name, teamId: opponent.id } : null}
+              firstGameDate={upcoming?.date ?? null}
+              firstGame={firstGame}
+              rivals={rivalsData.rivals.map((r) => r.name)}
+            />
+          </div>
+        )}
+
+        {/* MAIS DO SEU CLUBE — o que o Início já tinha e o mockup não mostra continua aqui, no estilo novo
+            (regra "nada some"): palpite e chances do próximo jogo, mapa da torcida, temporada e completar perfil. */}
+        <section className="space-y-5" data-testid="inicio-mais">
+          <h2 className="font-display text-[26px] font-bold uppercase lg:text-[30px]">{t("inicio.more_title")}</h2>
+          <div className="grid gap-5 lg:grid-cols-2 lg:items-start">
+            {upcoming && !isLiveNow && (
+              <div className="min-w-0">
+                <MatchExtras fixture={upcoming} teamId={fx.teamId} />
+              </div>
+            )}
+            {bannerName && <MapaTorcidaCard clubName={bannerName} nickname={apelido} accent={team.palette.accent} />}
+            <TemporadaCard teamId={fx.teamId ?? team.apiId} accent={team.palette.accent} />
+            <CompleteProfileCard accent={team.palette.accent} />
+          </div>
+        </section>
       </main>
 
       {/* Painel flutuante de testes — exclusivo do Master Admin */}
@@ -342,12 +354,3 @@ const Dashboard = () => {
 
 export default Dashboard;
 
-
-/**
- * [RODAPÉ TÉCNICO]
- * ARQUIVO: src/pages/Dashboard.tsx
- * VERSÃO: 5.0
- * - Links 'Votação', 'Admin' e 'Fictícios' agora dependem de isMasterAdmin.
- * - Torcedor comum vê 'Embaixadores' no lugar dos links de gestão.
- * - Adicionado ícone de 'Vote' para o link de votação mestre.
- */

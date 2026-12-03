@@ -33,6 +33,7 @@ export function TeamStripes({ palette, testId = "team-stripes", className = "" }
       viewBox="0 0 280 200"
       width={280}
       height={200}
+      preserveAspectRatio="none"
       aria-hidden="true"
       className={`pointer-events-none absolute bottom-0 right-0 ${className}`}
       data-testid={testId}

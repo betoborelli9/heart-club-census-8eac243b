@@ -14,10 +14,12 @@ export type TeamInfo = {
   shortName: string | null;
   city: string | null;
   founded: number | null;
+  stadium: string | null;
+  apiId: number | null;
   loaded: boolean;
 };
 
-const EMPTY: TeamInfo = { palette: teamPalette(null), crest: null, nickname: null, shortName: null, city: null, founded: null, loaded: false };
+const EMPTY: TeamInfo = { palette: teamPalette(null), crest: null, nickname: null, shortName: null, city: null, founded: null, stadium: null, apiId: null, loaded: false };
 const cache = new Map<string, TeamInfo>();
 
 export function useTeamPalette(clubName?: string | null): TeamInfo {
@@ -40,7 +42,7 @@ export function useTeamPalette(clubName?: string | null): TeamInfo {
         // vários clubes podem ter nome parecido: vale a linha com escudo e cor preenchidos
         const { data } = await (supabase as any)
           .from("clubes_cache")
-          .select("nome_curto, mascote, cidade, fundado, escudo_url, cor_primaria, cor_secundaria, cor_terciaria, cor_quarta")
+          .select("nome_curto, mascote, cidade, fundado, estadio_nome, api_id, escudo_url, cor_primaria, cor_secundaria, cor_terciaria, cor_quarta")
           .ilike("nome", (clubName || "").trim())
           .order("escudo_url", { ascending: false, nullsFirst: false })
           .order("cor_primaria", { ascending: false, nullsFirst: false })
@@ -54,6 +56,8 @@ export function useTeamPalette(clubName?: string | null): TeamInfo {
             shortName: row.nome_curto || null,
             city: row.cidade || null,
             founded: Number(row.fundado) > 1700 ? Number(row.fundado) : null,
+            stadium: (row.estadio_nome && String(row.estadio_nome).trim()) || null,
+            apiId: Number(row.api_id) > 0 ? Number(row.api_id) : null,
             loaded: true,
           };
         }

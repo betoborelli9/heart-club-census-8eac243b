@@ -69,3 +69,24 @@ Registro em português simples de cada mudança do design novo. Tudo isso está 
 > **Botão flutuante de sugestão:** saiu, porque cobria nomes, notícias e o botão de votar (bug #6). "Enviar sugestão" agora fica no rodapé e no menu do torcedor, com o mesmo envio pelo WhatsApp oficial.
 > **Corrigido junto:** na Página do clube, o item "Início" não aparecia marcado como página atual. Agora aparece.
 > **Testado:** sim, 701 testes passando.
+
+---
+
+### Etapa 5 · Tela 04 (Início), igual ao mockup aprovado (03/12/2026)
+
+> **Tela:** Início (`/dashboard`)
+> **Ordem no celular:** topo (logo original · idioma · lupa · sino · iniciais) → "Boa tarde," + "TORCEDOR DO TIGRÃO" + cidade → hero do clube → Próximo jogo → Seus clubes → De olho nos rivais → Notícias do Tigrão → tabela do campeonato → Mais do seu clube.
+> **No computador:** saudação; hero (2/3) e próximo jogo (1/3) lado a lado; a faixa "Seus clubes"; 3 colunas (rivais, notícias e tabela).
+> **Hero do clube:** fundo na cor do time com as **3 listras** (regra do dono), "♥ CLUBE DO CORAÇÃO", o escudo, o nome grande, "Tigrão · Goiânia, GO · desde 1943 · Estádio…", 2 números e "Perfil do clube" (abre a Página do clube). Enquanto carrega aparece um esqueleto, e não mais o cartão cinza "O manto está chegando…".
+> **Próximo jogo:** "Goiano · Rodada 1", escudos, data grande, contagem em **dias / horas / min** e "Transmissão ainda não confirmada" (antes ficava "Onde assistir:" vazio). Ao vivo e escalações continuam com os cartões de antes.
+> **Seus clubes:** coração (borda laranja) + simpatias + vaga "Adicionar". A vaga leva à tela de simpatias, que pede confirmação. Tocar num clube abre a página dele.
+> **De olho nos rivais:** clube + 2 rivais com barras, a frase "Sua torcida está à frente do maior rival" e "Convidar torcedores" (o mesmo convite de antes).
+> **Notícias:** 3 manchetes, "Ver todas" e "Só fontes oficiais".
+> **Tabela:** só os times do radar (seu clube, o próximo adversário e os rivais), com J e P. "Tabela" abre a tabela completa na Página do clube.
+> **Busca de clube:** agora abre a **Página do clube** (bug #11). Antes, ela trocava só metade do painel sem avisar.
+> **Nada sumiu:** palpite, chances, últimos jogos, mapa da torcida, temporada e "complete seu perfil" ficaram em "Mais do seu clube". Os alertas do Master, a consulta de outro clube (só para o Master), o painel de testes e os atalhos do parceiro continuam. "Sair" e "Corrigir dados do clube" estão no menu das iniciais.
+> **Testado:** sim, 718 testes passando (17 novos para o Início).
+
+**Para o dono decidir:**
+1. **Números de votos:** o mockup mostra "23 votos no censo" e "23 / 12 / 11" nos rivais. Pela **regra do dono** (sem quantidade de votos até o censo passar de 10.000), o torcedor vê **porcentagem** ("21% dos votos do censo", "50% / 26% / 24%") e a frase sem número. Ao passar de 10.000 votos, os números aparecem sozinhos, como no mockup. Admin e Master já veem os números.
+2. **Faixa de dados do clube (cores, time feminino, competições):** saiu do Início, como manda o design. Vai para a Página do clube (próxima tela), que também terá o "Corrigir dados".

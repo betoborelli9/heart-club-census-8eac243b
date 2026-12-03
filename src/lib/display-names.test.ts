@@ -32,6 +32,7 @@ describe("país e cidade em português", () => {
     expect(placeDisplay("São Paulo, São Paulo, Brazil")).toBe("São Paulo, SP");
     expect(placeDisplay("Rio de Janeiro, Rio de Janeiro, Brazil")).toBe("Rio de Janeiro, RJ");
     expect(placeDisplay("Goiânia, Brazil")).toBe("Goiânia, Brasil");
+    expect(placeDisplay("Goiânia, Goiás")).toBe("Goiânia, GO");
   });
   it("fora do Brasil fica como veio", () => {
     expect(placeDisplay("Madrid, Spain")).toBe("Madrid, Spain");
