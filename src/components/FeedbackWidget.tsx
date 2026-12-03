@@ -28,10 +28,10 @@ export default function FeedbackWidget() {
   const theme = useClubTheme(clubName);
   const glow = theme?.primaryHex || "#ff6200";
 
-  // Telas de fluxo do design novo (Entrada / Confirmar voto) têm barra de ação fixa embaixo no celular:
+  // Telas de fluxo do design novo (Entrada / Confirmar voto / Simpatias) têm barra de ação fixa embaixo no celular:
   // ali o botão flutuante cobria o "Votar" (bug #6). No celular ele some só nessas telas; no computador continua.
   const { pathname } = useLocation();
-  const flowScreen = pathname === "/entrar" || pathname === "/confirmar-voto";
+  const flowScreen = ["/entrar", "/confirmar-voto", "/simpatias"].includes(pathname);
   const [open, setOpen] = useState(false);
   const [type, setType] = useState<FeedbackType>("sugestao");
   const [message, setMessage] = useState("");

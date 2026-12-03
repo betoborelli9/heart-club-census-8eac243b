@@ -103,8 +103,8 @@ describe("Fale com o Heart Club → WhatsApp oficial", () => {
   });
 
   // Regressão do bug #6 (heartclub-design/BUGS-E-MELHORIAS.md): o botão flutuante cobria o "Votar no <Time>" da barra fixa
-  it("na Entrada e no Confirmar voto o botão flutuante some no celular (continua no computador)", () => {
-    for (const path of ["/entrar", "/confirmar-voto"]) {
+  it("na Entrada, no Confirmar voto e nas Simpatias o botão flutuante some no celular (continua no computador)", () => {
+    for (const path of ["/entrar", "/confirmar-voto", "/simpatias"]) {
       const { unmount } = renderAt(path);
       const fab = screen.getByTestId("feedback-fab");
       expect(fab.className).toContain("hidden");

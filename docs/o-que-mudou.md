@@ -44,3 +44,17 @@ Registro em português simples de cada mudança do design novo. Tudo isso está 
 3. **"Já votei · Entrar":** tinha saído da tela em outubro. O mockup aprovado traz de volta ("Já votou? Entrar na sua conta" no celular e "Já votei · Entrar" no topo do computador). Segui o mockup.
 4. **3 listras do time:** o cartão "Seu voto" leva as **3 listras diagonais** nas cores do time, como os banners do Painel, Ranking e Embaixador. Time bicolor repete a cor nas 3; tricolor e quadricolor mostram uma cor por listra. Foi pedido do dono; o mockup tinha só uma listra.
 5. **Logo:** continua o logo original do Heart Club. O coração do mockup **não** foi usado, por decisão do dono.
+
+---
+
+### Etapa 3 · Tela 03 (Times de simpatia), igual ao mockup aprovado (03/12/2026)
+
+> **Tela:** Times de simpatia (`/simpatias`, logo depois do voto)
+> **O que mudou:** no topo ficam "Passo 3 de 3" e "Pular". Logo abaixo vem o card verde "Voto registrado! Você agora faz parte da torcida do <apelido>.", com o escudo. Depois, o título "TIMES DE SIMPATIA", o aviso "Cada escolha é definitiva…", **4 vagas do mesmo tamanho** (preenchida com borda laranja e check; livre tracejada com o número), a busca "Buscar time de simpatia" e as "Sugestões" em lista (escudo, nome, cidade e "+ Adicionar"). No celular o botão "Ir para o meu painel" fica fixo embaixo. No computador são duas colunas, com "Ir para o meu painel" e "Pular por agora" ao lado.
+> **Por quê:** como cada simpatia é **definitiva**, "Adicionar" agora pergunta antes de gravar: "Adicionar o Flamengo como simpatia? Não dá para desfazer." Antes, um toque já gravava. O aviso "Lealdade registrada!", que sumia rápido, saiu; a vaga preenchida já mostra que deu certo.
+> **Ficou igual:** o limite de 4, a regra de que não dá para trocar nem apagar, o time do coração nunca aparecendo nas sugestões e o teste do Master sem gravar nada.
+> **Testado:** sim. Ganhou testes novos: cancelar não grava; confirmar grava o mesmo nome de antes.
+
+> **Nomes e cidades escritos certo (bugs #23 e #25):** nas telas novas, "Goias" aparece como **Goiás**, "Sao Paulo" como **São Paulo**, "Vasco DA Gama" como **Vasco da Gama**, e "Rio de Janeiro, Rio de Janeiro, Brazil" como **Rio de Janeiro, RJ**. Muda só o que aparece na tela: o nome gravado no banco e nos votos continua o mesmo. Também ficou pronta a função "1 voto / 2 votos" (bug #22) para as próximas telas. Tudo com testes.
+
+**Para o dono decidir:** o card "Voto registrado!" é **verde**, como no mockup (verde = deu certo). Antes ele usava a cor do time. Se o dono preferir a cor do time, é só trocar.

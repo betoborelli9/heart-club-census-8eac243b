@@ -11,6 +11,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { ClubLogo } from "@/components/ClubLogo";
 import { useTranslationApp } from "@/hooks/useTranslationApp";
 import { mapCacheRow, type ClubSearchResult } from "@/lib/search-clubs";
+import { clubDisplayName } from "@/lib/display-names";
 
 /** nome como está no cadastro de clubes → nome escrito no botão (lista fixa de reserva: 9 clubes) */
 export const POPULAR_CLUBS: { nome: string; label: string }[] = [
@@ -66,7 +67,7 @@ export function PopularClubs({
           // se houver mais de uma linha com o mesmo nome, vale a que tem o código oficial da API de futebol
           const rows = data.filter((r: any) => r?.nome === nome);
           const row = rows.find((r: any) => r.api_id) ?? rows[0];
-          if (row) list.push({ club: mapCacheRow(row), label: LABELS.get(nome) ?? (row.nome_curto && String(row.nome_curto).length > 3 ? String(row.nome_curto) : nome) });
+          if (row) list.push({ club: mapCacheRow(row), label: LABELS.get(nome) ?? clubDisplayName(row.nome_curto && String(row.nome_curto).length > 3 ? String(row.nome_curto) : nome) });
         }
         if (!off) {
           setItems(list);

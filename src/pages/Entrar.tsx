@@ -43,6 +43,7 @@ import { PopularClubs } from "@/components/entrar/PopularClubs";
 import { entryVisitorId, trackEntry } from "@/lib/entry-funnel";
 import { teamPalette } from "@/lib/team-palette";
 import { TeamStripes } from "@/components/TeamHeroBanner";
+import { clubDisplayName } from "@/lib/display-names";
 import { StepIndicator } from "@/components/hc/StepIndicator";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import logo from "@/assets/logo-384.png"; // cópia leve (67 KB) do logo de 1000 px: a abertura carrega rápido no celular
@@ -405,7 +406,7 @@ const Entrar = () => {
   const titleWords = t("entrar.pick_title").split(" ");
   const titleHead = titleWords.length >= 3 ? titleWords.slice(0, -2).join(" ") + " " : "";
   const titleTail = titleWords.length >= 3 ? titleWords.slice(-2).join(" ") : t("entrar.pick_title");
-  const clubLabel = heartClub?.name ?? "";
+  const clubLabel = clubDisplayName(heartClub?.name);
   const clubPalette = teamPalette(heartClub); // mesmas cores e 3 listras do banner do Painel/Ranking/Embaixador
 
   // Logo do Heart Club (o original, sempre) + idioma
@@ -434,7 +435,7 @@ const Entrar = () => {
         </div>
         <div className="relative z-10 min-w-0 flex-1" data-testid="entrar-chosen-club">
           <div className="text-xs font-semibold uppercase tracking-[.06em] opacity-90 lg:text-sm">{t("entrar.your_vote")}</div>
-          <div className="font-display text-[38px] font-extrabold uppercase leading-[.92] [overflow-wrap:anywhere] lg:text-[64px]">{heartClub.name}</div>
+          <div className="font-display text-[38px] font-extrabold uppercase leading-[.92] [overflow-wrap:anywhere] lg:text-[64px]">{clubLabel}</div>
           <button
             type="button"
             onClick={changeClub}
@@ -616,7 +617,7 @@ const Entrar = () => {
                 <span className="grid h-10 w-10 flex-none place-items-center rounded-full bg-white/[.06] p-1">
                   <ClubLogo src={heartClub.logo} alt={t("entrar.crest_alt", { club: clubLabel })} clubName={heartClub.name} size="sm" className="h-full w-full sm:h-full sm:w-full" />
                 </span>
-                <span className="min-w-0 flex-1 truncate text-[15px] font-bold">{heartClub.name}</span>
+                <span className="min-w-0 flex-1 truncate text-[15px] font-bold">{clubLabel}</span>
                 <span className="grid h-6 w-6 place-items-center rounded-full bg-hc-orange text-hc-bg">
                   <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden />
                 </span>
