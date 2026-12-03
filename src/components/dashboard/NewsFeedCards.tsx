@@ -35,7 +35,7 @@ interface Props {
   primaryColor?: string;
   clubMeta?: ClubMeta | null;
   /** visual novo do Painel: "cards" = 3 cartões (manchete, fonte, hora) com a cor do time no lugar da foto */
-  variant?: "list" | "cards";
+  variant?: "list" | "cards" | "full";
   limit?: number;
   crest?: string | null;
   nickname?: string | null;
@@ -139,6 +139,63 @@ export default function NewsFeedCards({ teamName, primaryColor = "#ff6200", club
       cancelled = true;
     };
   }, [teamName, clubMeta?.apiId, clubMeta?.cidade, clubMeta?.pais]);
+
+  // Página Notícias (visual novo): 1 notícia em destaque (cartão grande, cor do time + escudo) e a lista embaixo.
+  // Só título, fonte e link: nada de texto nem foto das matérias (direitos autorais).
+  if (variant === "full") {
+    const [first, ...rest] = news.slice(0, limit);
+    const when = (i: NewsItem) => i.time || timeAgo(i.pubDate);
+    return (
+      <section data-testid="news-full">
+        {loading ? (
+          <div className="flex h-40 items-center justify-center">
+            <Loader2 className="h-6 w-6 animate-spin" style={{ color: primaryColor }} />
+          </div>
+        ) : !first ? (
+          <p className="py-10 text-center text-sm italic text-white/50" data-testid="news-empty">{t("news.empty_48h")}</p>
+        ) : (
+          <div className="space-y-3">
+            {windowDays > 2 && <p className="text-xs font-bold uppercase text-white/40">{t("news.local_window", { count: windowDays })}</p>}
+            <a
+              href={first.link}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="relative block overflow-hidden rounded-[28px] p-5 active:scale-[0.99]"
+              style={{ backgroundColor: bgColor || primaryColor, color: fgColor }}
+              data-testid="news-featured"
+            >
+              <span className="mb-10 flex h-16 w-16 items-center justify-center rounded-full bg-white">
+                <ClubLogo src={crest ?? undefined} alt={teamName || ""} clubName={teamName || undefined} size="md" />
+              </span>
+              <h2 className="text-2xl font-black leading-tight">{first.title}</h2>
+              <p className="mt-3 flex items-center gap-2 text-sm opacity-90">
+                <span className="truncate">{first.source}</span>
+                {when(first) && <span>· {when(first)}</span>}
+                <ExternalLink className="ml-auto h-4 w-4 shrink-0" />
+              </p>
+            </a>
+            <ul className="space-y-2.5">
+              {rest.map((item, i) => (
+                <li key={i}>
+                  <a href={item.link} target="_blank" rel="noopener noreferrer" className="flex items-start gap-3 rounded-2xl border border-white/10 bg-zinc-950 p-3.5 active:scale-[0.99]" data-testid="news-row">
+                    <div className="min-w-0 flex-1">
+                      <h3 className="line-clamp-3 text-[15px] font-bold leading-snug text-white">{item.title}</h3>
+                      <p className="mt-1.5 truncate text-xs text-white/55">
+                        {item.source}
+                        {when(item) && <> · {when(item)}</>}
+                        {Array.isArray(item.alsoIn) && item.alsoIn.length > 0 && <> · {t("news.also_in", { count: item.alsoIn.length })}</>}
+                      </p>
+                    </div>
+                    <ExternalLink className="mt-1 h-4 w-4 shrink-0 text-white/40" />
+                  </a>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+      </section>
+    );
+  }
 
   if (variant === "cards") {
     const shownNews = news.slice(0, limit);

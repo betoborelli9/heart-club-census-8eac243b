@@ -14,7 +14,7 @@ import { isMasterEmail } from "@/lib/master";
 
 // rotas que também contam como o item (ex.: /clube/:id pertence a "Início"; /ranking e /estatisticas são o Ranking)
 const MATCH: Record<string, (p: string) => boolean> = {
-  "/dashboard": (p) => p === "/dashboard" || p.startsWith("/clube/"),
+  "/dashboard": (p) => p === "/dashboard" || p === "/noticias" || p.startsWith("/clube/"),
   "/jogos": (p) => p === "/jogos",
   "/stats": (p) => p === "/stats" || p === "/ranking" || p === "/estatisticas",
   "/mapa-calor": (p) => p === "/mapa-calor",

@@ -9,9 +9,11 @@ import { searchClubsWithFallback, ClubSearchResult } from "@/lib/search-clubs";
 export const ClubSearch = ({
   onSelect,
   onClear,
+  placeholder = "Pesquisar clubes...",
 }: {
   onSelect: (club: ClubSearchResult) => void;
   onClear?: () => void;
+  placeholder?: string;
 }) => {
   const [results, setResults] = useState<ClubSearchResult[]>([]);
   const [query, setQuery] = useState("");
@@ -141,7 +143,7 @@ export const ClubSearch = ({
         <Search className="absolute left-3 sm:left-4 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground pointer-events-none" />
         <Input
           value={query}
-          placeholder="Pesquisar clubes..."
+          placeholder={placeholder}
           className="w-full bg-card/90 border-border pl-9 sm:pl-11 pr-10 rounded-full h-12 text-foreground focus:ring-2 focus:ring-primary"
           onChange={(e) => handleSearch(e.target.value)}
         />

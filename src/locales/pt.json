@@ -1085,7 +1085,9 @@
     "no_games_day": "Sem jogos neste dia nos campeonatos do {{club}}.",
     "next_day": "Ir para o próximo dia com jogos",
     "table_chances": "Tabela e chances",
-    "no_competitions": "Não encontramos campeonato em andamento para o {{club}}."
+    "no_competitions": "Não encontramos campeonato em andamento para o {{club}}.",
+    "tab_jogos": "Jogos",
+    "tab_tabela": "Tabela"
   },
   "sim": {
     "title": "Simulador E se...?",
@@ -1192,5 +1194,10 @@
     "profile_sub": "Conte sua profissão (é opcional) e ajude a liberar o Raio-X da torcida.",
     "profile_save": "Salvar",
     "profile_later": "Agora não"
+  },
+  "noticias": {
+    "title": "Notícias",
+    "search": "Notícias de qualquer clube do mundo",
+    "pick": "Escolha um clube para ver as notícias."
   }
 }

@@ -16,6 +16,11 @@ import { usePullToRefresh } from "@/hooks/usePullToRefresh";
 import { ClubSearch } from "@/components/dashboard/ClubSearch";
 import { ClubLogo } from "@/components/ClubLogo";
 import DayStrip, { DAY_OFFSETS } from "@/components/jogos/DayStrip";
+import { TeamStrip } from "@/components/TeamHeroBanner";
+import { ClubSelectorRow } from "@/components/ClubSelectorRow";
+import CompetitionsPanel from "@/components/dashboard/CompetitionsPanel";
+import { useTeamPalette } from "@/hooks/useTeamPalette";
+import { useMySympathies } from "@/hooks/useMySympathies";
 import MatchRow from "@/components/jogos/MatchRow";
 
 const DAY_MS = 24 * 3600 * 1000;
@@ -46,6 +51,10 @@ export default function Jogos() {
     window.scrollTo({ top: 0, left: 0 });
   }, [offset]);
   const [onlyLive, setOnlyLive] = useState(false);
+  // Visual novo: faixa nas cores do time, seletor (coração + simpatias) e botão Jogos | Tabela
+  const [tab, setTab] = useState<"jogos" | "tabela">("jogos");
+  const tp = useTeamPalette(viewedClubName);
+  const sympathies = useMySympathies();
   const [searchOpen, setSearchOpen] = useState(false);
   const [now, setNow] = useState(() => Date.now());
   const autoFor = useRef<string>("");
@@ -126,6 +135,7 @@ export default function Jogos() {
 
   return (
     <div className="min-h-screen bg-black pb-28 text-white" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
+      <TeamStrip palette={tp.palette} />
       <style>{`@keyframes hc-blink{0%,100%{opacity:1}50%{opacity:.4}}.hc-blink{animation:hc-blink 1.2s ease-in-out infinite}`}</style>
 
       {/* Cabeçalho fixo */}
@@ -187,9 +197,11 @@ export default function Jogos() {
           )}
         </div>
 
-        <div className="mx-auto max-w-xl">
-          <DayStrip offset={offset} onChange={(o) => { setOnlyLive(false); setOffset(o); }} marks={marks} />
-        </div>
+        {tab === "jogos" && (
+          <div className="mx-auto max-w-xl">
+            <DayStrip offset={offset} onChange={(o) => { setOnlyLive(false); setOffset(o); }} marks={marks} />
+          </div>
+        )}
       </header>
 
       {/* Indicador de "puxar para atualizar" */}
@@ -202,6 +214,40 @@ export default function Jogos() {
       </div>
 
       <main className="mx-auto max-w-xl px-3 pt-3" data-testid="jogos-main">
+        <ClubSelectorRow
+          heartName={heartClubName}
+          sympathies={sympathies}
+          selected={viewedClubName}
+          accent={tp.palette.accent}
+          onSelect={(name, apiId) => {
+            setViewedClubName(name, apiId);
+            setOnlyLive(false);
+          }}
+        />
+        <div className="mb-3 grid grid-cols-2 gap-1 rounded-2xl bg-white/[0.06] p-1" role="tablist" data-testid="jogos-tabs">
+          {(["jogos", "tabela"] as const).map((k) => (
+            <button
+              key={k}
+              role="tab"
+              aria-selected={tab === k}
+              onClick={() => setTab(k)}
+              data-testid={`tab-${k}`}
+              className={`h-11 rounded-xl text-sm font-black uppercase transition ${tab === k ? "text-white" : "text-white/55"}`}
+              style={tab === k ? { backgroundColor: tp.palette.primary, color: tp.palette.onPrimary } : undefined}
+            >
+              {t(`jogos.tab_${k}`)}
+            </button>
+          ))}
+        </div>
+
+        {tab === "tabela" && viewedClubName && (
+          <div data-testid="jogos-tabela">
+            <CompetitionsPanel clubName={viewedClubName} teamId={viewedClubId} primaryColor={tp.palette.accent} />
+          </div>
+        )}
+
+        {tab === "jogos" && (
+          <>
         {(failed || compsFailed) && (
           <div className="mb-3 flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.04] p-3 text-sm text-white/70" data-testid="jogos-error">
             <WifiOff className="h-5 w-5 shrink-0" />
@@ -268,6 +314,8 @@ export default function Jogos() {
               </button>
             )}
           </div>
+        )}
+          </>
         )}
       </main>
     </div>

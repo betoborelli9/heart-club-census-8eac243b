@@ -1085,7 +1085,9 @@
     "no_games_day": "No matches on this day in {{club}}'s competitions.",
     "next_day": "Go to the next day with matches",
     "table_chances": "Table & chances",
-    "no_competitions": "No ongoing competition found for {{club}}."
+    "no_competitions": "No ongoing competition found for {{club}}.",
+    "tab_jogos": "Games",
+    "tab_tabela": "Table"
   },
   "sim": {
     "title": "What-if simulator",
@@ -1192,5 +1194,10 @@
     "profile_sub": "Tell us your profession (optional) and help unlock the fan X-ray.",
     "profile_save": "Save",
     "profile_later": "Not now"
+  },
+  "noticias": {
+    "title": "News",
+    "search": "News from any club in the world",
+    "pick": "Pick a club to see its news."
   }
 }

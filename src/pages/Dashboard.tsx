@@ -35,7 +35,6 @@ import CompleteProfileCard from "@/components/dashboard/CompleteProfileCard";
 import NewsFeedCards from "@/components/dashboard/NewsFeedCards";
 import RivalsColumn from "@/components/dashboard/RivalsColumn";
 import SympathyAddCard from "@/components/dashboard/SympathyAddCard";
-import CompetitionsPanel from "@/components/dashboard/CompetitionsPanel";
 import SocialShareBanners from "@/components/dashboard/SocialShareBanners";
 import ClubIdentityCard from "@/components/dashboard/ClubIdentityCard";
 import MasterAlerts from "@/components/dashboard/MasterAlerts";
@@ -333,13 +332,6 @@ const Dashboard = () => {
 
         {/* 9) COMPLETE SEU PERFIL (opcional) */}
         <CompleteProfileCard accent={team.palette.accent} />
-
-        {/* Competições (tabelas): segue aqui enquanto a página Jogos e tabela não as assume */}
-        {viewedClubName && (
-          <section className="rounded-[28px] border border-white/10 bg-zinc-950 p-4 md:p-6">
-            <CompetitionsPanel clubName={viewedClubName} teamId={viewedClubId} primaryColor={viewedTeam.palette.accent} />
-          </section>
-        )}
       </main>
 
       {/* Painel flutuante de testes — exclusivo do Master Admin */}

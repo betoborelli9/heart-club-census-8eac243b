@@ -19,7 +19,7 @@ vi.mock("@/integrations/supabase/client", () => ({
     from: () => {
       const q: any = {};
       q.select = () => q;
-      q.in = (_c: string, ids: number[]) => (state.inIds.push(ids), q);
+      q.in = (c: string, ids: number[]) => (c !== "nome" && state.inIds.push(ids), q); // "nome" = escudos do seletor, não é consulta de jogos
       q.gte = () => q;
       q.lt = () => q;
       q.order = () => q;
@@ -44,6 +44,11 @@ vi.mock("@/hooks/useTranslationApp", () => ({
   useTranslationApp: () => ({ t: (k: string, o?: any) => (o ? `${k}:${JSON.stringify(o)}` : k), language: "pt" }),
 }));
 vi.mock("@/components/ClubLogo", () => ({ ClubLogo: () => null }));
+vi.mock("@/hooks/useMySympathies", () => ({ useMySympathies: () => [] }));
+vi.mock("@/hooks/useTeamPalette", () => ({
+  useTeamPalette: () => ({ palette: { primary: "#C60C30", accent: "#C60C30", stripes: ["#fff", "#fff", "#fff"], strip: ["#C60C30", "#fff", "#C60C30", "#fff"], onPrimary: "#ffffff", hasColors: true }, crest: null, nickname: null, shortName: null, city: null, founded: null, loaded: true }),
+}));
+vi.mock("@/components/dashboard/CompetitionsPanel", () => ({ default: ({ clubName }: any) => <div data-testid="fake-tabela">{clubName}</div> }));
 
 import Jogos from "./Jogos";
 import { clearCompetitionsCache } from "@/hooks/useDayGames";
@@ -95,6 +100,19 @@ describe("Aba Jogos — só o clube em exibição e os campeonatos dele", () => 
       g(3, 72, [12, "Time C"], [13, "Time D"], { kickoff: day(0, 21) }),
       g(4, 72, [142, "Vila Nova"], [14, "Time E"], { kickoff: day(5) }),
     ];
+  });
+
+  it("botão Jogos | Tabela: a Tabela mostra a classificação do clube e esconde os jogos; Jogos volta", async () => {
+    renderPage();
+    await screen.findAllByTestId("sec-league");
+    expect(screen.getByTestId("tab-jogos").getAttribute("aria-selected")).toBe("true");
+    fireEvent.click(screen.getByTestId("tab-tabela"));
+    expect((await screen.findByTestId("fake-tabela")).textContent).toBe("Vila Nova");
+    expect(screen.queryAllByTestId("sec-league").length).toBe(0);
+    expect(screen.queryByTestId("day-strip")).toBeNull();
+    fireEvent.click(screen.getByTestId("tab-jogos"));
+    expect((await screen.findAllByTestId("sec-league")).length).toBeGreaterThan(0);
+    expect(screen.queryByTestId("fake-tabela")).toBeNull();
   });
 
   it("consulta os campeonatos do clube em exibição e busca SÓ os jogos desses campeonatos", async () => {
