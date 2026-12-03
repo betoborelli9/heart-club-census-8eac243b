@@ -129,3 +129,14 @@ Registro em português simples de cada mudança do design novo. Tudo isso está 
 > **Raio-X:** "23 de 30 torcedores · Faltam 7", 4 quadros travados com "Libera com 30" e o botão **Convidar 7 torcedores**. Quando libera, mostra gênero, idade, profissões e redutos, como antes.
 > **Nada sumiu:** Coração | Simpatia (agora dentro da lista), escolha do país/estado/cidade, clube pesquisado (lupa no celular; "Voltar ao clube do coração"), total geral só para o dono, censo de bairros no recorte Cidade e a meta "Veja o ranking do seu bairro". O cabeçalho antigo, que aparecia repetido embaixo do novo, saiu.
 > **Para o dono olhar:** a lista de países mostra "BR" e "Brasil" como países diferentes (e às vezes "Brazil"). Isso vem dos votos gravados com o nome escrito de jeitos diferentes, e o ranking do Brasil fica dividido. Não mexi nos dados.
+
+### Etapa 9 · Tela 08 (Mapa de calor), igual ao mockup aprovado (03/12/2026)
+
+> **Tela:** Mapa de calor (`/mapa-calor`)
+> **Ordem:** "MAPA DE CALOR" + "Cada voto marca país, estado e cidade. Veja onde a torcida é mais forte." → **Vila Nova / Todos os clubes** (com o escudo) → **Mundo · Brasil · Estado · Cidade** → mapa → 3 números → "Ver votos em uma cidade" → lista (**PAÍSES**, Estados, Cidades ou Bairros).
+> **Mapa:** cartão **MAIOR CONCENTRAÇÃO** no canto (ex.: "GOIÁS · depois, Distrito Federal"), botões **+ e −**, legenda **Menos ▬ Mais** e as cores do mockup: escuro = poucos votos, laranja claro = muitos. Antes era o contrário (laranja claro = poucos, marrom = muitos). A roda do mouse não dá mais zoom sem querer: a página rola normalmente e o zoom é pelos botões + e − (ou com dois dedos no celular).
+> **Mundo · Brasil · Estado · Cidade:** levam o torcedor ao país, ao estado e à cidade dele (os dados do cadastro). Clicar no mapa ou na lista continua descendo para qualquer outro lugar, e o caminho aparece embaixo ("Mundo › Brasil › Goiás › Goiânia").
+> **3 números:** o **1º lugar** em %, quantos lugares têm votos (países/estados/cidades/bairros) e o **lugar top** (BR, GO…). O total de votos só aparece para admin/master ou depois de 10.000 votos.
+> **Correções pedidas:** "BRAZIL" → **Brasil** (nomes de país em português, com a sigla); a lista usa sempre os mesmos dados do mapa (o mesmo filtro de clube); no celular, o mapa-múndi abre com o Brasil inteiro na tela.
+> **Abertura:** o mapa continua abrindo no **mundo inteiro, com todos os clubes**, como o seu pai decidiu (03/12). O mockup mostra aberto no Brasil e no Vila Nova; para mudar, é só ele pedir.
+> **Nada sumiu:** busca de outro clube (lupa), "Quem manda no mundo?", ver votos em uma cidade, clubes mais votados na cidade, "Defenda Goiânia!" com Chamar a tropa, pedido de confirmar o endereço e do bairro. O cabeçalho antigo (com "Voltar ao Dashboard" e Sair) e o aviso que repetia o subtítulo saíram: a navegação e o Sair ficam no cabeçalho novo.
