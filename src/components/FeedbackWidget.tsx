@@ -7,6 +7,7 @@
  */
 
 import { useState } from "react";
+import { useLocation } from "react-router-dom";
 import { MessageCircle, Lightbulb, Bug, X, Loader2, Send } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
@@ -27,6 +28,10 @@ export default function FeedbackWidget() {
   const theme = useClubTheme(clubName);
   const glow = theme?.primaryHex || "#ff6200";
 
+  // Telas de fluxo do design novo (Entrada / Confirmar voto) têm barra de ação fixa embaixo no celular:
+  // ali o botão flutuante cobria o "Votar" (bug #6). No celular ele some só nessas telas; no computador continua.
+  const { pathname } = useLocation();
+  const flowScreen = pathname === "/entrar" || pathname === "/confirmar-voto";
   const [open, setOpen] = useState(false);
   const [type, setType] = useState<FeedbackType>("sugestao");
   const [message, setMessage] = useState("");
@@ -68,10 +73,10 @@ export default function FeedbackWidget() {
       {/* FAB */}
       <motion.button
         onClick={() => setOpen(true)}
-        data-testid="feedback-fab"
         whileHover={{ scale: 1.08 }}
         whileTap={{ scale: 0.94 }}
-        className="fixed bottom-20 right-6 z-[999] w-12 h-12 rounded-full flex items-center justify-center bg-black"
+        className={`fixed bottom-20 right-6 z-[999] w-12 h-12 rounded-full items-center justify-center bg-black ${flowScreen ? "hidden lg:flex" : "flex"}`}
+        data-testid="feedback-fab"
         style={{
           border: `2px solid ${glow}`,
           boxShadow: `0 0 12px ${glow}cc, 0 0 28px ${glow}66, inset 0 0 6px ${glow}40`,

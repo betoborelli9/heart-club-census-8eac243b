@@ -16,9 +16,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams, Link } from "react-router-dom";
-import { Loader2, Mail, Search } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { Check, CheckCircle2, ChevronLeft, ChevronRight, Loader2, Lock, Mail, Search, Users } from "lucide-react";
 import { useUser } from "@/contexts/UserContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -43,7 +41,8 @@ import { ClubLogo } from "@/components/ClubLogo";
 import { ResultsList, useClubSearch } from "@/components/entrar/ClubSearchBox";
 import { PopularClubs } from "@/components/entrar/PopularClubs";
 import { entryVisitorId, trackEntry } from "@/lib/entry-funnel";
-import { entryAccent, HEART_ORANGE } from "@/lib/entry-accent";
+import { clubCardColors } from "@/lib/entry-accent";
+import { StepIndicator } from "@/components/hc/StepIndicator";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import logo from "@/assets/logo-384.png"; // cópia leve (67 KB) do logo de 1000 px: a abertura carrega rápido no celular
 
@@ -58,7 +57,6 @@ const Entrar = () => {
   const [params] = useSearchParams();
   const { t, language } = useTranslationApp();
   const { toast } = useToast();
-  const cardRef = useRef<HTMLDivElement | null>(null); // cartão "Seu voto": a página desce até ele ao tocar no time
   const { user, realUser, isAuthReady, isLoading, isAuthenticated, hasVoted } = useUser();
 
   // Durante o teste do Master, user é o torcedor novo de mentira; o Master de verdade é realUser.
@@ -94,6 +92,8 @@ const Entrar = () => {
   const [email, setEmail] = useState("");
   const [busy, setBusy] = useState<"google" | "magic" | null>(null);
   const [iosHint, setIosHint] = useState(false);
+  const [popularIds, setPopularIds] = useState<string[]>([]); // clubes da grade "Mais votados"
+  const [linkSentTo, setLinkSentTo] = useState<string | null>(null); // card "Link enviado para …" (tela 02)
   // Simpatias não são mais pedidas aqui (ficam para o painel); só preserva as que vierem num link antigo.
   const sympathies = useMemo<ClubSearchResult[]>(() => linkVote?.sympathies ?? [], [linkVote]);
   const heartSearch = useClubSearch();
@@ -171,23 +171,29 @@ const Entrar = () => {
     return () => clearTimeout(timer);
   }, [stage, finishIntro]);
 
+  // Design novo (tela 01): tocar num time só MARCA a escolha. O voto segue no botão "Votar no <Time>".
   const pickHeart = (club: ClubSearchResult) => {
     heartSearch.reset();
+    if (!sim) trackEntry("toque_time", originId);
+    setHeartClub(club);
+  };
+
+  // Botão "Votar no <Time>": vai para "Confirme que é você" (tela 02), com o Google e o link por e-mail.
+  const goVote = () => {
+    if (!heartClub) return;
     // Já logado e sem voto (caso raro): sem o aviso dos Termos na tela, vai pela confirmação normal.
     if (!sim && isAuthenticated) {
-      savePendingVote(club, []);
+      savePendingVote(heartClub, []);
       navigate("/confirmar-voto", { replace: true });
       return;
     }
-    if (!sim) trackEntry("toque_time", originId);
-    setHeartClub(club);
     setStage("login");
-    // a página desce sozinha até o cartão "Seu voto" ficar inteiro à vista
-    setTimeout(() => cardRef.current?.scrollIntoView?.({ behavior: "smooth", block: "center" }), 120);
+    window.scrollTo?.({ top: 0 });
   };
 
   const changeClub = () => {
     setHeartClub(null);
+    setLinkSentTo(null);
     setIosHint(false);
     heartSearch.reset();
     setStage("pick");
@@ -333,7 +339,7 @@ const Entrar = () => {
         },
       });
       if (error || (data && (data as any).error)) throw new Error("auth_failed");
-      toast({ title: t("entrar.link_sent") });
+      setLinkSentTo(email.trim());
     } catch (err) {
       console.error("[ENTRAR] link por e-mail falhou", err);
       toast({ variant: "destructive", title: t("entrar.login_error") });
@@ -352,7 +358,7 @@ const Entrar = () => {
         body: { email: email.trim(), redirectOrigin: window.location.origin },
       });
       if (error || (data && (data as any).error)) throw new Error("auth_failed");
-      toast({ title: t("entrar.link_sent") });
+      setLinkSentTo(email.trim());
     } catch (err) {
       console.error("[ENTRAR] link por e-mail (volta) falhou", err);
       toast({ variant: "destructive", title: t("entrar.login_error") });
@@ -363,7 +369,7 @@ const Entrar = () => {
 
   if (!isAuthReady || isLoading) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background">
+      <div className="flex min-h-screen items-center justify-center bg-hc-bg">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
     );
@@ -372,7 +378,7 @@ const Entrar = () => {
   // Sessão ativa e voto feito: vai direto ao painel, sem mostrar nada da porta de entrada (o redirecionamento está nos efeitos acima).
   if (isAuthenticated && hasVoted && !isMaster && !sim) {
     return (
-      <div className="flex min-h-screen items-center justify-center bg-background" data-testid="entrar-redirecting">
+      <div className="flex min-h-screen items-center justify-center bg-hc-bg" data-testid="entrar-redirecting">
         <Loader2 className="h-8 w-8 animate-spin text-primary" />
       </div>
     );
@@ -382,7 +388,7 @@ const Entrar = () => {
   if (stage === "intro") {
     return (
       <div
-        className="fixed inset-0 z-[9999] flex items-center justify-center bg-black"
+        className="fixed inset-0 z-[9999] flex items-center justify-center bg-hc-bg"
         onClick={finishIntro}
         data-testid="entrar-intro"
       >
@@ -391,246 +397,366 @@ const Entrar = () => {
     );
   }
 
-  // Botão "Continuar com Google" + aviso curto do iPhone (usados na tela de voto e na de "bem-vindo de volta")
+  const pickLayout = stage === "pick" && !showWelcomeBack && !signinMode;
+  const loginLayout = stage === "login" && !!heartClub;
+  const accountLayout = stage === "pick" && (showWelcomeBack || signinMode);
+  // "Qual é o time do SEU CORAÇÃO?": as 2 últimas palavras em laranja
+  const titleWords = t("entrar.pick_title").split(" ");
+  const titleHead = titleWords.length >= 3 ? titleWords.slice(0, -2).join(" ") + " " : "";
+  const titleTail = titleWords.length >= 3 ? titleWords.slice(-2).join(" ") : t("entrar.pick_title");
+  const clubLabel = heartClub?.name ?? "";
+  const clubTheme = clubCardColors(heartClub);
+
+  // Logo do Heart Club (o original, sempre) + idioma
+  const brand = <img src={logo} alt="Heart Club" className="h-12 w-12 object-contain mix-blend-screen" data-testid="entrar-logo" />;
+  const footer = (
+    <footer className="mx-auto mt-14 hidden max-w-container flex-wrap justify-between gap-3 px-8 pb-8 pt-6 text-sm text-hc-faint lg:flex">
+      <span>Heart Club © {new Date().getFullYear()}</span>
+      <div className="flex gap-5">
+        <Link to="/privacidade" className="text-hc-muted hover:text-hc-text">{t("entrar.footer_privacy")}</Link>
+        <Link to="/termos" className="text-hc-muted hover:text-hc-text">{t("entrar.footer_terms")}</Link>
+      </div>
+    </footer>
+  );
+
+  // Cartão "Seu voto" na cor do clube escolhido (tela 02)
+  const voteCard = () =>
+    heartClub && (
+      <div
+        className="relative flex items-center gap-3.5 overflow-hidden rounded-[22px] p-[18px] lg:gap-6 lg:rounded-hero lg:p-8"
+        style={{ background: clubTheme.primary, color: "#fff" }}
+        data-testid="entrar-vote-card"
+      >
+        <div
+          className="pointer-events-none absolute -top-10 right-[30px] h-[200px] w-7 rotate-[28deg] opacity-[.16]"
+          style={{ background: clubTheme.secondary }}
+          aria-hidden
+        />
+        <div className="relative h-[58px] w-[58px] flex-none rounded-full bg-white p-1.5 shadow-crest lg:h-[110px] lg:w-[110px] lg:p-[13px]">
+          <ClubLogo src={heartClub.logo} alt={t("entrar.crest_alt", { club: clubLabel })} clubName={heartClub.name} size="md" className="h-full w-full sm:h-full sm:w-full" />
+        </div>
+        <div className="relative min-w-0 flex-1" data-testid="entrar-chosen-club">
+          <div className="text-xs font-semibold uppercase tracking-[.06em] text-white/90 lg:text-sm">{t("entrar.your_vote")}</div>
+          <div className="font-display text-[38px] font-extrabold uppercase leading-[.92] [overflow-wrap:anywhere] lg:text-[64px]">{heartClub.name}</div>
+          <button
+            type="button"
+            onClick={changeClub}
+            className="hc-press mt-2 inline-flex items-center gap-1.5 rounded-full bg-black/30 px-3.5 py-[7px] text-[13px] font-semibold text-white"
+          >
+            {t("entrar.change_club")}
+          </button>
+        </div>
+      </div>
+    );
+
+  // Google + divisor (tela 02 e "entre na sua conta")
   const googleBlock = (
     <>
-      <Button
-        variant="outline"
+      <button
+        type="button"
         onClick={onGoogleClick}
         disabled={!!busy}
-        className="h-14 w-full rounded-2xl border-0 bg-white text-lg font-bold text-neutral-900 hover:bg-white/90 hover:text-neutral-900"
+        className="hc-press flex h-14 w-full items-center justify-center gap-3 rounded-full bg-white text-base font-semibold text-[#111] disabled:opacity-60"
       >
-        {busy === "google" ? <Loader2 className="mr-2 h-5 w-5 animate-spin" /> : <GoogleIcon />}
+        {busy === "google" ? <Loader2 className="h-5 w-5 animate-spin" /> : <GoogleIcon />}
         {t("entrar.google")}
-      </Button>
+      </button>
       {iosHint && inApp.inApp && inApp.platform === "ios" && (
         <p
-          className="w-full rounded-xl border border-primary/40 bg-primary/10 p-3 text-center text-sm font-bold text-white/90"
+          className="mt-3 w-full rounded-field border border-hc-orange/35 bg-hc-orange-bg-2 p-3 text-center text-sm font-semibold text-hc-text"
           data-testid="inapp-ios"
           role="status"
         >
           {t("entrar.inapp_ios_tap")}
         </p>
       )}
-      <div className="flex items-center gap-3 text-sm text-white/55">
-        <div className="h-px flex-1 bg-white/10" />
+      <div className="my-[22px] flex items-center gap-3 text-[13px] text-hc-muted">
+        <span className="h-px flex-1 bg-white/10" />
         {t("entrar.or_email")}
-        <div className="h-px flex-1 bg-white/10" />
+        <span className="h-px flex-1 bg-white/10" />
       </div>
     </>
   );
 
-  const accent = entryAccent(heartClub);
-  const chooseLayout = (stage === "pick" && !showWelcomeBack && !signinMode) || (stage === "login" && !!heartClub);
-  // "Qual é o time do SEU CORAÇÃO?": as 2 últimas palavras em laranja (ou na cor do time escolhido)
-  const titleWords = t("entrar.pick_title").split(" ");
-  const titleHead = titleWords.length >= 3 ? titleWords.slice(0, -2).join(" ") + " " : "";
-  const titleTail = titleWords.length >= 3 ? titleWords.slice(-2).join(" ") : t("entrar.pick_title");
-
-  return (
-    <div className="min-h-screen w-full max-w-full overflow-x-hidden bg-background text-white">
-      {/* faixa fina no topo: laranja do Heart Club; ao escolher o time, as cores dele */}
-      <div className="flex h-[6px] w-full" data-testid="entrar-strip">
-        {accent.strip.map((c, i) => (
-          <span key={i} className="flex-1 transition-colors duration-300" style={{ backgroundColor: c }} />
-        ))}
+  // Campo de e-mail + ajuda + botão (ou o card de sucesso depois de enviar)
+  const emailForm = (onSubmit: (e: React.FormEvent) => void, captureOnBlur: boolean) =>
+    linkSentTo ? (
+      <div className="flex items-start gap-3 rounded-[18px] border border-hc-success/35 bg-hc-success-bg p-4 text-[15px] text-hc-success-text" role="status" data-testid="entrar-link-sent">
+        <CheckCircle2 className="mt-0.5 h-5 w-5 flex-none text-hc-success" aria-hidden />
+        <span>{t("entrar.link_sent_to", { email: linkSentTo })}</span>
       </div>
-      <div
-        className="min-h-screen w-full"
-        style={{ backgroundImage: `radial-gradient(ellipse 80% 40% at 50% 0%, ${accent.main}30, transparent 70%)` }}
+    ) : (
+      <form onSubmit={onSubmit}>
+        <label htmlFor="entrar-email" className="mb-2 block text-sm font-semibold text-hc-text-2">
+          {t("entrar.email_label")}
+        </label>
+        <div className="flex h-14 items-center gap-3 rounded-input-lg border-[1.5px] border-hc-orange bg-hc-surface px-[18px] text-hc-muted">
+          <Mail className="h-5 w-5 flex-none" strokeWidth={1.8} aria-hidden />
+          <input
+            id="entrar-email"
+            type="email"
+            value={email}
+            onChange={(e) => setEmail(e.target.value)}
+            onBlur={captureOnBlur ? captureTypedEmail : undefined}
+            placeholder={t("entrar.email_placeholder")}
+            className="min-w-0 flex-1 bg-transparent text-base text-hc-text outline-none placeholder:text-hc-muted"
+          />
+        </div>
+        <p className="mx-0.5 mt-2 text-[13px] text-hc-muted">{t("entrar.email_help")}</p>
+        <button
+          type="submit"
+          disabled={!!busy || !email.trim()}
+          className="hc-press mt-4 flex h-14 w-full items-center justify-center gap-2 rounded-full bg-hc-surface-3 text-base font-bold text-hc-text disabled:opacity-50"
+        >
+          {busy === "magic" ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+          {t("entrar.send_link")}
+        </button>
+      </form>
+    );
+
+  const legal = (
+    <>
+      <p className="mt-5 text-[13px] leading-normal text-hc-muted" data-testid="entrar-terms-notice">
+        {t("entrar.terms_notice_pre")}
+        <Link to="/termos" target="_blank" className="text-hc-orange-text underline">
+          {t("entrar.terms_link")}
+        </Link>
+        {t("entrar.terms_and")}
+        <Link to="/privacidade" target="_blank" className="text-hc-orange-text underline">
+          {t("entrar.privacy_link")}
+        </Link>
+        .
+      </p>
+      <p className="mt-4 flex items-center gap-2 text-[13px] text-hc-muted">
+        <Lock className="h-4 w-4 flex-none" strokeWidth={1.8} aria-hidden />
+        {t("entrar.privacy_line")}
+      </p>
+    </>
+  );
+
+  // ── TELA 01 · ENTRADA: escolher o time (tocar só marca; o botão vota)
+  if (pickLayout) {
+    const voteButton = (extra: string, testId: string) => (
+      <button
+        type="button"
+        onClick={goVote}
+        disabled={!heartClub}
+        data-testid={testId}
+        className={`hc-press flex w-full items-center justify-center gap-2 rounded-full font-bold transition-colors ${
+          heartClub ? "bg-hc-orange text-hc-on-orange" : "cursor-not-allowed bg-hc-surface-3 text-hc-muted"
+        } ${extra}`}
       >
-        <div className="mx-auto flex w-full min-w-0 max-w-lg flex-col items-center gap-6 px-4 pb-10 pt-4">
-          {/* cabeçalho: logo + idioma */}
-          <div className="flex w-full items-center justify-between">
-            <img src={logo} alt="Heart Club" className="h-16 w-16 object-contain mix-blend-screen" />
-            <div className="flex items-center gap-0.5 rounded-full border border-white/10 bg-white/5 pl-3" data-testid="entrar-lang">
-              <span className="text-xs font-bold text-white/80">{(language || "pt").toUpperCase()}</span>
-              <LanguageSwitcher />
-            </div>
+        {heartClub ? t("entrar.vote_for", { club: clubLabel }) : t("entrar.choose_team")}
+        {heartClub && <ChevronRight className="h-[18px] w-[18px]" strokeWidth={2.2} aria-hidden />}
+      </button>
+    );
+    return (
+      <div className="min-h-screen w-full max-w-full overflow-x-hidden bg-hc-bg text-hc-text" data-testid="entrar-pick">
+        <header className="mx-auto flex max-w-container items-center justify-between px-5 pt-4 lg:px-8 lg:pt-5">
+          {brand}
+          <div className="flex items-center gap-2.5" data-testid="entrar-lang">
+            <LanguageSwitcher variant="pill" />
+            <button
+              type="button"
+              onClick={() => setSigninMode(true)}
+              className="hc-press hidden rounded-full border border-white/[.16] px-5 py-2.5 text-[15px] font-semibold text-hc-text lg:block"
+            >
+              {t("entrar.header_signin")}
+            </button>
           </div>
+        </header>
 
-        {/* ── BEM-VINDO DE VOLTA, TORCEDOR DO <CLUBE> (aparelho que já teve um voto, sem login) ou "Já votei — Entrar" */}
-        {stage === "pick" && (showWelcomeBack || signinMode) && (
-          <div className="w-full min-w-0 space-y-5" data-testid={showWelcomeBack ? "entrar-welcome-back" : "entrar-signin"}>
-            <div className="space-y-3 text-center">
-              {showWelcomeBack && votedInfo?.clubName && (
-                <div className="mx-auto flex h-24 w-24 items-center justify-center rounded-full bg-white shadow-xl" data-testid="entrar-welcome-crest">
-                  <ClubLogo src={votedInfo.logo} alt={votedInfo.clubName} clubName={votedInfo.clubName} size="xl" />
+        <main className="mx-auto max-w-container px-5 pb-[170px] pt-4 lg:flex lg:flex-wrap lg:items-center lg:gap-12 lg:px-8 lg:pb-0 lg:pt-10">
+          <section className="min-w-0 lg:flex-[1_1_440px]">
+            <StepIndicator step={1} label={t("entrar.step", { n: 1 })} />
+            <h1 className="mt-3 font-display text-[42px] font-extrabold uppercase leading-[.95] lg:mt-5 lg:text-[96px] lg:leading-[.9]">
+              {titleHead}
+              <span className="text-hc-orange">{titleTail}</span>
+            </h1>
+            <p className="mt-2.5 text-base text-hc-text-3 lg:hidden">{t("entrar.pick_sub")}</p>
+            <p className="mt-5 hidden max-w-[480px] text-[19px] text-hc-text-3 lg:block">{t("entrar.pick_sub_desktop")}</p>
+            <div className="mt-8 hidden flex-wrap gap-7 lg:flex" data-testid="entrar-perks">
+              {[
+                { icon: Check, text: t("entrar.perk_free") },
+                { icon: Users, text: t("entrar.perk_one") },
+                { icon: Lock, text: t("entrar.perk_data") },
+              ].map(({ icon: Icon, text }) => (
+                <div key={text} className="flex items-center gap-3">
+                  <span className="grid h-11 w-11 place-items-center rounded-full bg-hc-surface-2 text-hc-orange">
+                    <Icon className="h-5 w-5" strokeWidth={2} aria-hidden />
+                  </span>
+                  <span className="whitespace-pre-line text-[15px] text-hc-text-2">{text}</span>
                 </div>
-              )}
-              <h1 className="text-2xl font-black italic uppercase leading-tight tracking-tighter sm:text-3xl">
-                {showWelcomeBack
-                  ? votedInfo?.clubName
-                    ? t("entrar.back_title_club", { club: votedInfo.clubName })
-                    : t("entrar.back_title")
-                  : t("entrar.signin_title")}
-              </h1>
-              <p className="text-sm text-white/60">{showWelcomeBack ? t("entrar.back_sub") : t("entrar.signin_sub")}</p>
-              {showWelcomeBack && votedInfo?.email && (
-                <p className="text-xs text-white/40" data-testid="entrar-masked-email">
-                  {t("entrar.back_account", { email: votedInfo.email })}
-                </p>
-              )}
+              ))}
             </div>
-            <div className="space-y-4">
-              {googleBlock}
-              <form onSubmit={welcomeMagic} className="space-y-3">
-                <Input
-                  type="email"
-                  value={email}
-                  onChange={(e) => setEmail(e.target.value)}
-                  placeholder={t("entrar.email_placeholder")}
-                  className="h-12 rounded-xl border-white/10 bg-card"
-                />
-                <Button
-                  type="submit"
-                  disabled={!!busy || !email.trim()}
-                  variant="outline"
-                  className="h-12 w-full gap-2 rounded-xl font-bold"
-                >
-                  {busy === "magic" ? <Loader2 className="h-4 w-4 animate-spin" /> : <Mail className="h-4 w-4" />}
-                  {t("entrar.send_link")}
-                </Button>
-              </form>
-            </div>
-            {showWelcomeBack ? (
-              <button
-                onClick={() => {
-                  // "Não é você?": apaga a marca do aparelho e volta a busca normal
-                  clearVotedDevice();
-                  setVotedInfo(null);
-                }}
-                className="mx-auto block text-xs text-white/40 underline underline-offset-2 hover:text-white/70"
-              >
-                {t("entrar.back_not_you")}
-              </button>
-            ) : (
-              <button
-                onClick={() => setSigninMode(false)}
-                className="mx-auto block text-xs font-bold uppercase text-white/40 hover:text-white/70"
-              >
-                {t("entrar.back")}
-              </button>
-            )}
-          </div>
-        )}
+          </section>
 
-          {/* ── TUDO NA MESMA TELA: escolher o time e votar (Google ou e-mail) */}
-          {chooseLayout && (
-            <div className="w-full min-w-0 space-y-5">
-              <div className="space-y-3 text-center">
-                <span
-                  className="inline-block rounded-full border px-4 py-1.5 text-[11px] font-black uppercase tracking-[0.18em]"
-                  style={{ color: accent.main, borderColor: `${accent.main}66`, backgroundColor: `${accent.main}14` }}
-                >
-                  {t("entrar.census_pill")}
-                </span>
-                <h1 className="text-4xl font-black not-italic uppercase leading-[1.02] tracking-tighter">
-                  {titleHead}
-                  <span style={{ color: accent.main }}>{titleTail}</span>
-                </h1>
-                <p className="mx-auto max-w-xs text-base text-white/65">{t("entrar.pick_sub")}</p>
-              </div>
-
-              <div className="relative">
-                <Search className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-white/50" />
-                <Input
+          <section className="mt-4 min-w-0 lg:mt-0 lg:flex-[1_1_460px] lg:rounded-hero lg:border lg:border-white/[.07] lg:bg-hc-surface lg:p-7">
+            <div className="relative">
+              <label className="flex h-14 items-center gap-3 rounded-input-lg border border-white/10 bg-hc-surface px-[18px] text-hc-muted">
+                <Search className="h-5 w-5 flex-none" strokeWidth={1.8} aria-hidden />
+                <input
                   value={heartSearch.query}
                   onChange={(e) => heartSearch.setQuery(e.target.value)}
                   onFocus={() => heartSearch.setOpen(true)}
                   onBlur={() => setTimeout(() => heartSearch.setOpen(false), 200)}
                   placeholder={t("entrar.search_placeholder")}
-                  className="h-14 rounded-2xl border-white/10 bg-card pl-11 text-base"
+                  aria-label={t("entrar.search_aria")}
+                  className="min-w-0 flex-1 bg-transparent text-base text-hc-text outline-none placeholder:text-hc-muted"
                 />
-                <ResultsList
-                  results={heartSearch.results}
-                  loading={heartSearch.loading}
-                  open={heartSearch.open && heartSearch.query.trim().length >= 3} // sem "Nenhum clube encontrado" antes de digitar
-                  onPick={pickHeart}
-                />
-              </div>
-
-              {/* os mais votados: toque no escudo (só marca o time; o Google só abre no botão) */}
-              <PopularClubs onPick={pickHeart} selectedId={heartClub?.id ?? null} />
-
-              {/* cartão "Seu voto" */}
-              <div ref={cardRef} className="scroll-mt-4">
-                {!heartClub ? (
-                  <div
-                    className="rounded-3xl border border-dashed border-white/20 p-6 text-center text-base text-white/55"
-                    data-testid="entrar-pick-hint"
-                  >
-                    {t("entrar.pick_hint")}
-                  </div>
-                ) : (
-                  <div
-                    className="w-full min-w-0 space-y-4 rounded-3xl border bg-card p-5 transition-colors"
-                    style={{ borderColor: `${accent.main}99` }}
-                    data-testid="entrar-vote-card"
-                  >
-                    <div className="flex w-full min-w-0 items-center gap-3" data-testid="entrar-chosen-club">
-                      <ClubLogo src={heartClub.logo} alt={heartClub.name} size="md" />
-                      <div className="min-w-0 flex-1">
-                        <p className="text-[11px] font-bold uppercase tracking-widest text-white/55">{t("entrar.your_vote")}</p>
-                        <p className="truncate text-2xl font-black uppercase leading-tight tracking-tight">{heartClub.name}</p>
-                      </div>
-                      <button onClick={changeClub} className="shrink-0 text-sm text-white/60 underline underline-offset-2 hover:text-white">
-                        {t("entrar.change_club")}
-                      </button>
-                    </div>
-                    <div className="h-px w-full bg-white/10" />
-                    {googleBlock}
-                    <form onSubmit={loginMagic} className="space-y-3">
-                      <label className="block text-sm font-bold" htmlFor="entrar-email">
-                        {t("entrar.email_label")}
-                      </label>
-                      <div className="relative">
-                        <Mail className="absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-white/50" />
-                        <Input
-                          id="entrar-email"
-                          type="email"
-                          value={email}
-                          onChange={(e) => setEmail(e.target.value)}
-                          onBlur={captureTypedEmail}
-                          placeholder={t("entrar.email_placeholder")}
-                          className="h-14 rounded-2xl border-2 bg-transparent pl-11 text-base"
-                          style={{ borderColor: HEART_ORANGE }} /* a borda do e-mail é sempre laranja (desenho aprovado) */
-                        />
-                      </div>
-                      {/* aviso dos Termos: continuar = aceitar (registrado junto com o voto) */}
-                      <p className="text-sm leading-snug text-white/65" data-testid="entrar-terms-notice">
-                        {t("entrar.terms_notice_pre")}
-                        <Link to="/termos" target="_blank" className="underline" style={{ color: accent.main }}>
-                          {t("entrar.terms_link")}
-                        </Link>
-                        {t("entrar.terms_and")}
-                        <Link to="/privacidade" target="_blank" className="underline" style={{ color: accent.main }}>
-                          {t("entrar.privacy_link")}
-                        </Link>
-                        .
-                      </p>
-                      <Button
-                        type="submit"
-                        disabled={!!busy || !email.trim()}
-                        variant="outline"
-                        className="h-14 w-full gap-2 rounded-2xl border-white/10 bg-white/5 text-base font-bold"
-                      >
-                        {busy === "magic" ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
-                        {t("entrar.send_link")}
-                      </Button>
-                    </form>
-                  </div>
-                )}
-              </div>
-
-              <p className="text-sm text-white/55">{t("entrar.privacy_line")}</p>
+              </label>
+              <ResultsList
+                results={heartSearch.results}
+                loading={heartSearch.loading}
+                open={heartSearch.open && heartSearch.query.trim().length >= 3} // sem "Nenhum clube encontrado" antes de digitar
+                onPick={pickHeart}
+              />
             </div>
-          )}
+
+            {/* clube escolhido pela busca e que não está na grade: aparece aqui marcado */}
+            {heartClub && !popularIds.includes(heartClub.id) && (
+              <div className="mt-3 flex items-center gap-3 rounded-row border-2 border-hc-orange bg-hc-surface-2 p-3" data-testid="entrar-picked-row">
+                <span className="grid h-10 w-10 flex-none place-items-center rounded-full bg-white/[.06] p-1">
+                  <ClubLogo src={heartClub.logo} alt={t("entrar.crest_alt", { club: clubLabel })} clubName={heartClub.name} size="sm" className="h-full w-full sm:h-full sm:w-full" />
+                </span>
+                <span className="min-w-0 flex-1 truncate text-[15px] font-bold">{heartClub.name}</span>
+                <span className="grid h-6 w-6 place-items-center rounded-full bg-hc-orange text-hc-bg">
+                  <Check className="h-3.5 w-3.5" strokeWidth={3} aria-hidden />
+                </span>
+              </div>
+            )}
+
+            <PopularClubs onPick={pickHeart} selectedId={heartClub?.id ?? null} onLoaded={setPopularIds} />
+
+            {voteButton("mt-[22px] hidden h-[58px] text-[17px] lg:flex", "entrar-vote-button-desktop")}
+          </section>
+        </main>
+        {footer}
+
+        {/* barra de ação fixa (celular) */}
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/[.07] bg-hc-bg px-5 pt-4 lg:hidden" style={{ paddingBottom: "calc(24px + env(safe-area-inset-bottom))" }}>
+          {voteButton("h-14 text-base", "entrar-vote-button")}
+          <p className="mt-3 text-center text-sm text-hc-muted">
+            {t("entrar.already_voted")}{" "}
+            <button type="button" onClick={() => setSigninMode(true)} className="font-semibold text-hc-orange-text">
+              {t("entrar.signin_link")}
+            </button>
+          </p>
         </div>
       </div>
+    );
+  }
+
+  // ── TELA 02 · CONFIRMAR VOTO (e, no mesmo visual, "Entre na sua conta" / "Bem-vindo de volta")
+  const backTo = loginLayout ? () => setStage("pick") : signinMode && !showWelcomeBack ? () => setSigninMode(false) : null;
+  return (
+    <div
+      className="min-h-screen w-full max-w-full overflow-x-hidden bg-hc-bg text-hc-text"
+      data-testid={loginLayout ? "entrar-login" : showWelcomeBack ? "entrar-welcome-back" : "entrar-signin"}
+    >
+      <header className="mx-auto flex max-w-container items-center justify-between px-5 pt-5 lg:px-8">
+        <div className="flex items-center gap-3">
+          {backTo ? (
+            <button
+              type="button"
+              onClick={backTo}
+              aria-label={t("entrar.back_aria")}
+              className="hc-press grid h-11 w-11 place-items-center rounded-full bg-hc-surface-2 text-hc-text"
+            >
+              <ChevronLeft className="h-5 w-5" strokeWidth={2} aria-hidden />
+            </button>
+          ) : (
+            brand
+          )}
+          {backTo && <span className="hidden lg:block">{brand}</span>}
+        </div>
+        <div className="flex items-center gap-2.5">
+          {loginLayout && <StepIndicator step={2} />}
+          <span className="hidden lg:block">
+            <LanguageSwitcher variant="pill" />
+          </span>
+        </div>
+      </header>
+
+      <main className="mx-auto max-w-container px-5 pb-10 pt-5 lg:flex lg:flex-wrap lg:items-start lg:gap-12 lg:px-8 lg:pt-10">
+        {loginLayout && (
+          <section className="min-w-0 lg:flex lg:flex-[1_1_440px] lg:flex-col lg:gap-5">
+            {voteCard()}
+            <div className="hidden rounded-card-lg border border-white/[.07] bg-hc-surface p-7 lg:block" data-testid="entrar-after">
+              <h3 className="mb-4 font-display text-2xl font-bold uppercase">{t("entrar.after_title")}</h3>
+              {[1, 2, 3].map((n) => (
+                <div key={n} className="flex items-start gap-3.5 py-2.5">
+                  <span
+                    className={`grid h-9 w-9 flex-none place-items-center rounded-full font-display text-lg font-extrabold ${
+                      n === 1 ? "bg-hc-orange text-hc-on-orange" : "bg-hc-surface-4"
+                    }`}
+                  >
+                    {n}
+                  </span>
+                  <div>
+                    <div className="font-semibold">{t(`entrar.after_${n}_t`)}</div>
+                    <div className="text-sm text-hc-muted">{t(`entrar.after_${n}_d`)}</div>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </section>
+        )}
+
+        <section
+          className={`min-w-0 ${loginLayout ? "mt-7 lg:mt-0 lg:flex-[1_1_440px]" : "mx-auto max-w-[520px] lg:flex-[0_1_520px]"} lg:rounded-hero lg:border lg:border-white/[.07] lg:bg-hc-surface lg:p-9`}
+        >
+          {accountLayout && showWelcomeBack && votedInfo?.clubName && (
+            <div className="mb-5 grid h-24 w-24 place-items-center rounded-full bg-white p-3 shadow-crest" data-testid="entrar-welcome-crest">
+              <ClubLogo src={votedInfo.logo} alt={votedInfo.clubName} clubName={votedInfo.clubName} size="xl" className="h-full w-full sm:h-full sm:w-full" />
+            </div>
+          )}
+          <h1 className="font-display text-[40px] font-extrabold uppercase leading-[.95] lg:text-[52px]">
+            {loginLayout
+              ? t("entrar.confirm_title")
+              : showWelcomeBack
+                ? votedInfo?.clubName
+                  ? t("entrar.back_title_club", { club: votedInfo.clubName })
+                  : t("entrar.back_title")
+                : t("entrar.signin_title")}
+          </h1>
+          <p className="mb-6 mt-2.5 text-base text-hc-text-3 lg:mb-7 lg:mt-3 lg:text-[17px]">
+            {loginLayout ? t("entrar.confirm_sub") : showWelcomeBack ? t("entrar.back_sub") : t("entrar.signin_sub")}
+          </p>
+          {accountLayout && showWelcomeBack && votedInfo?.email && (
+            <p className="-mt-3 mb-5 text-[13px] text-hc-muted" data-testid="entrar-masked-email">
+              {t("entrar.back_account", { email: votedInfo.email })}
+            </p>
+          )}
+
+          {googleBlock}
+          {emailForm(loginLayout ? loginMagic : welcomeMagic, loginLayout)}
+          {loginLayout && legal}
+          {!loginLayout && (
+            <p className="mt-4 flex items-center gap-2 text-[13px] text-hc-muted">
+              <Lock className="h-4 w-4 flex-none" strokeWidth={1.8} aria-hidden />
+              {t("entrar.privacy_line")}
+            </p>
+          )}
+
+          {accountLayout && showWelcomeBack && (
+            <button
+              type="button"
+              onClick={() => {
+                // "Não é você?": apaga a marca do aparelho e volta a busca normal
+                clearVotedDevice();
+                setVotedInfo(null);
+              }}
+              className="mt-6 block text-[13px] text-hc-muted underline underline-offset-2 hover:text-hc-text"
+            >
+              {t("entrar.back_not_you")}
+            </button>
+          )}
+        </section>
+      </main>
+      {footer}
     </div>
   );
 };
 
 export default Entrar;
-

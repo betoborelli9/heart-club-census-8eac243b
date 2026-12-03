@@ -19,3 +19,27 @@ Registro em português simples de cada mudança do design novo. Tudo isso está 
 > **Testado:** os testes existentes continuam passando; os testes de movimento entram junto com cada tela.
 
 **Ficou igual de propósito:** o logo do Heart Club (o original, em todos os lugares: topo, aba do navegador, ícone do app e imagens de compartilhamento). Também ficaram iguais as regras de voto, simpatia, ranking e admin, banco de dados e logins.
+
+---
+
+### Etapa 2 · Telas 01 (Entrada) e 02 (Confirmar voto), iguais ao mockup aprovado (03/12/2026)
+
+> **Tela:** Entrada (`/entrar`)
+> **O que mudou:** a tela ficou como no mockup. No topo aparecem o logo do Heart Club (o original), o idioma em pílula "PT" e "Passo 1 de 3". Depois vêm o título grande "QUAL É O TIME DO **SEU CORAÇÃO?**", a busca "Nome, apelido ou sigla do clube" e uma grade de 9 escudos (3 × 3). No celular há uma barra fixa embaixo com o botão "Votar no <Time>" e o link "Já votou? Entrar na sua conta". No computador são duas colunas: à esquerda o título e as 3 garantias (Grátis para sempre · Um voto por pessoa · Seus dados não são repassados), à direita um cartão com a busca, os escudos e o botão.
+> **Por quê:** antes, tocar no escudo já abria o login. Agora o toque só **marca** o time (borda laranja e check) e o voto segue no botão. Isso evita votar errado por engano.
+> **Objetivo:** primeira tela clara e convidativa, igual ao mockup aprovado.
+> **Onde ver:** `/entrar`, no celular e no computador.
+> **Testado:** sim. Os testes da Entrada foram atualizados para o fluxo novo e todos passam.
+
+> **Tela:** Confirmar voto (mesma página, depois de tocar em "Votar no <Time>")
+> **O que mudou:** botão voltar redondo, "Passo 2 de 3" e o cartão "SEU VOTO" **na cor do clube**, com escudo, nome grande e botão "Trocar time". Em seguida vêm "QUASE LÁ. CONFIRME QUE É VOCÊ", o botão branco "Continuar com Google", o campo de e-mail com borda laranja e o botão "Enviar link de acesso". Os Termos e "Seus dados nunca são repassados" ficam embaixo. No computador aparece também o cartão "Depois de confirmar" com os 3 passos. Quando o link é enviado, aparece um cartão verde "Link enviado para … Abra no mesmo aparelho." no lugar do aviso que sumia rápido.
+> **Ficou igual:** como o voto é gravado (Google ou link por e-mail), o caminho pelo Instagram (Android e iPhone), o "Bem-vindo de volta", o e-mail guardado para o lembrete, o contador de passos e o teste do Master.
+> **Testado:** sim.
+
+> **Botão de sugestão (balão laranja):** no celular, nas telas de Entrada e Confirmar voto, ele cobria o botão de votar. Ali ele some só no celular. No computador e nas outras telas continua igual. Ganhou teste.
+
+**Diferenças do mockup que precisam da decisão do dono:**
+1. **"Populares na sua região" × "Mais votados no censo":** o mockup diz "Populares na sua região", mas o app mostra os **mais votados do censo inteiro**, não da região. Para não dizer algo que não é verdade, o título ficou "Mais votados no censo". Se o dono quiser os populares da região, isso precisa ser criado no banco.
+2. **A palavra "link":** em outubro o dono pediu para tirar a palavra "link" da Entrada ("Votar com meu e-mail"). O mockup aprovado agora usa "ou receba um link por e-mail" e "Enviar link de acesso". Segui o mockup. Se o dono preferir sem "link", é só trocar o texto.
+3. **"Já votei · Entrar":** tinha saído da tela em outubro. O mockup aprovado traz de volta ("Já votou? Entrar na sua conta" no celular e "Já votei · Entrar" no topo do computador). Segui o mockup.
+4. **Logo:** continua o logo original do Heart Club. O coração do mockup **não** foi usado, por decisão do dono.

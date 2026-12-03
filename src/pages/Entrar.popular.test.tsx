@@ -57,7 +57,6 @@ describe("Entrar — faixa 'Mais votados até agora'", () => {
     renderEntrar();
     const tiles = await screen.findAllByTestId("entrar-popular-club");
     expect(tiles.map((t) => t.textContent)).toEqual(["Vila Nova", "Flamengo", "Goiás"]); // só os que o cadastro tem, na ordem da lista
-    expect(screen.queryByTestId("entrar-already-voted")).toBeNull(); // o botão "Já votei" saiu do visual novo
     expect(screen.getByText("entrar.popular_title")).toBeTruthy();
     expect(screen.getByText("entrar.pick_title")).toBeTruthy();
   });
@@ -73,14 +72,17 @@ describe("Entrar — faixa 'Mais votados até agora'", () => {
     await screen.findAllByTestId("entrar-popular-club");
     expect(inSpy).toHaveBeenCalledTimes(1);
     expect(inSpy.mock.calls[0][0]).toBe("nome");
-    expect(inSpy.mock.calls[0][1]).toHaveLength(6); // lista de reserva (a função do censo não respondeu)
+    expect(inSpy.mock.calls[0][1]).toHaveLength(9); // lista de reserva, grade 3 × 3 do mockup (a função do censo não respondeu)
     expect(inSpy.mock.calls[0][1]).toEqual(expect.arrayContaining(["Vila Nova", "Flamengo", "Atletico Goianiense"]));
   });
 
-  it("um toque no escudo escolhe o time e vai direto às opções de entrar (usa a linha com o código da API)", async () => {
+  it("um toque no escudo MARCA o time; 'Votar no <Time>' leva às opções de entrar (usa a linha com o código da API)", async () => {
     renderEntrar();
     const flamengo = (await screen.findAllByTestId("entrar-popular-club")).find((t) => t.textContent === "Flamengo")!;
     fireEvent.click(flamengo);
+    expect(flamengo.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.queryByText("entrar.google")).toBeNull();
+    fireEvent.click(screen.getByTestId("entrar-vote-button"));
     const chosen = await screen.findByTestId("entrar-chosen-club");
     expect(chosen.textContent).toContain("Flamengo");
     expect(screen.getByText("entrar.google")).toBeTruthy();
@@ -92,7 +94,8 @@ describe("Entrar — faixa 'Mais votados até agora'", () => {
     renderEntrar();
     await waitFor(() => expect(inSpy).toHaveBeenCalled());
     expect(screen.queryByTestId("entrar-popular")).toBeNull();
-    expect(screen.getByTestId("entrar-pick-hint")).toBeTruthy();
+    expect(screen.getByPlaceholderText("entrar.search_placeholder")).toBeTruthy(); // a busca continua
+    expect(screen.getByTestId("entrar-vote-button")).toBeTruthy();
     expect(screen.getByText("entrar.pick_title")).toBeTruthy();
   });
 });

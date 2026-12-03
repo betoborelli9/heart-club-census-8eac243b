@@ -86,7 +86,7 @@ describe("Entrar — quem já jurou lealdade e fez login não repete a escolha",
     renderAt(`/entrar?pv=${encodePendingVoteParam(club, [])}`);
     const btn = (await screen.findByText("entrar.google")).closest("button") as HTMLButtonElement;
     expect(btn.className).toContain("bg-white");
-    expect(btn.className).toContain("rounded-2xl");
+    expect(btn.className).toContain("rounded-full"); // pílula de 56 px do mockup
     expect(btn.querySelector("svg path[fill='#4285F4']")).toBeTruthy();
   });
 });

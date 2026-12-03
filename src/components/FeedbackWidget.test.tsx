@@ -21,6 +21,15 @@ const toast = vi.fn();
 vi.mock("@/hooks/use-toast", () => ({ toast: (a: any) => toast(a) }));
 
 import FeedbackWidget from "./FeedbackWidget";
+import { MemoryRouter } from "react-router-dom";
+
+// O widget vive dentro do roteador do App (ele olha a rota para não cobrir a barra de ação das telas de fluxo)
+const renderAt = (path: string) =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <FeedbackWidget />
+    </MemoryRouter>,
+  );
 
 const type = (txt: string) => fireEvent.change(screen.getByTestId("feedback-text"), { target: { value: txt } });
 
@@ -34,7 +43,7 @@ describe("Fale com o Heart Club → WhatsApp oficial", () => {
   });
 
   it("o botão enviar abre o WhatsApp do número oficial (+55 62 9697-0121) com a mensagem pronta", async () => {
-    render(<FeedbackWidget />);
+    renderAt("/");
     fireEvent.click(screen.getByTestId("feedback-fab"));
     type("Coloquem o placar de todos os jogos no topo");
     fireEvent.click(screen.getByTestId("feedback-send"));
@@ -48,7 +57,7 @@ describe("Fale com o Heart Club → WhatsApp oficial", () => {
   });
 
   it("abre o WhatsApp ANTES de gravar a cópia (o navegador só deixa abrir janela no toque do usuário)", async () => {
-    render(<FeedbackWidget />);
+    renderAt("/");
     fireEvent.click(screen.getByTestId("feedback-fab"));
     type("Mensagem de teste longa o bastante");
     fireEvent.click(screen.getByTestId("feedback-send"));
@@ -58,7 +67,7 @@ describe("Fale com o Heart Club → WhatsApp oficial", () => {
   });
 
   it("tipo 'Reportar erro' vai na mensagem como erro no site", async () => {
-    render(<FeedbackWidget />);
+    renderAt("/");
     fireEvent.click(screen.getByTestId("feedback-fab"));
     fireEvent.click(screen.getByText("components.feedback_widget.bug_report"));
     type("A tabela do Cruzeiro não abre");
@@ -68,7 +77,7 @@ describe("Fale com o Heart Club → WhatsApp oficial", () => {
   });
 
   it("mensagem muito curta não abre o WhatsApp", () => {
-    render(<FeedbackWidget />);
+    renderAt("/");
     fireEvent.click(screen.getByTestId("feedback-fab"));
     type("oi");
     fireEvent.click(screen.getByTestId("feedback-send"));
@@ -78,7 +87,7 @@ describe("Fale com o Heart Club → WhatsApp oficial", () => {
 
   it("se a cópia no painel falhar, o torcedor não vê erro (o WhatsApp já abriu)", async () => {
     state.insertError = { message: "falhou" };
-    render(<FeedbackWidget />);
+    renderAt("/");
     fireEvent.click(screen.getByTestId("feedback-fab"));
     type("Mensagem de teste longa o bastante");
     fireEvent.click(screen.getByTestId("feedback-send"));
@@ -87,9 +96,26 @@ describe("Fale com o Heart Club → WhatsApp oficial", () => {
   });
 
   it("o painel avisa em texto que o WhatsApp oficial vai abrir", () => {
-    render(<FeedbackWidget />);
+    renderAt("/");
     fireEvent.click(screen.getByTestId("feedback-fab"));
     expect(screen.getByTestId("feedback-whatsapp-note")).toBeTruthy();
     expect(screen.getByTestId("feedback-send").textContent).toContain("components.feedback_widget.send_whatsapp");
+  });
+
+  // Regressão do bug #6 (heartclub-design/BUGS-E-MELHORIAS.md): o botão flutuante cobria o "Votar no <Time>" da barra fixa
+  it("na Entrada e no Confirmar voto o botão flutuante some no celular (continua no computador)", () => {
+    for (const path of ["/entrar", "/confirmar-voto"]) {
+      const { unmount } = renderAt(path);
+      const fab = screen.getByTestId("feedback-fab");
+      expect(fab.className).toContain("hidden");
+      expect(fab.className).toContain("lg:flex");
+      unmount();
+    }
+  });
+
+  it("nas outras telas o botão flutuante continua visível", () => {
+    renderAt("/dashboard");
+    const fab = screen.getByTestId("feedback-fab");
+    expect(fab.className).not.toMatch(/(^|\s)hidden(\s|$)/);
   });
 });

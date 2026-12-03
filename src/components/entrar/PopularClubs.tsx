@@ -1,6 +1,6 @@
 /**
  * [CAMINHO]: src/components/entrar/PopularClubs.tsx
- * [MÓDULO]: "🔥 Mais votados até agora" da porta de entrada (/entrar): 6 escudos para tocar, sem digitar.
+ * [MÓDULO]: "Mais votados no censo" da porta de entrada (/entrar): grade 3 × 3 (9 escudos) do design novo, para tocar sem digitar.
  * Os clubes vêm do censo (função entrada_mais_votados: só os NOMES, nenhum número de votos); se ela não responder, entra uma
  * lista fixa. Os escudos e as cores vêm do cadastro público de clubes. Tocar no escudo só MARCA o time (quem abre o Google é o botão).
  * Se o cadastro não responder, a faixa simplesmente não aparece (a busca continua funcionando).
@@ -11,9 +11,8 @@ import { supabase } from "@/integrations/supabase/client";
 import { ClubLogo } from "@/components/ClubLogo";
 import { useTranslationApp } from "@/hooks/useTranslationApp";
 import { mapCacheRow, type ClubSearchResult } from "@/lib/search-clubs";
-import { entryAccent } from "@/lib/entry-accent";
 
-/** nome como está no cadastro de clubes → nome escrito no botão (lista fixa de reserva: 9 clubes, entram os 6 primeiros) */
+/** nome como está no cadastro de clubes → nome escrito no botão (lista fixa de reserva: 9 clubes) */
 export const POPULAR_CLUBS: { nome: string; label: string }[] = [
   { nome: "Vila Nova", label: "Vila Nova" },
   { nome: "Rio Verde", label: "Rio Verde" },
@@ -25,22 +24,33 @@ export const POPULAR_CLUBS: { nome: string; label: string }[] = [
   { nome: "Vasco DA Gama", label: "Vasco" },
   { nome: "Corinthians", label: "Corinthians" },
 ];
+/** grade 3 × 3 do design novo (tela 01) */
+export const POPULAR_LIMIT = 9;
 const LABELS = new Map(POPULAR_CLUBS.map((p) => [p.nome, p.label]));
 
 async function topNames(): Promise<string[]> {
   try {
-    const { data, error } = await (supabase as any).rpc("entrada_mais_votados", { p_limit: 6 });
+    const { data, error } = await (supabase as any).rpc("entrada_mais_votados", { p_limit: POPULAR_LIMIT });
     if (!error && Array.isArray(data)) {
-      const names = data.filter((s: unknown): s is string => typeof s === "string" && s.trim().length > 0).slice(0, 6);
+      const names = data.filter((s: unknown): s is string => typeof s === "string" && s.trim().length > 0).slice(0, POPULAR_LIMIT);
       if (names.length >= 3) return names;
     }
   } catch {
     /* usa a lista fixa */
   }
-  return POPULAR_CLUBS.slice(0, 6).map((p) => p.nome);
+  return POPULAR_CLUBS.slice(0, POPULAR_LIMIT).map((p) => p.nome);
 }
 
-export function PopularClubs({ onPick, selectedId }: { onPick: (club: ClubSearchResult) => void; selectedId?: string | null }) {
+export function PopularClubs({
+  onPick,
+  selectedId,
+  onLoaded,
+}: {
+  onPick: (club: ClubSearchResult) => void;
+  selectedId?: string | null;
+  /** avisa quais clubes estão na grade (a Entrada só mostra a linha "escolhido" para clube que veio da busca) */
+  onLoaded?: (ids: string[]) => void;
+}) {
   const { t } = useTranslationApp();
   const [items, setItems] = useState<{ club: ClubSearchResult; label: string }[]>([]);
 
@@ -58,7 +68,10 @@ export function PopularClubs({ onPick, selectedId }: { onPick: (club: ClubSearch
           const row = rows.find((r: any) => r.api_id) ?? rows[0];
           if (row) list.push({ club: mapCacheRow(row), label: LABELS.get(nome) ?? (row.nome_curto && String(row.nome_curto).length > 3 ? String(row.nome_curto) : nome) });
         }
-        if (!off) setItems(list);
+        if (!off) {
+          setItems(list);
+          onLoaded?.(list.map((i) => i.club.id));
+        }
       } catch {
         /* sem a faixa: a busca continua */
       }
@@ -66,16 +79,15 @@ export function PopularClubs({ onPick, selectedId }: { onPick: (club: ClubSearch
     return () => {
       off = true;
     };
-  }, []);
+  }, []); // eslint-disable-line react-hooks/exhaustive-deps
 
   if (items.length === 0) return null;
   return (
-    <div className="space-y-2" data-testid="entrar-popular">
-      <p className="text-xs font-bold uppercase tracking-wider text-white/55">{t("entrar.popular_title")}</p>
-      <div className="grid grid-cols-3 gap-2">
+    <div data-testid="entrar-popular">
+      <p className="mb-2.5 mt-4 text-[13px] font-semibold uppercase tracking-[.04em] text-hc-muted lg:mb-3 lg:mt-[22px]">{t("entrar.popular_title")}</p>
+      <div className="grid grid-cols-3 gap-2 lg:gap-3">
         {items.map(({ club, label }) => {
           const selected = !!selectedId && selectedId === club.id;
-          const accent = entryAccent(club).main;
           return (
             <button
               key={club.id}
@@ -83,16 +95,19 @@ export function PopularClubs({ onPick, selectedId }: { onPick: (club: ClubSearch
               onClick={() => onPick(club)}
               data-testid="entrar-popular-club"
               aria-pressed={selected}
-              style={selected ? { borderColor: accent, backgroundColor: `${accent}26`, boxShadow: `0 0 0 1px ${accent}` } : undefined}
-              className="relative flex min-w-0 flex-col items-center gap-1.5 rounded-2xl border border-white/10 bg-card px-1 py-3 transition active:scale-95"
+              className={`hc-press relative flex min-w-0 flex-col items-center rounded-[22px] px-2 py-3 text-center lg:py-5 ${
+                selected ? "border-2 border-hc-orange bg-hc-surface-2" : "border border-white/[.07] bg-hc-surface"
+              }`}
             >
+              <span className="grid h-12 w-12 flex-none place-items-center rounded-full bg-white/[.06] p-1.5 lg:h-14 lg:w-14 lg:p-[7px]">
+                <ClubLogo src={club.logo} alt={t("entrar.crest_alt", { club: label })} clubName={club.name} size="md" className="h-full w-full sm:h-full sm:w-full" />
+              </span>
+              <span className={`mt-2 w-full truncate text-sm ${selected ? "font-bold text-hc-text" : "font-semibold text-[#E4E4E7]"}`}>{label}</span>
               {selected && (
-                <span className="absolute right-1.5 top-1.5 flex h-5 w-5 items-center justify-center rounded-full text-white" style={{ backgroundColor: accent }} data-testid="entrar-popular-check">
-                  <Check className="h-3 w-3" strokeWidth={4} />
+                <span className="absolute right-2 top-2 grid h-6 w-6 place-items-center rounded-full bg-hc-orange text-hc-bg" data-testid="entrar-popular-check">
+                  <Check className="h-3.5 w-3.5" strokeWidth={3} />
                 </span>
               )}
-              <ClubLogo src={club.logo} alt={club.name} size="md" />
-              <span className="w-full truncate px-1 text-center text-[12px] font-bold">{label}</span>
             </button>
           );
         })}
