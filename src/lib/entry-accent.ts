@@ -42,14 +42,3 @@ export function entryAccent(club?: ClubColors): { main: string; strip: string[] 
   return { main, strip: [colors[0], second, colors[0], second] };
 }
 
-/**
- * Cores do cartão "Seu voto" (tela 02 do design novo): fundo na cor primária do clube com texto SEMPRE branco,
- * e a faixa diagonal na secundária. Cor clara demais para texto branco (ex.: branco) cai para a próxima cor do cadastro;
- * se nenhuma servir, usa o laranja do Heart Club. Nunca inventa cor.
- */
-export function clubCardColors(club?: ClubColors): { primary: string; secondary: string } {
-  const colors = [club?.cor_primaria, club?.cor_secundaria, club?.cor_terciaria].map(cleanHex).filter((c): c is string => !!c);
-  const primary = colors.find((c) => luminance(c) < 0.45) ?? HEART_ORANGE;
-  const secondary = colors.find((c) => c !== primary) ?? "#FFFFFF";
-  return { primary, secondary };
-}

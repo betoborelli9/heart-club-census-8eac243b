@@ -11,6 +11,7 @@ import es from "@/locales/es.json";
 const rows = [
   { id: 2, nome: "Vila Nova", nome_curto: "VIL", api_id: "144", cidade: "Goiânia, Goiás", pais: "Brazil", escudo_url: "https://x/144.png", cor_primaria: "#FF0000", cor_secundaria: "#FFFFFF" },
   { id: 53, nome: "Goias", nome_curto: "GOI", api_id: "151", cidade: "Goiânia, Goiás", pais: "Brazil", escudo_url: "https://x/151.png", cor_primaria: "#006633", cor_secundaria: "#FFFFFF" },
+  { id: 70, nome: "Fluminense", nome_curto: "FLU", api_id: "124", cidade: "Rio de Janeiro", pais: "Brazil", escudo_url: "https://x/124.png", cor_primaria: "#7A1D37", cor_secundaria: "#00613C", cor_terciaria: "#FFFFFF" },
   { id: 50, nome: "Atletico Goianiense", nome_curto: "ACG", api_id: "131", cidade: "Goiânia, Goiás", pais: "Brazil", escudo_url: "https://x/131.png", cor_primaria: "#FF0000", cor_secundaria: "#000000" },
 ];
 const topNamesAnswer = { value: ["Goias", "Vila Nova", "Atletico Goianiense"] as any };
@@ -55,7 +56,8 @@ const renderEntrar = (url = "/entrar") =>
 const tiles = async () => await screen.findAllByTestId("entrar-popular-club");
 const pick = async (team: string) => fireEvent.click((await tiles()).find((x) => x.textContent === team)!);
 const vote = () => fireEvent.click(screen.getByTestId("entrar-vote-button"));
-const cardBg = () => (screen.getByTestId("entrar-vote-card") as HTMLElement).style.background;
+const cardBg = () => (screen.getByTestId("entrar-vote-card") as HTMLElement).style.backgroundColor;
+const stripeColors = () => [...screen.getByTestId("entrar-vote-stripes").querySelectorAll("polygon")].map((p) => p.getAttribute("fill"));
 
 describe("Entrar — visual novo (mockup)", () => {
   beforeEach(() => {
@@ -145,6 +147,21 @@ describe("Entrar — visual novo (mockup)", () => {
     await screen.findByTestId("entrar-vote-card");
     expect(cardBg()).toContain("rgb(0, 102, 51)");
     expect(cardBg()).not.toContain("rgb(255, 0, 0)");
+  });
+
+  it("regra do dono: o cartão leva as 3 listras nas cores do time — bicolor repete a secundária, tricolor uma cor por listra", async () => {
+    topNamesAnswer.value = ["Fluminense", "Vila Nova", "Goias"];
+    renderEntrar();
+    await pick("Vila Nova"); // vermelho e branco
+    vote();
+    await screen.findByTestId("entrar-vote-card");
+    expect(stripeColors()).toEqual(["#FFFFFF", "#FFFFFF", "#FFFFFF"]);
+    fireEvent.click(screen.getByText("entrar.change_club"));
+    await pick("Fluminense"); // grená, verde e branco
+    vote();
+    await screen.findByTestId("entrar-vote-card");
+    expect(cardBg()).toBe("rgb(122, 29, 55)");
+    expect(stripeColors()).toEqual(["#00613C", "#FFFFFF", "#00613C"]);
   });
 
   it("'Trocar time' volta para a tela 01 sem time marcado; o voltar mantém a escolha", async () => {

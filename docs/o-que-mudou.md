@@ -42,4 +42,5 @@ Registro em português simples de cada mudança do design novo. Tudo isso está 
 1. **"Populares na sua região" × "Mais votados no censo":** o mockup diz "Populares na sua região", mas o app mostra os **mais votados do censo inteiro**, não da região. Para não dizer algo que não é verdade, o título ficou "Mais votados no censo". Se o dono quiser os populares da região, isso precisa ser criado no banco.
 2. **A palavra "link":** em outubro o dono pediu para tirar a palavra "link" da Entrada ("Votar com meu e-mail"). O mockup aprovado agora usa "ou receba um link por e-mail" e "Enviar link de acesso". Segui o mockup. Se o dono preferir sem "link", é só trocar o texto.
 3. **"Já votei · Entrar":** tinha saído da tela em outubro. O mockup aprovado traz de volta ("Já votou? Entrar na sua conta" no celular e "Já votei · Entrar" no topo do computador). Segui o mockup.
-4. **Logo:** continua o logo original do Heart Club. O coração do mockup **não** foi usado, por decisão do dono.
+4. **3 listras do time:** o cartão "Seu voto" leva as **3 listras diagonais** nas cores do time, como os banners do Painel, Ranking e Embaixador. Time bicolor repete a cor nas 3; tricolor e quadricolor mostram uma cor por listra. Foi pedido do dono; o mockup tinha só uma listra.
+5. **Logo:** continua o logo original do Heart Club. O coração do mockup **não** foi usado, por decisão do dono.

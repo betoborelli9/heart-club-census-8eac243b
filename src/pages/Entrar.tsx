@@ -41,7 +41,8 @@ import { ClubLogo } from "@/components/ClubLogo";
 import { ResultsList, useClubSearch } from "@/components/entrar/ClubSearchBox";
 import { PopularClubs } from "@/components/entrar/PopularClubs";
 import { entryVisitorId, trackEntry } from "@/lib/entry-funnel";
-import { clubCardColors } from "@/lib/entry-accent";
+import { teamPalette } from "@/lib/team-palette";
+import { TeamStripes } from "@/components/TeamHeroBanner";
 import { StepIndicator } from "@/components/hc/StepIndicator";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
 import logo from "@/assets/logo-384.png"; // cópia leve (67 KB) do logo de 1000 px: a abertura carrega rápido no celular
@@ -405,7 +406,7 @@ const Entrar = () => {
   const titleHead = titleWords.length >= 3 ? titleWords.slice(0, -2).join(" ") + " " : "";
   const titleTail = titleWords.length >= 3 ? titleWords.slice(-2).join(" ") : t("entrar.pick_title");
   const clubLabel = heartClub?.name ?? "";
-  const clubTheme = clubCardColors(heartClub);
+  const clubPalette = teamPalette(heartClub); // mesmas cores e 3 listras do banner do Painel/Ranking/Embaixador
 
   // Logo do Heart Club (o original, sempre) + idioma
   const brand = <img src={logo} alt="Heart Club" className="h-12 w-12 object-contain mix-blend-screen" data-testid="entrar-logo" />;
@@ -424,19 +425,15 @@ const Entrar = () => {
     heartClub && (
       <div
         className="relative flex items-center gap-3.5 overflow-hidden rounded-[22px] p-[18px] lg:gap-6 lg:rounded-hero lg:p-8"
-        style={{ background: clubTheme.primary, color: "#fff" }}
+        style={{ backgroundColor: clubPalette.primary, color: clubPalette.onPrimary }}
         data-testid="entrar-vote-card"
       >
-        <div
-          className="pointer-events-none absolute -top-10 right-[30px] h-[200px] w-7 rotate-[28deg] opacity-[.16]"
-          style={{ background: clubTheme.secondary }}
-          aria-hidden
-        />
-        <div className="relative h-[58px] w-[58px] flex-none rounded-full bg-white p-1.5 shadow-crest lg:h-[110px] lg:w-[110px] lg:p-[13px]">
+        <TeamStripes palette={clubPalette} testId="entrar-vote-stripes" />
+        <div className="relative z-10 h-[58px] w-[58px] flex-none rounded-full bg-white p-1.5 shadow-crest lg:h-[110px] lg:w-[110px] lg:p-[13px]">
           <ClubLogo src={heartClub.logo} alt={t("entrar.crest_alt", { club: clubLabel })} clubName={heartClub.name} size="md" className="h-full w-full sm:h-full sm:w-full" />
         </div>
-        <div className="relative min-w-0 flex-1" data-testid="entrar-chosen-club">
-          <div className="text-xs font-semibold uppercase tracking-[.06em] text-white/90 lg:text-sm">{t("entrar.your_vote")}</div>
+        <div className="relative z-10 min-w-0 flex-1" data-testid="entrar-chosen-club">
+          <div className="text-xs font-semibold uppercase tracking-[.06em] opacity-90 lg:text-sm">{t("entrar.your_vote")}</div>
           <div className="font-display text-[38px] font-extrabold uppercase leading-[.92] [overflow-wrap:anywhere] lg:text-[64px]">{heartClub.name}</div>
           <button
             type="button"
