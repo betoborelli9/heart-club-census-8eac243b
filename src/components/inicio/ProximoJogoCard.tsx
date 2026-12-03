@@ -51,6 +51,23 @@ export function ProximoJogoCard({ fx }: { fx: ReturnType<typeof useHeartClubFixt
   return <GameCard fixture={upcoming} teamId={teamId} diff={diff} />;
 }
 
+/**
+ * Palpite + chance de vitória + últimos 5 do próximo jogo, numa faixa logo abaixo do hero e do Próximo jogo.
+ * Só aparece quando o cartão mostra o jogo marcado (não ao vivo, não escalação). Antes ficavam em "Mais do seu clube".
+ */
+export function ProximoJogoExtras({ fx }: { fx: ReturnType<typeof useHeartClubFixture> }) {
+  const { teamId, upcoming, liveState, lineups, loading } = fx;
+  if (loading || !upcoming) return null;
+  if (LIVE.has((liveState?.status || upcoming.status) as string)) return null;
+  const diff = new Date(upcoming.date).getTime() - Date.now();
+  if (diff <= 40 * 60 * 1000 && lineups?.ready) return null;
+  return (
+    <section className="rounded-card-lg border border-white/[.07] bg-hc-surface p-[22px] lg:px-9 lg:py-7" data-testid="proximo-jogo-extras">
+      <MatchExtras fixture={upcoming} teamId={teamId} layout="band" />
+    </section>
+  );
+}
+
 function EmptyGame() {
   const { t } = useTranslationApp();
   return (
@@ -94,7 +111,7 @@ function GameCard({ fixture, teamId, diff }: { fixture: Fixture; teamId: number 
   );
 
   return (
-    <section className="flex flex-col rounded-card-lg border border-white/[.07] bg-hc-surface p-[22px] lg:h-full lg:p-9 lg:pb-11" data-testid="proximo-jogo">
+    <section className="flex flex-col rounded-card-lg border border-white/[.07] bg-hc-surface p-[22px] lg:h-full lg:p-9" data-testid="proximo-jogo">
       <div className="flex items-center justify-between gap-3">
         <h2 className="hidden font-display text-[30px] font-bold uppercase lg:block">{t("inicio.next_game")}</h2>
         <span className="mx-auto rounded-full bg-hc-surface-3 px-3 py-1.5 text-[13px] font-semibold lg:mx-0" data-testid="proximo-jogo-liga">
@@ -145,11 +162,6 @@ function GameCard({ fixture, teamId, diff }: { fixture: Fixture; teamId: number 
           )}
         </p>
       )}
-
-      {/* chance de vitória, últimos 5 e o palpite do torcedor (antes ficavam em "Mais do seu clube") */}
-      <div className="mt-6 border-t border-white/[.07] pt-5">
-        <MatchExtras fixture={fixture} teamId={teamId} />
-      </div>
     </section>
   );
 }

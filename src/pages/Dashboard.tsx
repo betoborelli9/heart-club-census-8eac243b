@@ -29,7 +29,7 @@ import NewsFeedCards from "@/components/dashboard/NewsFeedCards";
 import MasterAlerts from "@/components/dashboard/MasterAlerts";
 import { InicioTopBar } from "@/components/inicio/InicioTopBar";
 import { InicioHero, heroStats } from "@/components/inicio/InicioHero";
-import { ProximoJogoCard, ProximoJogoTitle } from "@/components/inicio/ProximoJogoCard";
+import { ProximoJogoCard, ProximoJogoExtras, ProximoJogoTitle } from "@/components/inicio/ProximoJogoCard";
 import { SeusClubes } from "@/components/inicio/SeusClubes";
 import { RivaisCard } from "@/components/inicio/RivaisCard";
 import { TabelaCard } from "@/components/inicio/TabelaCard";
@@ -287,7 +287,7 @@ const Dashboard = () => {
 
         {/* HERO (2/3) + PRÓXIMO JOGO (1/3) */}
         {bannerName ? (
-          <div className="grid gap-7 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+          <div className="grid gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,470px)]">
             <InicioHero
               clubName={bannerName}
               palette={team.palette}
@@ -307,6 +307,9 @@ const Dashboard = () => {
         ) : (
           <p className="rounded-card-lg border border-white/[.07] bg-hc-surface p-6 text-center text-hc-muted">{t("painel.pick_club")}</p>
         )}
+
+        {/* PALPITE do próximo jogo (+ chance de vitória e últimos 5): faixa própria logo abaixo, para não esticar o hero */}
+        {bannerName && <ProximoJogoExtras fx={fx} />}
 
         {/* SEUS CLUBES (coração + simpatias + vaga "Adicionar") */}
         <SeusClubes

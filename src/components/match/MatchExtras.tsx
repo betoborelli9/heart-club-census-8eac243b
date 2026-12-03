@@ -8,6 +8,7 @@
  */
 import { useEffect, useMemo, useState } from "react";
 import { clubDisplayName } from "@/lib/display-names";
+import { cn } from "@/lib/utils";
 import { supabase } from "@/integrations/supabase/client";
 import { useUser } from "@/contexts/UserContext";
 import { isMasterEmail } from "@/lib/master";
@@ -39,7 +40,8 @@ async function loadSeason(teamId: number, leagueId: number, dateIso: string): Pr
   return null;
 }
 
-export default function MatchExtras({ fixture, teamId }: { fixture: Fixture; teamId?: number | null }) {
+export default function MatchExtras({ fixture, teamId, layout = "stack" }: { fixture: Fixture; teamId?: number | null; layout?: "stack" | "band" }) {
+  const band = layout === "band";
   const { t } = useTranslation();
   const { user, realUser, simActive } = useUser() as any;
   const ours = teamId && fixture.away.id === teamId ? "away" : "home";
@@ -119,8 +121,11 @@ export default function MatchExtras({ fixture, teamId }: { fixture: Fixture; tea
   const mineSide = ours === "home" ? "home" : "away";
   const seg = (side: Pick) => (side === mineSide ? accent : side === "draw" ? "#3a3a3f" : "#5a5a62");
 
+  const hasSide = !!chances || form.length > 0;
+  // faixa só com o palpite (antes da temporada): pergunta à esquerda, botões à direita
+  const solo = band && !hasSide;
   return (
-    <div className="space-y-5" data-testid="match-extras">
+    <div className={band && hasSide ? "space-y-5 lg:grid lg:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)_auto] lg:items-center lg:gap-10 lg:space-y-0" : "space-y-5"} data-testid="match-extras">
       {chances && (
         <div data-testid="win-chances">
           <p className="text-[13px] font-semibold uppercase tracking-[.06em] text-hc-muted">{t("match.win_chance")}</p>
@@ -141,7 +146,7 @@ export default function MatchExtras({ fixture, teamId }: { fixture: Fixture; tea
       )}
 
       {form.length > 0 && (
-        <div className="flex items-center justify-between gap-3" data-testid="last5">
+        <div className={band ? "flex items-center justify-between gap-3 lg:flex-col lg:items-start" : "flex items-center justify-between gap-3"} data-testid="last5">
           <p className="text-[13px] font-semibold uppercase tracking-[.06em] text-hc-muted">{t("match.last5")}</p>
           <div className="flex gap-1.5">
             {form.map((f, i) => (
@@ -163,12 +168,12 @@ export default function MatchExtras({ fixture, teamId }: { fixture: Fixture; tea
         </div>
       )}
 
-      <div className="rounded-card bg-hc-surface-2 p-4" data-testid="palpite">
-        <div className="flex items-center justify-between gap-3">
-          <p className="text-[16px] font-bold">{t("match.guess_title")}</p>
-          <span className="text-[13px] text-hc-muted">{mine ? t("match.guess_done") : t("match.guess_one_tap")}</span>
+      <div className={cn(band ? "lg:order-first" : "rounded-card bg-hc-surface-2 p-4", solo && "lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,540px)] lg:grid-rows-[auto_auto] lg:items-center lg:gap-x-10")} data-testid="palpite">
+        <div className={cn("flex items-center justify-between gap-3", solo && "lg:col-start-1 lg:row-start-1 lg:justify-start lg:self-end")}>
+          <p className={cn("text-[16px] font-bold", solo && "lg:font-display lg:text-[24px] lg:uppercase lg:leading-tight")}>{t("match.guess_title")}</p>
+          <span className="rounded-full bg-hc-surface-3 px-2.5 py-1 text-[12px] font-semibold text-hc-muted">{mine ? t("match.guess_done") : t("match.guess_one_tap")}</span>
         </div>
-        <div className="mt-3 grid grid-cols-3 gap-2">
+        <div className={cn("mt-3 grid grid-cols-3 gap-2", solo && "lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:mt-0")}>
           {(["home", "draw", "away"] as Pick[]).map((s) => {
             const pct = result ? percentText(result[s], result.total) : null;
             const chosen = mine === s;
@@ -192,7 +197,7 @@ export default function MatchExtras({ fixture, teamId }: { fixture: Fixture; tea
             );
           })}
         </div>
-        {!mine && <p className="mt-2.5 text-[13px] text-hc-muted">{t("match.guess_hint")}</p>}
+        {!mine && <p className={cn("mt-2.5 text-[13px] text-hc-muted", solo && "lg:col-start-1 lg:row-start-2 lg:mt-1 lg:self-start lg:text-[15px]")}>{t("match.guess_hint")}</p>}
       </div>
     </div>
   );
