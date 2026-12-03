@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { openFeedback } from "@/lib/feedback-bus";
 
 const state: { inserts: any[]; insertError: any } = { inserts: [], insertError: null };
 
@@ -44,7 +45,7 @@ describe("Fale com o Heart Club → WhatsApp oficial", () => {
 
   it("o botão enviar abre o WhatsApp do número oficial (+55 62 9697-0121) com a mensagem pronta", async () => {
     renderAt("/");
-    fireEvent.click(screen.getByTestId("feedback-fab"));
+    act(() => openFeedback());
     type("Coloquem o placar de todos os jogos no topo");
     fireEvent.click(screen.getByTestId("feedback-send"));
     expect(openSpy).toHaveBeenCalledTimes(1);
@@ -58,7 +59,7 @@ describe("Fale com o Heart Club → WhatsApp oficial", () => {
 
   it("abre o WhatsApp ANTES de gravar a cópia (o navegador só deixa abrir janela no toque do usuário)", async () => {
     renderAt("/");
-    fireEvent.click(screen.getByTestId("feedback-fab"));
+    act(() => openFeedback());
     type("Mensagem de teste longa o bastante");
     fireEvent.click(screen.getByTestId("feedback-send"));
     expect(openSpy).toHaveBeenCalled(); // já na mesma hora do toque
@@ -68,7 +69,7 @@ describe("Fale com o Heart Club → WhatsApp oficial", () => {
 
   it("tipo 'Reportar erro' vai na mensagem como erro no site", async () => {
     renderAt("/");
-    fireEvent.click(screen.getByTestId("feedback-fab"));
+    act(() => openFeedback());
     fireEvent.click(screen.getByText("components.feedback_widget.bug_report"));
     type("A tabela do Cruzeiro não abre");
     fireEvent.click(screen.getByTestId("feedback-send"));
@@ -78,7 +79,7 @@ describe("Fale com o Heart Club → WhatsApp oficial", () => {
 
   it("mensagem muito curta não abre o WhatsApp", () => {
     renderAt("/");
-    fireEvent.click(screen.getByTestId("feedback-fab"));
+    act(() => openFeedback());
     type("oi");
     fireEvent.click(screen.getByTestId("feedback-send"));
     expect(openSpy).not.toHaveBeenCalled();
@@ -88,7 +89,7 @@ describe("Fale com o Heart Club → WhatsApp oficial", () => {
   it("se a cópia no painel falhar, o torcedor não vê erro (o WhatsApp já abriu)", async () => {
     state.insertError = { message: "falhou" };
     renderAt("/");
-    fireEvent.click(screen.getByTestId("feedback-fab"));
+    act(() => openFeedback());
     type("Mensagem de teste longa o bastante");
     fireEvent.click(screen.getByTestId("feedback-send"));
     await waitFor(() => expect(toast).toHaveBeenCalled());
@@ -97,25 +98,22 @@ describe("Fale com o Heart Club → WhatsApp oficial", () => {
 
   it("o painel avisa em texto que o WhatsApp oficial vai abrir", () => {
     renderAt("/");
-    fireEvent.click(screen.getByTestId("feedback-fab"));
+    act(() => openFeedback());
     expect(screen.getByTestId("feedback-whatsapp-note")).toBeTruthy();
     expect(screen.getByTestId("feedback-send").textContent).toContain("components.feedback_widget.send_whatsapp");
   });
 
-  // Regressão do bug #6 (heartclub-design/BUGS-E-MELHORIAS.md): o botão flutuante cobria o "Votar no <Time>" da barra fixa
-  it("na Entrada, no Confirmar voto e nas Simpatias o botão flutuante some no celular (continua no computador)", () => {
-    for (const path of ["/entrar", "/confirmar-voto", "/simpatias"]) {
+  // Regressão do bug #6 (heartclub-design/BUGS-E-MELHORIAS.md): o botão flutuante cobria o "Votar", nomes e notícias.
+  // No design novo ele não existe mais: "Enviar sugestão" abre pelo rodapé e pelo menu do avatar.
+  it("não há mais botão flutuante em nenhuma tela; o painel abre pelo 'Enviar sugestão'", () => {
+    for (const path of ["/entrar", "/confirmar-voto", "/simpatias", "/dashboard"]) {
       const { unmount } = renderAt(path);
-      const fab = screen.getByTestId("feedback-fab");
-      expect(fab.className).toContain("hidden");
-      expect(fab.className).toContain("lg:flex");
+      expect(screen.queryByTestId("feedback-fab")).toBeNull();
       unmount();
     }
-  });
-
-  it("nas outras telas o botão flutuante continua visível", () => {
     renderAt("/dashboard");
-    const fab = screen.getByTestId("feedback-fab");
-    expect(fab.className).not.toMatch(/(^|\s)hidden(\s|$)/);
+    expect(screen.queryByTestId("feedback-send")).toBeNull();
+    act(() => openFeedback());
+    expect(screen.getByTestId("feedback-send")).toBeTruthy();
   });
 });

@@ -1270,5 +1270,21 @@
     "continent_africa": "Africa",
     "continent_asia": "Asia",
     "continent_oceania": "Oceania"
+  },
+  "hc_shell": {
+    "search_club": "Search club",
+    "search_none": "We couldn't find matches for this club.",
+    "avatar_aria": "Your profile and settings",
+    "menu_notifications": "Notifications",
+    "menu_my_data": "My data",
+    "menu_fix_club": "Fix club details",
+    "menu_feedback": "Send feedback",
+    "menu_partner": "Become a partner",
+    "menu_admin": "Admin panel",
+    "menu_logout": "Sign out",
+    "footer_privacy": "Privacy",
+    "footer_terms": "Terms",
+    "footer_data": "My data",
+    "footer_lgpd": "Compliant with Brazil's LGPD (Law 13.709/2018)."
   }
 }

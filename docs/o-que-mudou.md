@@ -58,3 +58,14 @@ Registro em português simples de cada mudança do design novo. Tudo isso está 
 > **Nomes e cidades escritos certo (bugs #23 e #25):** nas telas novas, "Goias" aparece como **Goiás**, "Sao Paulo" como **São Paulo**, "Vasco DA Gama" como **Vasco da Gama**, e "Rio de Janeiro, Rio de Janeiro, Brazil" como **Rio de Janeiro, RJ**. Muda só o que aparece na tela: o nome gravado no banco e nos votos continua o mesmo. Também ficou pronta a função "1 voto / 2 votos" (bug #22) para as próximas telas. Tudo com testes.
 
 **Para o dono decidir:** o card "Voto registrado!" é **verde**, como no mockup (verde = deu certo). Antes ele usava a cor do time. Se o dono preferir a cor do time, é só trocar.
+
+---
+
+### Etapa 4 · Barra de baixo, cabeçalho e rodapé (todas as telas), igual ao mockup (03/12/2026)
+
+> **Celular:** a barra de baixo virou a cápsula do mockup. A página aberta aparece como uma pílula laranja com o nome; as outras mostram só o ícone. Atrás dela há um degradê leve, e o fim da página tem espaço livre para nada ficar escondido atrás da barra (bug #5).
+> **Computador:** ganhou o cabeçalho do mockup. Tem o **logo original**, Início / Jogos / Ranking / Mapa de calor / Embaixador (a página aberta em laranja), a busca de clube (abre a página do clube, bug #11), o idioma, o sino e o círculo com as iniciais do torcedor.
+> **Menu do torcedor (iniciais):** Notificações, Meus dados, Corrigir dados do clube, Enviar sugestão, Seja parceiro, Painel do administrador (só para admin) e Sair.
+> **Botão flutuante de sugestão:** saiu, porque cobria nomes, notícias e o botão de votar (bug #6). "Enviar sugestão" agora fica no rodapé e no menu do torcedor, com o mesmo envio pelo WhatsApp oficial.
+> **Corrigido junto:** na Página do clube, o item "Início" não aparecia marcado como página atual. Agora aparece.
+> **Testado:** sim, 701 testes passando.

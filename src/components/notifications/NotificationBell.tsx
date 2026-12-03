@@ -19,7 +19,8 @@ type Item = {
   created_at: string;
 };
 
-export function NotificationBell({ userId }: { userId?: string }) {
+/** variant="round": círculo de 44 px do design novo, com ponto laranja de 8 px quando há notificação não lida. */
+export function NotificationBell({ userId, variant }: { userId?: string; variant?: "round" }) {
   const { t, i18n } = useTranslation();
   const navigate = useNavigate();
   const [items, setItems] = useState<Item[]>([]);
@@ -61,14 +62,26 @@ export function NotificationBell({ userId }: { userId?: string }) {
   return (
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger asChild>
-        <Button variant="ghost" size="icon" aria-label={t("notifications.aria")} className="text-white/80 hover:text-[#ff6200] relative">
-          <Bell className="w-5 h-5" />
-          {unread > 0 && (
-            <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#ff6200] text-[10px] font-bold text-white grid place-items-center">
-              {unread > 9 ? "9+" : unread}
-            </span>
-          )}
-        </Button>
+        {variant === "round" ? (
+          <button
+            type="button"
+            aria-label={t("notifications.aria")}
+            className="hc-press relative grid h-11 w-11 place-items-center rounded-full bg-hc-surface-2 text-hc-text"
+            data-testid="notification-bell"
+          >
+            <Bell className="h-5 w-5" strokeWidth={1.8} aria-hidden />
+            {unread > 0 && <span className="absolute right-[11px] top-[10px] h-2 w-2 rounded-full bg-hc-orange" data-testid="notification-dot" />}
+          </button>
+        ) : (
+          <Button variant="ghost" size="icon" aria-label={t("notifications.aria")} className="text-white/80 hover:text-[#ff6200] relative">
+            <Bell className="w-5 h-5" />
+            {unread > 0 && (
+              <span className="absolute -top-0.5 -right-0.5 min-w-[18px] h-[18px] px-1 rounded-full bg-[#ff6200] text-[10px] font-bold text-white grid place-items-center">
+                {unread > 9 ? "9+" : unread}
+              </span>
+            )}
+          </Button>
+        )}
       </PopoverTrigger>
       <PopoverContent align="end" className="w-80 p-0 bg-black/95 border-white/10 text-white">
         <div className="flex items-center justify-between p-3 border-b border-white/10">

@@ -1270,5 +1270,21 @@
     "continent_africa": "África",
     "continent_asia": "Ásia",
     "continent_oceania": "Oceania"
+  },
+  "hc_shell": {
+    "search_club": "Buscar clube",
+    "search_none": "Não encontramos jogos desse clube.",
+    "avatar_aria": "Seu perfil e configurações",
+    "menu_notifications": "Notificações",
+    "menu_my_data": "Meus dados",
+    "menu_fix_club": "Corrigir dados do clube",
+    "menu_feedback": "Enviar sugestão",
+    "menu_partner": "Seja parceiro",
+    "menu_admin": "Painel do administrador",
+    "menu_logout": "Sair",
+    "footer_privacy": "Privacidade",
+    "footer_terms": "Termos",
+    "footer_data": "Meus dados",
+    "footer_lgpd": "Em conformidade com a LGPD (Lei 13.709/2018)."
   }
 }

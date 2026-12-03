@@ -1270,5 +1270,21 @@
     "continent_africa": "África",
     "continent_asia": "Asia",
     "continent_oceania": "Oceanía"
+  },
+  "hc_shell": {
+    "search_club": "Buscar club",
+    "search_none": "No encontramos partidos de ese club.",
+    "avatar_aria": "Tu perfil y configuración",
+    "menu_notifications": "Notificaciones",
+    "menu_my_data": "Mis datos",
+    "menu_fix_club": "Corregir datos del club",
+    "menu_feedback": "Enviar sugerencia",
+    "menu_partner": "Sé socio",
+    "menu_admin": "Panel de administración",
+    "menu_logout": "Salir",
+    "footer_privacy": "Privacidad",
+    "footer_terms": "Términos",
+    "footer_data": "Mis datos",
+    "footer_lgpd": "En conformidad con la LGPD de Brasil (Ley 13.709/2018)."
   }
 }

@@ -32,6 +32,7 @@ import TermsGuard from "@/components/TermsGuard";
 import VotedDeviceMarker from "@/components/VotedDeviceMarker";
 import UsersTableSync from "@/integrations/users-table/UsersTableSync";
 import AccessTracker from "@/components/AccessTracker";
+import { AppHeader } from "@/components/hc/AppHeader";
 import { useLocation } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 
@@ -45,6 +46,13 @@ const GlobalNav = () => {
   if (HIDE_NAV_ROUTES.includes(pathname)) return null;
   if (pathname.startsWith("/debug")) return null;
   return <AppNavBar />;
+};
+// Cabeçalho do computador (design novo): mesmas regras da barra de baixo
+const GlobalHeader = () => {
+  const { pathname } = useLocation();
+  if (HIDE_NAV_ROUTES.includes(pathname)) return null;
+  if (pathname.startsWith("/debug")) return null;
+  return <AppHeader />;
 };
 
 /* ═══════════════════════════════════════════════════════════
@@ -108,6 +116,7 @@ const App = () => (
         <BrowserRouter>
           <ScrollToTop />
           <AccessTracker />
+          <GlobalHeader />
           <Suspense
             fallback={
               <div className="min-h-screen bg-background flex items-center justify-center">

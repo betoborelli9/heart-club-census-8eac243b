@@ -1,13 +1,13 @@
 /**
  * [CAMINHO]: src/components/FeedbackWidget.tsx
- * Widget global de feedback. Aparece em todas as páginas.
+ * Widget global de feedback ("Enviar sugestão"). Abre pelo rodapé e pelo menu do avatar (design novo: sem botão flutuante).
  * O torcedor escreve aqui e o botão ENVIAR abre o WhatsApp OFICIAL do Heart Club (src/lib/contact.ts) com a mensagem pronta;
  * uma cópia também é guardada em public.user_feedback (URL atual + user agent) para o painel Admin.
  * Borda LED dinâmica com cor do clube do torcedor (fallback laranja #ff6200).
  */
 
-import { useState } from "react";
-import { useLocation } from "react-router-dom";
+import { useEffect, useState } from "react";
+import { OPEN_FEEDBACK_EVENT } from "@/lib/feedback-bus";
 import { MessageCircle, Lightbulb, Bug, X, Loader2, Send } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
@@ -28,11 +28,14 @@ export default function FeedbackWidget() {
   const theme = useClubTheme(clubName);
   const glow = theme?.primaryHex || "#ff6200";
 
-  // Telas de fluxo do design novo (Entrada / Confirmar voto / Simpatias) têm barra de ação fixa embaixo no celular:
-  // ali o botão flutuante cobria o "Votar" (bug #6). No celular ele some só nessas telas; no computador continua.
-  const { pathname } = useLocation();
-  const flowScreen = ["/entrar", "/confirmar-voto", "/simpatias"].includes(pathname);
   const [open, setOpen] = useState(false);
+  // Design novo: sem botão flutuante (cobria nomes, notícias e o botão de votar — bug #6). Abre pelo "Enviar sugestão"
+  // do rodapé e do menu do avatar, com o mesmo fluxo de sempre.
+  useEffect(() => {
+    const onOpen = () => setOpen(true);
+    window.addEventListener(OPEN_FEEDBACK_EVENT, onOpen);
+    return () => window.removeEventListener(OPEN_FEEDBACK_EVENT, onOpen);
+  }, []);
   const [type, setType] = useState<FeedbackType>("sugestao");
   const [message, setMessage] = useState("");
   const [sending, setSending] = useState(false);
@@ -70,22 +73,6 @@ export default function FeedbackWidget() {
 
   return (
     <>
-      {/* FAB */}
-      <motion.button
-        onClick={() => setOpen(true)}
-        whileHover={{ scale: 1.08 }}
-        whileTap={{ scale: 0.94 }}
-        className={`fixed bottom-20 right-6 z-[999] w-12 h-12 rounded-full items-center justify-center bg-black ${flowScreen ? "hidden lg:flex" : "flex"}`}
-        data-testid="feedback-fab"
-        style={{
-          border: `2px solid ${glow}`,
-          boxShadow: `0 0 12px ${glow}cc, 0 0 28px ${glow}66, inset 0 0 6px ${glow}40`,
-        }}
-        aria-label={t("components.feedback_widget.fab_aria")}
-      >
-        <MessageCircle className="w-5 h-5" style={{ color: glow }} />
-      </motion.button>
-
       <AnimatePresence>
         {open && (
           <motion.div
