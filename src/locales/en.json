@@ -1438,7 +1438,11 @@
   "noticias": {
     "title": "News",
     "search": "News from any club in the world",
-    "pick": "Pick a club to see its news."
+    "pick": "Pick a club to see its news.",
+    "subtitle": "The latest on {{club}}, straight from the sources.",
+    "back": "Back",
+    "featured": "Top story",
+    "of_club": "{{club}} news"
   },
   "quem_manda": {
     "kicker": "The club ranking",

@@ -20,10 +20,9 @@ vi.mock("@/hooks/useTeamPalette", () => ({ useTeamPalette: () => ({ palette, cre
 vi.mock("@/hooks/useMySympathies", () => ({ useMySympathies: () => ["Goiás", "Flamengo"] }));
 vi.mock("@/components/PageHeader", () => ({ PageHeader: () => <div data-testid="page-header" /> }));
 vi.mock("@/components/ClubLogo", () => ({ ClubLogo: () => <span /> }));
-vi.mock("@/components/dashboard/ClubSearch", () => ({
-  ClubSearch: ({ placeholder, onSelect }: any) => (
-    <button data-testid="search" onClick={() => onSelect({ name: "Palmeiras", api_id: 121 })}>{placeholder}</button>
-  ),
+vi.mock("@/components/entrar/ClubSearchBox", () => ({
+  useClubSearch: () => ({ query: "", setQuery: vi.fn(), results: [], loading: false, open: false, setOpen: vi.fn(), reset: vi.fn() }),
+  ResultsList: ({ onPick }: any) => <button data-testid="pick-palmeiras" onClick={() => onPick({ name: "Palmeiras", api_id: 121 })} />,
 }));
 vi.mock("@/integrations/supabase/client", () => {
   const chain: any = {
@@ -52,7 +51,9 @@ describe("Noticias", () => {
     renderPage();
     expect(await screen.findByTestId("sel-heart")).toBeTruthy();
     await waitFor(() => expect(screen.getAllByTestId("sel-sympathy").length).toBe(2));
-    expect(screen.getByTestId("search").textContent).toBe("noticias.search");
+    expect(screen.getByTestId("search").getAttribute("placeholder")).toBe("noticias.search");
+    // visual novo: sem o cabeçalho antigo (antes o topo aparecia duplicado)
+    expect(screen.queryByTestId("page-header")).toBeNull();
   });
 
   it("1 notícia em destaque e o resto em lista, cada uma abre no site de origem", async () => {
@@ -77,8 +78,15 @@ describe("Noticias", () => {
 
   it("buscar outro clube troca o time", async () => {
     renderPage();
-    fireEvent.click(await screen.findByTestId("search"));
+    fireEvent.click(await screen.findByTestId("pick-palmeiras"));
     expect(setViewed).toHaveBeenCalledWith("Palmeiras", 121);
+  });
+
+  it("destaque na cor do time mantém as 3 listras (regra do dono) e o título não é gritado", async () => {
+    renderPage();
+    const featured = await screen.findByTestId("news-featured");
+    expect(screen.getByTestId("news-featured-stripes")).toBeTruthy();
+    expect(featured.querySelector("h2")!.className).toContain("normal-case");
   });
 
   it("sem notícias recentes mostra a frase vazia", async () => {

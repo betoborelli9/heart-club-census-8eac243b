@@ -1438,7 +1438,11 @@
   "noticias": {
     "title": "Notícias",
     "search": "Notícias de qualquer clube do mundo",
-    "pick": "Escolha um clube para ver as notícias."
+    "pick": "Escolha um clube para ver as notícias.",
+    "subtitle": "As últimas do {{club}}, direto das fontes.",
+    "back": "Voltar",
+    "featured": "Destaque",
+    "of_club": "Notícias do {{club}}"
   },
   "quem_manda": {
     "kicker": "O ranking dos times",

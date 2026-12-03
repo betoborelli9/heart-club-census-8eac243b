@@ -8,7 +8,9 @@
  *  - Layout: Ícone Link + Fonte (destaque) + Título (itálico/negrito) + Tempo atrás.
  */
 import { useEffect, useState } from "react";
-import { Zap, Loader2, ExternalLink, Clock } from "lucide-react";
+import { Zap, Loader2, ExternalLink, Clock, Newspaper } from "lucide-react";
+import { TeamStripes } from "@/components/TeamHeroBanner";
+import type { TeamPalette } from "@/lib/team-palette";
 import { supabase } from "@/integrations/supabase/client";
 import { useTranslationApp } from "@/hooks/useTranslationApp";
 import { ClubLogo } from "@/components/ClubLogo";
@@ -42,9 +44,11 @@ interface Props {
   bgColor?: string;
   fgColor?: string;
   onSeeAll?: () => void;
+  /** paleta do time: as 3 listras no cartão de destaque da página Notícias (regra do dono) */
+  stripes?: TeamPalette | null;
 }
 
-export default function NewsFeedCards({ teamName, primaryColor = "#ff6200", clubMeta, variant = "list", limit = 3, crest, nickname, bgColor, fgColor = "#ffffff", onSeeAll }: Props) {
+export default function NewsFeedCards({ teamName, primaryColor = "#ff6200", clubMeta, variant = "list", limit = 3, crest, nickname, bgColor, fgColor = "#ffffff", onSeeAll, stripes }: Props) {
   const { t } = useTranslationApp();
   const [news, setNews] = useState<NewsItem[]>([]);
   const [loading, setLoading] = useState(false);
@@ -140,58 +144,84 @@ export default function NewsFeedCards({ teamName, primaryColor = "#ff6200", club
     };
   }, [teamName, clubMeta?.apiId, clubMeta?.cidade, clubMeta?.pais]);
 
-  // Página Notícias (visual novo): 1 notícia em destaque (cartão grande, cor do time + escudo) e a lista embaixo.
-  // Só título, fonte e link: nada de texto nem foto das matérias (direitos autorais).
+  // Página Notícias (visual novo, receita "tela nova"): 1 notícia em destaque (cartão na cor do time, com as 3 listras e o escudo)
+  // e a lista embaixo; no computador o destaque fica à esquerda e as 3 seguintes à direita. Só título, fonte e link: nada de
+  // texto nem foto das matérias (direitos autorais).
   if (variant === "full") {
     const [first, ...rest] = news.slice(0, limit);
+    const side = rest.slice(0, 3);
+    const more = rest.slice(3);
     const when = (i: NewsItem) => i.time || timeAgo(i.pubDate);
+    const meta = (item: NewsItem) => (
+      <>
+        <span className="truncate">{item.source}</span>
+        {when(item) && <span className="flex-none">· {when(item)}</span>}
+        {Array.isArray(item.alsoIn) && item.alsoIn.length > 0 && <span className="flex-none">· {t("news.also_in", { count: item.alsoIn.length })}</span>}
+      </>
+    );
+    const row = (item: NewsItem, i: number) => (
+      <li key={i} className="hc-reveal" style={{ ["--i" as any]: i }}>
+        <a
+          href={item.link}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="hc-press flex h-full items-start gap-3 rounded-card border border-white/[.07] bg-hc-surface p-[18px] transition-colors hover:border-white/[.14] lg:p-6"
+          data-testid="news-row"
+        >
+          <div className="min-w-0 flex-1">
+            <h3 className="line-clamp-3 text-[17px] font-semibold normal-case leading-snug text-hc-text [font-family:var(--font-body)] lg:text-[18px]">{item.title}</h3>
+            <p className="mt-2 flex min-w-0 items-center gap-1.5 text-[14px] text-hc-muted">{meta(item)}</p>
+          </div>
+          <ExternalLink className="mt-1 h-4 w-4 flex-none text-hc-faint" aria-hidden />
+        </a>
+      </li>
+    );
     return (
       <section data-testid="news-full">
         {loading ? (
-          <div className="flex h-40 items-center justify-center">
-            <Loader2 className="h-6 w-6 animate-spin" style={{ color: primaryColor }} />
+          <div className="grid gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-6" aria-busy="true" data-testid="news-loading">
+            <div className="hc-skeleton h-[300px] rounded-card-lg lg:h-[440px]" />
+            <div className="space-y-3">
+              {[0, 1, 2].map((k) => (
+                <div key={k} className="hc-skeleton h-[104px] rounded-card lg:h-[136px]" />
+              ))}
+            </div>
           </div>
         ) : !first ? (
-          <p className="py-10 text-center text-sm italic text-white/50" data-testid="news-empty">{t("news.empty_48h")}</p>
-        ) : (
-          <div className="space-y-3">
-            {windowDays > 2 && <p className="text-xs font-bold uppercase text-white/40">{t("news.local_window", { count: windowDays })}</p>}
-            <a
-              href={first.link}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="relative block overflow-hidden rounded-[28px] p-5 active:scale-[0.99]"
-              style={{ backgroundColor: bgColor || primaryColor, color: fgColor }}
-              data-testid="news-featured"
-            >
-              <span className="mb-10 flex h-16 w-16 items-center justify-center rounded-full bg-white">
-                <ClubLogo src={crest ?? undefined} alt={teamName || ""} clubName={teamName || undefined} size="md" />
-              </span>
-              <h2 className="text-2xl font-black leading-tight">{first.title}</h2>
-              <p className="mt-3 flex items-center gap-2 text-sm opacity-90">
-                <span className="truncate">{first.source}</span>
-                {when(first) && <span>· {when(first)}</span>}
-                <ExternalLink className="ml-auto h-4 w-4 shrink-0" />
-              </p>
-            </a>
-            <ul className="space-y-2.5">
-              {rest.map((item, i) => (
-                <li key={i}>
-                  <a href={item.link} target="_blank" rel="noopener noreferrer" className="flex items-start gap-3 rounded-2xl border border-white/10 bg-zinc-950 p-3.5 active:scale-[0.99]" data-testid="news-row">
-                    <div className="min-w-0 flex-1">
-                      <h3 className="line-clamp-3 text-[15px] font-bold leading-snug text-white">{item.title}</h3>
-                      <p className="mt-1.5 truncate text-xs text-white/55">
-                        {item.source}
-                        {when(item) && <> · {when(item)}</>}
-                        {Array.isArray(item.alsoIn) && item.alsoIn.length > 0 && <> · {t("news.also_in", { count: item.alsoIn.length })}</>}
-                      </p>
-                    </div>
-                    <ExternalLink className="mt-1 h-4 w-4 shrink-0 text-white/40" />
-                  </a>
-                </li>
-              ))}
-            </ul>
+          <div className="flex flex-col items-center rounded-card-lg border border-white/[.07] bg-hc-surface px-6 py-12 text-center" data-testid="news-empty">
+            <span className="grid h-14 w-14 place-items-center rounded-full bg-hc-surface-2 text-hc-orange">
+              <Newspaper className="h-6 w-6" aria-hidden />
+            </span>
+            <p className="mt-4 max-w-sm text-[16px] text-hc-muted">{t("news.empty_48h")}</p>
           </div>
+        ) : (
+          <>
+            {windowDays > 2 && <p className="mb-3 text-[13px] font-semibold uppercase tracking-[.06em] text-hc-muted">{t("news.local_window", { count: windowDays })}</p>}
+            <div className="grid gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-6">
+              <a
+                href={first.link}
+                target="_blank"
+                rel="noopener noreferrer"
+                className="hc-press hc-reveal relative flex min-h-[300px] flex-col overflow-hidden rounded-card-lg p-[22px] lg:min-h-[440px] lg:p-9"
+                style={{ backgroundColor: bgColor || primaryColor, color: fgColor }}
+                data-testid="news-featured"
+              >
+                {stripes && <TeamStripes palette={stripes} testId="news-featured-stripes" className="h-[70%] w-[46%]" />}
+                <div className="relative z-10 flex items-center gap-3">
+                  <span className="grid h-14 w-14 flex-none place-items-center rounded-full bg-white shadow-crest lg:h-16 lg:w-16">
+                    <ClubLogo src={crest ?? undefined} alt={teamName || ""} clubName={teamName || undefined} className="!h-[72%] !w-[72%] object-contain" />
+                  </span>
+                  <span className="rounded-full px-3 py-1.5 text-[12px] font-bold uppercase tracking-[.08em]" style={{ background: "rgba(0,0,0,.22)" }}>
+                    {t("noticias.featured")}
+                  </span>
+                </div>
+                <h2 className="relative z-10 mt-auto max-w-[92%] pt-10 text-[24px] font-bold normal-case leading-[1.2] [font-family:var(--font-body)] lg:max-w-[86%] lg:text-[32px]">{first.title}</h2>
+                <p className="relative z-10 mt-3 flex min-w-0 max-w-[70%] items-center gap-1.5 text-[15px] opacity-90">{meta(first)}</p>
+              </a>
+              {side.length > 0 && <ul className="grid gap-3 lg:auto-rows-fr lg:gap-4">{side.map(row)}</ul>}
+            </div>
+            {more.length > 0 && <ul className="mt-3 grid gap-3 lg:mt-6 lg:grid-cols-2 lg:gap-4">{more.map((it, k) => row(it, k + 3))}</ul>}
+          </>
         )}
       </section>
     );
