@@ -186,3 +186,6 @@ Registro em português simples de cada mudança do design novo. Tudo isso está 
 > - "Complete seu perfil": continua no fim do Início, no visual novo. Só aparece com a chave do Admin ligada e para quem ainda não respondeu.
 > **Para o dono:** se ele quiser o mapa ou a temporada de volta no Início, é só pedir.
 > **Barra de baixo do celular:** a pílula laranja desliza até o item tocado, o nome aparece suave, o ícone dá um pulinho e o Android vibra de leve. Com "reduzir movimento" ligado no celular, nada anima.
+> **Abas e menu do computador:** o fundo do item ativo desliza até o novo (menu do topo, Ranking, Mapa de calor, Página do clube).
+> **Troca de tela:** o conteúdo novo aparece suave (só opacidade). Enquanto a tela carrega, a rodinha só surge se demorar mais de meio segundo.
+> **Cartões grandes:** sobem e aparecem em cascata quando entram na tela (cartão dentro de cartão e modais ficam de fora).

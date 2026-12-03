@@ -31,6 +31,7 @@ import { useLeaguePrognosis } from "@/hooks/useLeaguePrognosis";
 import { leagueHasPlayoff } from "@/lib/playoff-view";
 import type { DayGame } from "@/hooks/useDayGames";
 import { cn } from "@/lib/utils";
+import { useSlidingIndicator } from "@/hooks/useSlidingIndicator";
 
 type Game = {
   id: number;
@@ -312,6 +313,7 @@ const Clube = () => {
   const overlay = "rgba(0,0,0,.25)";
 
   const heroTopBtn = "hc-press grid h-12 w-12 flex-none place-items-center rounded-full";
+  const tabInd = useSlidingIndicator<HTMLElement>(tab);
   const tabs = [["jogos", t("clube.tab_games")], ["chances", t("clube.tab_chances")], ...(hasPlayoffTab ? [["playoff", t("clube.tab_playoff")]] : []), ["simular", t("clube.tab_sim")], ["elenco", t("clube.tab_squad")]] as [Tab, string][];
 
   const filterChips = (cls = "") => (
@@ -462,14 +464,16 @@ const Clube = () => {
 
         {/* Abas (segmentado) + filtro da temporada no computador */}
         <div className="mt-6 flex items-center justify-between gap-4 px-5 lg:mt-7 lg:px-0">
-          <nav className="no-scrollbar flex w-full gap-1 overflow-x-auto rounded-full border border-white/[.08] bg-hc-surface p-1.5 lg:w-auto lg:min-w-[600px]" aria-label="clube" data-testid="club-tabs">
+          <nav ref={tabInd.ref} className="no-scrollbar relative flex w-full gap-1 overflow-x-auto rounded-full border border-white/[.08] bg-hc-surface p-1.5 lg:w-auto lg:min-w-[600px]" aria-label="clube" data-testid="club-tabs">
+            <span aria-hidden className={cn("hc-slide-ind rounded-full bg-white", tabInd.ready && "hc-slide-ind-anim")} style={tabInd.style} />
             {tabs.map(([k, label]) => (
               <button
                 key={k}
                 type="button"
                 onClick={() => selectTab(k)}
                 aria-pressed={tab === k}
-                className={cn("hc-press h-12 min-w-0 flex-1 whitespace-nowrap rounded-full px-2 text-[15px] font-semibold lg:px-5 lg:text-[17px]", tab === k ? "bg-white text-black" : "text-hc-text-2")}
+                data-active={tab === k ? "true" : "false"}
+                className={cn("hc-press relative z-10 h-12 min-w-0 flex-1 whitespace-nowrap rounded-full px-2 text-[15px] font-semibold lg:px-5 lg:text-[17px]", tab === k ? cn("text-black", !tabInd.measured && "bg-white") : "text-hc-text-2")}
               >
                 {label}
               </button>

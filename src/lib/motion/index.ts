@@ -20,6 +20,22 @@ declare global {
   }
 }
 
+/**
+ * Entrada em cascata automática: os cartões grandes das telas (rounded-card-lg, rounded-hero) sobem 14px e aparecem
+ * quando entram na tela, um depois do outro. Só o cartão de FORA anima (cartão dentro de cartão não repete o efeito).
+ * Fica fora: o que está em modal/painel flutuante e o que já foi marcado à mão com .hc-reveal.
+ */
+const AUTO_SELECTOR = "main .rounded-card-lg, main .rounded-hero";
+export function autoReveal(root: ParentNode = document) {
+  root.querySelectorAll<HTMLElement>(AUTO_SELECTOR).forEach((el) => {
+    if (el.hasAttribute("data-hc-auto") || el.classList.contains("hc-reveal")) return;
+    el.setAttribute("data-hc-auto", "");
+    if (el.parentElement?.closest("[data-hc-auto], .hc-reveal")) return; // dentro de outro cartão animado
+    if (el.closest('[role="dialog"], [data-radix-popper-content-wrapper], .leaflet-container')) return;
+    el.classList.add("hc-reveal");
+  });
+}
+
 export function startMotion() {
   const api = window.HCMotion;
   if (!api || !api.enabled || typeof MutationObserver === "undefined") return;
@@ -29,6 +45,7 @@ export function startMotion() {
     scheduled = true;
     requestAnimationFrame(() => {
       scheduled = false;
+      autoReveal();
       api.observe();
     });
   });

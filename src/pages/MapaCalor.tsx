@@ -22,6 +22,7 @@ import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { ChevronRight, MapPin, Search, Loader2, X, Plus, Minus, Crown, Megaphone, LocateFixed } from "lucide-react";
 import { clubDisplayName, countryDisplayName } from "@/lib/display-names";
 import { cn } from "@/lib/utils";
+import { useSlidingIndicator } from "@/hooks/useSlidingIndicator";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
 import { MapContainer, TileLayer, GeoJSON, Tooltip as LTooltip, useMap } from "react-leaflet";
@@ -1772,6 +1773,7 @@ const MapaCalor = () => {
       return void goCountry(myCountry);
     }
   };
+  const levelInd = useSlidingIndicator<HTMLDivElement>(viewMode);
   const levels: { lv: ViewLevel; label: string; ok: boolean }[] = [
     { lv: "world", label: t("heatmap.world"), ok: true },
     { lv: "country", label: myCountry ? countryDisplayName(myCountry) : t("heatmap.lvl_country"), ok: !!myCountry },
@@ -1986,7 +1988,8 @@ const MapaCalor = () => {
         <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:gap-7">
           <div className="space-y-4">
             {/* Mundo · Brasil · Estado · Cidade */}
-            <div className="flex gap-1 rounded-full border border-white/[.08] bg-hc-surface p-1.5" role="tablist" data-testid="level-tabs">
+            <div ref={levelInd.ref} className="relative flex gap-1 rounded-full border border-white/[.08] bg-hc-surface p-1.5" role="tablist" data-testid="level-tabs">
+              <span aria-hidden className={cn("hc-slide-ind rounded-full bg-white", levelInd.ready && "hc-slide-ind-anim")} style={levelInd.style} />
               {levels.map((l) => (
                 <button
                   key={l.lv}
@@ -1994,7 +1997,8 @@ const MapaCalor = () => {
                   aria-selected={viewMode === l.lv}
                   disabled={!l.ok}
                   onClick={() => jumpTo(l.lv)}
-                  className={cn("h-11 min-w-0 flex-1 truncate rounded-full px-2 text-[16px] font-semibold transition disabled:opacity-40 lg:h-12 lg:text-[18px]", viewMode === l.lv ? "bg-white text-black" : "text-hc-text-2")}
+                  data-active={viewMode === l.lv ? "true" : "false"}
+                  className={cn("relative z-10 h-11 min-w-0 flex-1 truncate rounded-full px-2 text-[16px] font-semibold transition-colors duration-hc-base disabled:opacity-40 lg:h-12 lg:text-[18px]", viewMode === l.lv ? cn("text-black", !levelInd.measured && "bg-white") : "text-hc-text-2")}
                   data-testid={`level-${l.lv}`}
                 >
                   {l.label}

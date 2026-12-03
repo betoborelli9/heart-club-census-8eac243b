@@ -37,6 +37,7 @@ import { TeamStripes } from "@/components/TeamHeroBanner";
 import { ClubSearchSheet, roundBtn } from "@/components/hc/ClubSearchSheet";
 import { clubDisplayName, countryDisplayName } from "@/lib/display-names";
 import { cn } from "@/lib/utils";
+import { useSlidingIndicator } from "@/hooks/useSlidingIndicator";
 import { useTeamPalette } from "@/hooks/useTeamPalette";
 import { useVoteNumbers } from "@/hooks/useVoteNumbers";
 import { ordinalPt, percentText } from "@/lib/vote-visibility";
@@ -490,6 +491,7 @@ const Stats = () => {
   };
 
   const card = "rounded-card-lg border border-white/[.07] bg-hc-surface";
+  const pillsInd = useSlidingIndicator<HTMLDivElement>(level);
   const h2 = "font-display text-[26px] font-extrabold uppercase leading-tight lg:text-[30px]";
 
   // ─────────────────────────────────────────────────────────
@@ -510,7 +512,8 @@ const Stats = () => {
             </button>
           </div>
           {mode === "heart" && (
-            <div className="no-scrollbar flex gap-0.5 overflow-x-auto rounded-full border border-white/[.08] bg-hc-surface p-1 lg:min-w-[600px] lg:gap-1 lg:p-1.5" data-testid="region-pills" role="tablist">
+            <div ref={pillsInd.ref} className="no-scrollbar relative flex gap-0.5 overflow-x-auto rounded-full border border-white/[.08] bg-hc-surface p-1 lg:min-w-[600px] lg:gap-1 lg:p-1.5" data-testid="region-pills" role="tablist">
+              <span aria-hidden className={cn("hc-slide-ind rounded-full bg-white", pillsInd.ready && "hc-slide-ind-anim")} style={pillsInd.style} />
               {pills.map((p) => {
                 const active = level === p.level;
                 return (
@@ -519,7 +522,8 @@ const Stats = () => {
                     role="tab"
                     aria-selected={active}
                     onClick={() => { setLevelTouched(true); setLevel(p.level); setScope({}); }}
-                    className={cn("h-11 flex-1 shrink-0 rounded-full px-2.5 text-[15px] font-semibold transition min-[400px]:px-3.5 lg:h-12 lg:px-4 lg:text-[18px]", active ? "bg-white text-black" : "text-hc-text-2")}
+                    data-active={active ? "true" : "false"}
+                    className={cn("relative z-10 h-11 flex-1 shrink-0 rounded-full px-2.5 text-[15px] font-semibold transition-colors duration-hc-base min-[400px]:px-3.5 lg:h-12 lg:px-4 lg:text-[18px]", active ? cn("text-black", !pillsInd.measured && "bg-white") : "text-hc-text-2")}
                     data-testid={`pill-${p.level}`}
                   >
                     {levelLabel(p.level)}

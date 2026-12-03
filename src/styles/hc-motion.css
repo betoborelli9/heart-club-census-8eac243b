@@ -247,10 +247,10 @@
 @keyframes hc-nav-icon { 0% { transform: scale(.82); } 55% { transform: scale(1.12); } 100% { transform: none; } }
 
 /* =====================================================================
-   9. TROCA DE PÁGINA (sem recriar a página): o conteúdo novo sobe 8px e aparece
+   9. TROCA DE PÁGINA (sem recriar a página): o conteúdo novo aparece suave (só opacidade)
    ===================================================================== */
-.hc-page-enter { animation: hc-page-enter 380ms var(--ease-out) both; }
-@keyframes hc-page-enter { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: none; } }
+.hc-page-enter { animation: hc-page-enter 320ms var(--ease-out) both; }
+@keyframes hc-page-enter { from { opacity: 0; } to { opacity: 1; } }
 
 /* Indicador que desliza entre abas/links (useSlidingIndicator) */
 .hc-slide-ind { position: absolute; left: 0; pointer-events: none; will-change: transform, width; }

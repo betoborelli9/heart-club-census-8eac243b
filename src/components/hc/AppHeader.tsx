@@ -14,6 +14,7 @@ import LanguageSwitcher from "@/components/LanguageSwitcher";
 import { NotificationBell } from "@/components/notifications/NotificationBell";
 import { ResultsList, useClubSearch } from "@/components/entrar/ClubSearchBox";
 import { NAV_MATCH, useNavItems } from "@/components/AppNavBar";
+import { useSlidingIndicator } from "@/hooks/useSlidingIndicator";
 import { AvatarMenu } from "@/components/hc/AvatarMenu";
 import { clubPagePath } from "@/lib/open-club";
 import type { ClubSearchResult } from "@/lib/search-clubs";
@@ -22,6 +23,7 @@ import logo from "@/assets/logo-384.png";
 export function AppHeader() {
   const { t } = useTranslationApp();
   const { pathname } = useLocation();
+  const navInd = useSlidingIndicator<HTMLElement>(pathname);
   const navigate = useNavigate();
   const { user, isAuthenticated } = useUser();
   const items = useNavItems();
@@ -51,7 +53,9 @@ export function AppHeader() {
         <Link to="/dashboard" className="flex flex-none items-center" aria-label="Heart Club">
           <img src={logo} alt="Heart Club" className="h-11 w-11 object-contain mix-blend-screen" />
         </Link>
-        <nav className="flex flex-wrap gap-1" aria-label={t("navbar.aria")}>
+        <nav ref={navInd.ref as any} className="relative flex flex-wrap gap-1" aria-label={t("navbar.aria")}>
+          {/* fundo laranja que desliza até o link ativo */}
+          <span aria-hidden className={cn("hc-slide-ind rounded-full bg-hc-orange", navInd.ready && "hc-slide-ind-anim")} style={navInd.style} />
           {items.map(({ to, long }) => {
             const active = (NAV_MATCH[to] ?? ((p: string) => p === to))(pathname);
             return (
@@ -59,9 +63,11 @@ export function AppHeader() {
                 key={to}
                 to={to}
                 aria-current={active ? "page" : undefined}
+                data-active={active ? "true" : "false"}
                 className={cn(
-                  "rounded-full px-[13px] py-2.5 text-[15px] font-semibold transition-colors",
-                  active ? "bg-hc-orange text-hc-on-orange" : "text-hc-text-2 hover:bg-hc-surface-2 hover:text-white",
+                  "relative z-10 rounded-full px-[13px] py-2.5 text-[15px] font-semibold transition-colors duration-hc-base",
+                  active ? "text-hc-on-orange" : "text-hc-text-2 hover:bg-hc-surface-2 hover:text-white",
+                  active && !navInd.measured && "bg-hc-orange",
                 )}
               >
                 {long}
