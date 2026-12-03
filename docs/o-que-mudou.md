@@ -117,3 +117,15 @@ Registro em português simples de cada mudança do design novo. Tudo isso está 
 > **Aba Elenco:** técnico, jogadores por posição com foto, idade, número e selo NOVO, e chegadas/saídas, no estilo novo.
 > **Nada sumiu:** resumo das chances, "Onde pode terminar", tabela provável, jogos que faltam com força do adversário, todos os clubes, play-off, tabela do simulador e "final provável".
 > **Testado:** sim, 730 testes passando.
+
+### Etapa 8 · Tela 07 (Ranking), igual ao mockup aprovado (03/12/2026)
+
+> **Tela:** Ranking (`/ranking`, `/stats`)
+> **Ordem:** "RANKING" + "Quem tem a maior torcida no censo." → recortes **Global · País · Estado · Cidade · Bairro** (no computador, à direita do título) → topo na cor do clube com as 3 listras: escudo, selo, **#N**, "NO RANKING DO BRASIL", "13% dos votos do Heart Club", subida na semana e **Convocar a tropa** → lista **RANKING DO BRASIL** (com a explicação do %) → "Ver os N clubes" → **RAIO-X DA TORCIDA** → **PRÓXIMAS METAS**.
+> **No computador:** 3 colunas (topo + metas · lista · Raio-X), como no mockup.
+> **Correções pedidas:** empate aparece com a **mesma posição** e "empate" (antes: #2, #3, #4); "1 voto" no singular; nomes com acento ("Goiás"); o selo muda conforme a posição: **Domínio absoluto** só para o 1º sozinho, **No pódio** para 2º e 3º (e 1º empatado), **Na briga** para os demais.
+> **Pódio:** saiu, porque o mockup mostra uma lista só, desde o 1º. Os 3 primeiros continuam no topo da lista.
+> **Regra dos 10.000 votos mantida:** o torcedor vê só porcentagem e posição. O número de votos, o "+1 nas últimas 24 h", o "+7 na semana" e o "O 2º lugar está a N votos" só aparecem para admin/master ou depois de 10.000 votos. Sem números, as metas usam porcentagem ("Ele tem 25% dos votos; vocês, 13%").
+> **Raio-X:** "23 de 30 torcedores · Faltam 7", 4 quadros travados com "Libera com 30" e o botão **Convidar 7 torcedores**. Quando libera, mostra gênero, idade, profissões e redutos, como antes.
+> **Nada sumiu:** Coração | Simpatia (agora dentro da lista), escolha do país/estado/cidade, clube pesquisado (lupa no celular; "Voltar ao clube do coração"), total geral só para o dono, censo de bairros no recorte Cidade e a meta "Veja o ranking do seu bairro". O cabeçalho antigo, que aparecia repetido embaixo do novo, saiu.
+> **Para o dono olhar:** a lista de países mostra "BR" e "Brasil" como países diferentes (e às vezes "Brazil"). Isso vem dos votos gravados com o nome escrito de jeitos diferentes, e o ranking do Brasil fica dividido. Não mexi nos dados.
