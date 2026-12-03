@@ -25,7 +25,9 @@ describe("país e cidade em português", () => {
   it("Brazil → Brasil", () => {
     expect(countryDisplayName("Brazil")).toBe("Brasil");
     expect(countryDisplayName("BRAZIL")).toBe("Brasil");
-    expect(countryDisplayName("Spain")).toBe("Spain");
+    expect(countryDisplayName("Spain")).toBe("Espanha");
+    expect(countryDisplayName("France")).toBe("França");
+    expect(countryDisplayName("Atlantis")).toBe("Atlantis");
   });
   it("cidade do Brasil vira 'Cidade, UF' (como no mockup)", () => {
     expect(placeDisplay("Goiânia, Goiás, Brazil")).toBe("Goiânia, GO");

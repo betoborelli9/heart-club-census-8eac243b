@@ -145,3 +145,12 @@ Registro em português simples de cada mudança do design novo. Tudo isso está 
 
 > Em **Seus clubes**, tocar num time de simpatia não abre mais a aba de Jogos: o Início inteiro passa a mostrar aquele clube (cartão grande com o selo **Simpatia**, próximo jogo, rivais, notícias, tabela). Tocar no time do coração volta. É só exibição: o voto não muda e as outras telas continuam no clube do coração. O "Perfil do clube" no cartão continua abrindo a Página do clube.
 > O nome grande do clube agora diminui para caber inteiro ("PALMEIRAS" em vez de "PALMEIRA / S").
+
+### Mapa de calor: QA da navegação (03/12/2026)
+
+> **Problema relatado:** ao sair de um nível e voltar, o mapa dava zooms sem sentido.
+> **Causa:** o mapa era destruído e criado de novo a cada nível. Além disso, duas peças mexiam na câmera ao mesmo tempo, e a trava da região anterior continuava ligada durante o voo para a nova.
+> **Agora:** o mapa é um só. Cada troca (Mundo · Brasil · Estado · Cidade, clique no mapa ou no caminho "Mundo › Brasil › Goiás") é **um único voo suave** até o lugar. Medido no navegador: um movimento por troca, em qualquer ordem, inclusive Mundo → Cidade direto. A trava da região só liga quando o voo chega e deixa afastar 2 níveis.
+> **Corridas corrigidas:** a resposta atrasada do contorno do país puxava o mapa de volta ao Brasil depois de ele já estar em Goiás. Os números do estado também apareciam na lista de "Bairros" quando se ia direto para a Cidade. Respostas antigas agora são descartadas.
+> **Países com territórios longe:** França, EUA e Noruega enquadram a parte principal (antes o mapa voava para o meio do oceano por causa da Guiana Francesa, do Alasca e de Svalbard). Os nomes de todos os países aparecem em português (França, Estados Unidos…).
+> **"Estado top":** mostra o nome inteiro ("Goiás") em vez da sigla "GO", que na fonte do título parecia "60".

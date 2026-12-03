@@ -13,6 +13,8 @@ const strip = (s: string) =>
     .replace(/\s+/g, " ")
     .trim();
 
+import { countryNameToIso2 } from "@/lib/country-iso";
+
 /** nome sem acento (como vem do cadastro/API) → nome escrito certo */
 const CLUB_NAMES: Record<string, string> = {
   goias: "Goiás",
@@ -77,7 +79,19 @@ const COUNTRY_PT: Record<string, string> = { brazil: "Brasil", brasil: "Brasil",
 /** Nome do país em português ("Brazil" / "BRAZIL" / "BR" → "Brasil"); outros países ficam como vieram. */
 export function countryDisplayName(country: string | null | undefined): string {
   const raw = (country ?? "").trim();
-  return COUNTRY_PT[strip(raw)] ?? raw;
+  const known = COUNTRY_PT[strip(raw)];
+  if (known) return known;
+  // Qualquer outro país: nome em português pelo código ISO (France → França, Norway → Noruega)
+  const iso = countryNameToIso2(raw);
+  if (iso) {
+    try {
+      const pt = new Intl.DisplayNames(["pt-BR"], { type: "region" }).of(iso.toUpperCase());
+      if (pt && pt !== iso.toUpperCase()) return pt;
+    } catch {
+      /* navegador sem Intl.DisplayNames: fica o nome original */
+    }
+  }
+  return raw;
 }
 
 /**

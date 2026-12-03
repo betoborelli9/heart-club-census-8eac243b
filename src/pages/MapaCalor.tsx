@@ -631,8 +631,30 @@ function getFeatureScope(props: any): TerritoryScope {
   };
 }
 
+/** Área aproximada (graus²) do contorno externo de um polígono — só para comparar tamanhos. */
+function ringArea(ring: number[][]): number {
+  let a = 0;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) a += (ring[j][0] + ring[i][0]) * (ring[j][1] - ring[i][1]);
+  return Math.abs(a / 2);
+}
+
+/**
+ * Enquadramento de um lugar. Países com territórios longe (França + Guiana Francesa, EUA + Alasca/Havaí) enquadram a parte
+ * principal e o que está perto dela — antes o mapa voava para o meio do oceano.
+ */
 function getFeatureBounds(feature: any): GeoBbox | null {
   try {
+    const g = feature?.geometry;
+    if (g?.type === "MultiPolygon" && Array.isArray(g.coordinates) && g.coordinates.length > 1) {
+      const polys = g.coordinates
+        .map((poly: number[][][]) => ({ poly, area: ringArea(poly[0] || []), b: L.geoJSON({ type: "Polygon", coordinates: poly } as any).getBounds() }))
+        .sort((x: any, y: any) => y.area - x.area);
+      const main = polys[0].b as L.LatLngBounds;
+      const near = main.pad(0.12);
+      const out = L.latLngBounds(main.getSouthWest(), main.getNorthEast());
+      for (const p of polys.slice(1)) if (near.intersects(p.b)) out.extend(p.b);
+      return leafletBoundsToBbox(out);
+    }
     return leafletBoundsToBbox(L.geoJSON(feature).getBounds());
   } catch {
     return null;
@@ -732,6 +754,12 @@ interface ClubCompareData {
 
 /* ---------- Map controllers ---------- */
 
+/**
+ * Câmera do mapa: a ÚNICA peça que move o mapa ao trocar de nível (mundo → país → estado → cidade e a volta).
+ * 1) solta a trava da região anterior (senão o voo fica preso nela e dá zooms sem sentido);
+ * 2) voa suave até o lugar novo (só quando o lugar muda de verdade; destinos em sequência viram um voo só);
+ * 3) quando o voo chega, trava o arraste na região com folga de 2 níveis de zoom para afastar.
+ */
 function FlyController({
   center,
   zoom,
@@ -744,28 +772,44 @@ function FlyController({
   lockBounds?: boolean;
 }) {
   const map = useMap();
+  const lastKey = useRef<string>("");
+  const key = bbox ? `b:${bbox.map((v) => v.toFixed(3)).join(",")}:${lockBounds ? 1 : 0}` : `c:${center[0].toFixed(2)},${center[1].toFixed(2)},${zoom}`;
   useEffect(() => {
-    if (bbox) {
-      const [s, n, w, e] = bbox;
-      const fitZoom = zoom > 0 ? Math.max(2, Math.min(zoom, 13)) : 13;
-      const bounds = L.latLngBounds([s, w], [n, e]);
-      map.flyToBounds(bounds, { duration: 1.2, maxZoom: fitZoom });
-      if (lockBounds) {
-        const padded = bounds.pad(0.15);
-        map.setMaxBounds(padded);
-        map.options.maxBoundsViscosity = 1.0;
-        const minZ = Math.max(2, map.getBoundsZoom(bounds) - 1);
-        map.setMinZoom(minZ);
-      } else {
-        map.setMaxBounds(undefined as any);
-        map.setMinZoom(2);
-      }
-    } else {
+    if (key === lastKey.current) return;
+    const first = lastKey.current === "";
+    lastKey.current = key;
+    const target = bbox ? L.latLngBounds([bbox[0], bbox[2]], [bbox[1], bbox[3]]) : null;
+    const onEnd = () => {
+      if (!target || !lockBounds) return;
+      // só trava quando o mapa chegou mesmo ao lugar (um voo interrompido no meio não pode puxar o zoom no lugar errado)
+      const arrived = map.getBounds().contains(target.getCenter()) && map.getZoom() >= map.getBoundsZoom(target) - 1.5;
+      if (!arrived) return;
+      map.off("moveend", onEnd);
+      map.setMinZoom(Math.max(2, Math.min(map.getZoom(), map.getBoundsZoom(target)) - 2));
+      map.setMaxBounds(target.pad(0.8));
+      map.options.maxBoundsViscosity = 0.8;
+    };
+    const fly = () => {
+      // 1) solta a trava da região anterior
       map.setMaxBounds(undefined as any);
       map.setMinZoom(2);
-      map.flyTo(center, zoom, { duration: 1.2 });
-    }
-  }, [center, zoom, bbox, lockBounds, map]);
+      map.stop();
+      map.on("moveend", onEnd);
+      // 2) voa até o lugar novo
+      if (target) {
+        const maxZ = Math.min(Math.max(zoom, map.getBoundsZoom(target, false, L.point(24, 24))), 14);
+        if (first) map.fitBounds(target, { padding: [24, 24], maxZoom: maxZ, animate: false });
+        else map.flyToBounds(target, { padding: [24, 24], maxZoom: maxZ, duration: 0.9, easeLinearity: 0.35 });
+      } else if (first) map.setView(center, zoom, { animate: false });
+      else map.flyTo(center, zoom, { duration: 0.9, easeLinearity: 0.35 });
+    };
+    const timer = first ? null : window.setTimeout(fly, 180);
+    if (first) fly();
+    return () => {
+      if (timer) window.clearTimeout(timer);
+      map.off("moveend", onEnd);
+    };
+  }, [key, map]); // eslint-disable-line react-hooks/exhaustive-deps
   return null;
 }
 
@@ -779,6 +823,8 @@ function MapGrab({ mapRef }: { mapRef: React.MutableRefObject<L.Map | null> }) {
   const map = useMap();
   useEffect(() => {
     mapRef.current = map;
+    // só no ambiente local (npm run dev): deixa o QA medir os movimentos da câmera pelo console
+    if (import.meta.env.DEV) (window as any).__hcMap = map;
   }, [map, mapRef]);
   return null;
 }
@@ -1031,12 +1077,15 @@ const MapaCalor = () => {
       if (error || !data) return [];
       return data as unknown as HeatEntry[];
     };
+    // resposta de um nível antigo (ex.: os números do estado chegando depois que já se desceu para a cidade) é descartada
+    let stale = false;
     const fetchHeat = async () => {
       setLoading(true);
       const [primary, compare] = await Promise.all([
         fetchOne(activeClubName),
         compareClubName ? fetchOne(compareClubName) : Promise.resolve([] as HeatEntry[]),
       ]);
+      if (stale) return;
       setHeatData(primary);
       setCompareHeatData(compare);
       setLoading(false);
@@ -1051,6 +1100,9 @@ const MapaCalor = () => {
       return;
     }
     fetchHeat();
+    return () => {
+      stale = true;
+    };
   }, [activeClubName, compareClubName, viewMode, activeCountry, activeState, activeCity, explicitGeneral, viewedClubReady]);
 
   const totalVotes = useMemo(() => heatData.reduce((s, e) => s + Number(e.votes), 0), [heatData]);
@@ -1187,9 +1239,13 @@ const MapaCalor = () => {
         p_value: activeCity,
         p_limit: 10,
       });
-      if (data) setCityClubs(data as unknown as ClubVote[]);
+      if (data && !stale) setCityClubs(data as unknown as ClubVote[]);
     };
+    let stale = false;
     run();
+    return () => {
+      stale = true;
+    };
   }, [viewMode, activeCity]);
 
   useEffect(() => {
@@ -1333,7 +1389,11 @@ const MapaCalor = () => {
     [heatData],
   );
 
+  // Cada ida a um lugar ganha um número; respostas atrasadas (busca do contorno na internet) de uma ida antiga são ignoradas,
+  // senão o mapa já em Goiás era puxado de volta para o Brasil quando a resposta do país chegava.
+  const navSeq = useRef(0);
   const goWorld = useCallback(() => {
+    navSeq.current++;
     setCurrentGeo(null);
     setParentFeature(null);
     setViewMode("world");
@@ -1351,6 +1411,7 @@ const MapaCalor = () => {
 
   const goCountry = useCallback(
     async (country: string, bboxOverride?: GeoBbox | null, scopeOverride?: TerritoryScope) => {
+      const seq = ++navSeq.current;
       setCurrentGeo(null);
       setParentFeature(null);
       const enrichedScope = {
@@ -1377,6 +1438,7 @@ const MapaCalor = () => {
       }
       const q = COUNTRY_DB_TO_GEO[resolvedCountry] || resolvedCountry;
       const r = await geocodeBounds(q);
+      if (seq !== navSeq.current) return;
       if (r) {
         setMapCenter(r.center);
         setMapZoom(5);
@@ -1404,6 +1466,7 @@ const MapaCalor = () => {
 
   const goState = useCallback(
     async (state: string, bboxOverride?: GeoBbox | null, scopeOverride?: TerritoryScope) => {
+      const seq = ++navSeq.current;
       setCurrentGeo(null);
       setParentFeature(null);
       const resolvedState = isBrazilCountry(activeCountry) ? resolveBrazilStateName(state) : state;
@@ -1419,6 +1482,7 @@ const MapaCalor = () => {
       ]);
       if (uf && isBrazilCountry(activeCountry)) {
         const brStates = await fetchGeo(GEO_URLS.brStates);
+        if (seq !== navSeq.current) return;
         const stateFeature = brStates?.features?.find((f: any) =>
           matchesBrazilStateFeature(f.properties, resolvedState),
         );
@@ -1438,6 +1502,7 @@ const MapaCalor = () => {
       }
       const country = COUNTRY_DB_TO_GEO[activeCountry || "Brazil"] || activeCountry || "Brasil";
       const r = await geocodeBounds(`${resolvedState}, ${country}`);
+      if (seq !== navSeq.current) return;
       if (r) {
         setMapCenter(r.center);
         setMapZoom(7);
@@ -1449,6 +1514,7 @@ const MapaCalor = () => {
 
   const goCity = useCallback(
     async (city: string, stateOverride?: string, bboxOverride?: GeoBbox | null, scopeOverride?: TerritoryScope) => {
+      const seq = ++navSeq.current;
       setCurrentGeo(null);
       setParentFeature(null);
       setViewMode("city");
@@ -1468,6 +1534,7 @@ const MapaCalor = () => {
       const st = stateOverride || activeState || "";
       const country = COUNTRY_DB_TO_GEO[activeCountry || "Brazil"] || activeCountry || "Brasil";
       const r = await geocodeBounds(`${city}, ${st}, ${country}`);
+      if (seq !== navSeq.current) return;
       if (r) {
         setMapCenter(r.center);
         setMapZoom(13);
@@ -1664,13 +1731,8 @@ const MapaCalor = () => {
   const myCity = ((simProfile as any)?.cidade as string | undefined) || null;
   const regionLabel = (name: string) => (viewMode === "world" ? countryDisplayName(name) : viewMode === "country" ? resolveBrazilStateName(name) || name : name);
   const top = ranking[0] ?? null;
-  const topShort = !top
-    ? "—"
-    : viewMode === "world"
-      ? (countryIso2FromName(top.region) || regionLabel(top.region)).toUpperCase()
-      : viewMode === "country"
-        ? NAME_TO_UF[normalize(resolveBrazilStateName(top.region) || top.region)] || regionLabel(top.region)
-        : regionLabel(top.region);
+  // nome inteiro do lugar (a sigla "GO" na fonte condensada parecia "60")
+  const topShort = !top ? "—" : regionLabel(top.region);
   const lvlKey = viewMode === "world" ? "countries" : viewMode === "country" ? "states" : viewMode === "state" ? "cities" : "hoods";
   const listTitle = t(`heatmap.list_${lvlKey}`);
   const isHeart = !!heartClubName && activeClubName === heartClubName;
@@ -1731,7 +1793,15 @@ const MapaCalor = () => {
         <p className="mt-1 text-[15px] text-hc-muted">{t(`heatmap.stat_${lvlKey}`)}</p>
       </div>
       <div className="min-w-0 rounded-card border border-white/[.08] bg-hc-surface p-4">
-        <p className={cn("h-[34px] truncate font-display font-extrabold uppercase", topShort.length > 4 ? "text-[22px] leading-[34px]" : "text-[34px] leading-[34px]")} title={topShort}>{topShort}</p>
+        <p
+          className={cn(
+            "flex h-[34px] items-center overflow-hidden font-display font-extrabold uppercase",
+            topShort.length > 7 ? "text-[17px] leading-[17px] [overflow-wrap:anywhere]" : topShort.length > 4 ? "text-[26px] leading-[34px]" : "text-[34px] leading-[34px]",
+          )}
+          title={topShort}
+        >
+          <span className={topShort.length > 7 ? "line-clamp-2" : "truncate"}>{topShort}</span>
+        </p>
         <p className="mt-1 text-[15px] text-hc-muted">{t(`heatmap.stat_top_${lvlKey}`)}</p>
       </div>
     </div>
@@ -1950,7 +2020,7 @@ const MapaCalor = () => {
             <div className="relative h-[440px] overflow-hidden rounded-card-lg border border-white/[.07] bg-hc-surface sm:h-[520px] lg:h-[680px]" data-testid="heat-map">
               <div className="pointer-events-none absolute inset-0 z-[400]" style={{ background: "radial-gradient(circle at 50% 55%, rgba(255,107,0,.10), transparent 60%)" }} aria-hidden />
               <MapContainer
-                key={mapHardResetKey}
+                /* o mapa é UM só e fica montado: trocar de nível voa até o lugar (antes era recriado a cada nível e dava pulos) */
                 center={mapCenter}
                 zoom={mapZoom}
                 minZoom={2}
@@ -1972,7 +2042,7 @@ const MapaCalor = () => {
                 )}
                 <FlyController center={mapCenter} zoom={mapZoom} bbox={mapBbox} lockBounds={viewMode !== "world"} />
                 <ResizeFix />
-                {viewMode !== "world" && (
+                {viewMode !== "world" && !mapBbox && (
                   <FitToGeoJson
                     data={parentFeature ? { type: "FeatureCollection", features: [parentFeature] } : isolatedGeo}
                     deps={[mapHardResetKey, parentFeature, isolatedGeo]}
