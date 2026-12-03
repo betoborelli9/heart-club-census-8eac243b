@@ -154,3 +154,15 @@ Registro em português simples de cada mudança do design novo. Tudo isso está 
 > **Corridas corrigidas:** a resposta atrasada do contorno do país puxava o mapa de volta ao Brasil depois de ele já estar em Goiás. Os números do estado também apareciam na lista de "Bairros" quando se ia direto para a Cidade. Respostas antigas agora são descartadas.
 > **Países com territórios longe:** França, EUA e Noruega enquadram a parte principal (antes o mapa voava para o meio do oceano por causa da Guiana Francesa, do Alasca e de Svalbard). Os nomes de todos os países aparecem em português (França, Estados Unidos…).
 > **"Estado top":** mostra o nome inteiro ("Goiás") em vez da sigla "GO", que na fonte do título parecia "60".
+
+### Etapa 10 · Tela 09 (Embaixador), igual ao mockup aprovado (03/12/2026)
+
+> **Tela:** Embaixador (`/embaixador`; `/embaixadores` e `/painel-embaixador` levam para ela).
+> **Ordem:** "EMBAIXADOR" + "Traga torcedores para o Vila Nova e suba de nível." → **Seu nível** (Recruta → Bronze 10 → Prata 50 → Ouro 100; depois do Ouro aparece a Lenda 500, a escada que já existia no código) → 3 números (**amigos convidados**, **votos confirmados**, **% que votou pelo link**) → **Convide torcedores** (link + Copiar, mensagem pronta, WhatsApp, Telegram, **Stories**, mais opções) → **Avisos no WhatsApp** (opcional, com "Agora não") → **Ranking de embaixadores** → **Atividade** → "Tem um negócio? Anuncie para a torcida do Tigrão" (abre Seja parceiro). No computador: 2 colunas.
+> **Nível de uma fonte só (bug #12):** o nível conta os mesmos indicados da disputa pelo posto (só voto confirmado; cada amigo conta uma vez). As telas não divergem mais.
+> **Stories:** gera uma imagem na cor do time, com as 3 listras, o logo do Heart Club e o link. No celular ela vai pelo menu de compartilhar (o torcedor escolhe Instagram → Stories); no computador, é baixada.
+> **WhatsApp opcional (bugs #14 e #15):** o cartão não bloqueia nada e some com "Agora não". Só aparece se a chave "Censo do Embaixador" do Admin estiver ligada e o torcedor ainda não tiver telefone. Grava no mesmo campo de antes (telefone do perfil).
+> **Regra que não mudou:** o Embaixador do time é quem tem mais indicados com voto confirmado. O banner com as 3 listras mostra quem está no posto, quantos indicados tem e há quantos dias; embaixo vêm o top 5 e "faltam N para você virar o embaixador".
+> **Registro de compartilhamentos voltou:** copiar o link, WhatsApp, Telegram, Stories e o menu de compartilhar voltam a alimentar a aba **Convites** do Admin (a versão anterior da página tinha parado de registrar).
+> **Cidades mais fanáticas:** visual novo. A densidade (que revela quantos votos a cidade tem) só aparece para admin/master ou depois de 10.000 votos, como manda a regra do dono; antes aparecia para todo mundo.
+> **Para o dono decidir:** o mockup tem abas **Cidade · Estado · Brasil · Mundo** no ranking de embaixadores. Hoje o banco só calcula a disputa dentro do time. Para ter as abas é preciso uma função nova no banco (não foi criada, para não mexer no banco de produção). Também falta definir se Prata e Ouro continuam em 50 e 100, já que o mockup diz "a definir".
