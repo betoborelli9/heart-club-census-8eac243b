@@ -45,7 +45,7 @@ import { PopularClubs } from "@/components/entrar/PopularClubs";
 import { entryVisitorId, trackEntry } from "@/lib/entry-funnel";
 import { entryAccent, HEART_ORANGE } from "@/lib/entry-accent";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
-import { HeartLogo } from "@/components/brand/HeartLogo"; // design novo: só o coração (SVG), nítido em qualquer tamanho
+import logo from "@/assets/logo-384.png"; // cópia leve (67 KB) do logo de 1000 px: a abertura carrega rápido no celular
 
 type Stage = "intro" | "pick" | "login";
 const INTRO_MS = 1500; // logo parado: no máximo 2 s
@@ -386,7 +386,7 @@ const Entrar = () => {
         onClick={finishIntro}
         data-testid="entrar-intro"
       >
-        <HeartLogo size={112} />
+        <img src={logo} alt="Heart Club" className="h-40 w-40 object-contain sm:h-48 sm:w-48" />
       </div>
     );
   }
@@ -442,7 +442,7 @@ const Entrar = () => {
         <div className="mx-auto flex w-full min-w-0 max-w-lg flex-col items-center gap-6 px-4 pb-10 pt-4">
           {/* cabeçalho: logo + idioma */}
           <div className="flex w-full items-center justify-between">
-            <HeartLogo size={34} withName />
+            <img src={logo} alt="Heart Club" className="h-16 w-16 object-contain mix-blend-screen" />
             <div className="flex items-center gap-0.5 rounded-full border border-white/10 bg-white/5 pl-3" data-testid="entrar-lang">
               <span className="text-xs font-bold text-white/80">{(language || "pt").toUpperCase()}</span>
               <LanguageSwitcher />

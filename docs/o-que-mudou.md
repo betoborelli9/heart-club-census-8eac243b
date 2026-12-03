@@ -13,16 +13,9 @@ Registro em português simples de cada mudança do design novo. Tudo isso está 
 > **Onde ver:** em qualquer tela.
 > **Testado:** sim. Os 684 testes que já existiam continuam passando.
 
-> **Tela:** cabeçalho, ícone da aba do navegador e ícone do app instalado
-> **O que mudou:** o logo do topo virou só o coração, acompanhado do nome "HEART CLUB" escrito ao lado. O ícone da aba e o do app instalado também viraram o coração, nítido e quadrado.
-> **Por quê:** o logo antigo tinha texto pequeno dentro da imagem e ficava ilegível no topo e na aba do navegador. O ícone da aba não era quadrado e virava um borrão.
-> **Objetivo:** marca reconhecível em qualquer tamanho.
-> **Onde ver:** topo da tela de entrada e das páginas com cabeçalho, e a aba do navegador.
-> **Testado:** sim. Novos testes conferem que os ícones existem, são quadrados e que o logo tem nome acessível.
-
 > **Tela:** todas (preparação)
 > **O que mudou:** as animações do design (botão afundando no toque, blocos entrando, números subindo) foram instaladas, mas só aparecem quando cada tela nova for montada com elas. Quem liga "reduzir movimento" no celular vê tudo parado.
 > **Por quê / Objetivo:** todas as telas ganham o mesmo movimento, sem cada uma inventar o seu.
 > **Testado:** os testes existentes continuam passando; os testes de movimento entram junto com cada tela.
 
-**Ficou igual de propósito:** regras de voto, simpatia, ranking e admin, banco de dados e logins. Também ficou igual o logo grande usado nas imagens de compartilhamento e nos relatórios do admin.
+**Ficou igual de propósito:** o logo do Heart Club (o original, em todos os lugares: topo, aba do navegador, ícone do app e imagens de compartilhamento). Também ficaram iguais as regras de voto, simpatia, ranking e admin, banco de dados e logins.

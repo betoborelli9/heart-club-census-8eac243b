@@ -33,3 +33,4 @@ supabase/.temp/
 # Pacote de design (referencia local)
 heartclub-design.zip
 heartclub-design/
+/*.pdf
