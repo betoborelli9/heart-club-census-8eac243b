@@ -227,3 +227,7 @@
 }
 /* Chave manual para comparar (protótipo): <html class="hc-no-motion"> */
 .hc-no-motion *, .hc-no-motion *::before, .hc-no-motion *::after { animation: none !important; transition: none !important; }
+
+/* Faixas roláveis na horizontal (chips, dias) sem barra de rolagem visível */
+.no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }

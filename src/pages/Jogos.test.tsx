@@ -1,29 +1,39 @@
 // @vitest-environment jsdom
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 
+type Q = { table: string; head: boolean; or: string | null; ins: Record<string, any[]>; gte?: string; lt?: string };
 const state: {
-  games: any[]; comps: any[]; team: any; inIds: number[][]; invokes: any[];
-  viewed: string | null; heart: string | null; setViewed: any; reset: any;
-} = { games: [], comps: [], team: null, inIds: [], invokes: [], viewed: "Vila Nova", heart: "Vila Nova", setViewed: vi.fn(), reset: vi.fn() };
+  clubs: Record<string, { team: any; competitions: any[] }>;
+  games: any[]; upcoming: any[]; total: number | null; payload: any; symps: string[];
+  queries: Q[]; invokes: any[];
+  viewed: string | null; heart: string | null; reset: any;
+} = { clubs: {}, games: [], upcoming: [], total: null, payload: null, symps: [], queries: [], invokes: [], viewed: "Vila Nova", heart: "Vila Nova", reset: vi.fn() };
 
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
     functions: {
       invoke: (name: string, opts: any) => {
         state.invokes.push({ name, body: opts?.body });
-        return Promise.resolve({ data: { team: state.team, competitions: state.comps }, error: null });
+        const c = state.clubs[opts?.body?.clubName];
+        return Promise.resolve({ data: { team: c?.team ?? null, competitions: c?.competitions ?? [] }, error: null });
       },
     },
-    from: () => {
+    from: (table: string) => {
+      const rec: Q = { table, head: false, or: null, ins: {} };
+      state.queries.push(rec);
       const q: any = {};
-      q.select = () => q;
-      q.in = (c: string, ids: number[]) => (c !== "nome" && state.inIds.push(ids), q); // "nome" = escudos do seletor, não é consulta de jogos
-      q.gte = () => q;
-      q.lt = () => q;
+      q.select = (_c: string, o?: any) => ((rec.head = !!o?.head), q);
+      q.in = (c: string, v: any[]) => ((rec.ins[c] = v), q);
+      q.or = (s: string) => ((rec.or = s), q);
+      q.eq = () => q;
+      q.gte = (_c: string, v: string) => ((rec.gte = v), q);
+      q.lt = (_c: string, v: string) => ((rec.lt = v), q);
       q.order = () => q;
-      q.limit = () => Promise.resolve({ data: state.games, error: null });
+      q.limit = () => Promise.resolve({ data: rec.or ? state.upcoming : state.games, error: null });
+      q.maybeSingle = () => Promise.resolve({ data: table === "team_fixtures_cache" ? { payload: state.payload } : null, error: null });
+      q.then = (res: any, rej: any) => (rec.head ? Promise.resolve({ count: state.total }) : Promise.resolve({ data: [], error: null })).then(res, rej);
       return q;
     },
   },
@@ -31,37 +41,32 @@ vi.mock("@/integrations/supabase/client", () => ({
 vi.mock("@/contexts/ViewedClubContext", () => ({
   useViewedClub: () => ({
     viewedClubName: state.viewed,
+    viewedClubId: null,
     heartClubName: state.heart,
-    setViewedClubName: state.setViewed,
+    setViewedClubName: vi.fn(),
     resetToHeart: state.reset,
     isViewingHeart: state.viewed === state.heart,
   }),
-}));
-vi.mock("@/components/dashboard/ClubSearch", () => ({
-  ClubSearch: ({ onSelect }: any) => <button data-testid="fake-search" onClick={() => onSelect({ name: "Newcastle", api_id: 34 })}>buscar</button>,
 }));
 vi.mock("@/hooks/useTranslationApp", () => ({
   useTranslationApp: () => ({ t: (k: string, o?: any) => (o ? `${k}:${JSON.stringify(o)}` : k), language: "pt" }),
 }));
 vi.mock("@/components/ClubLogo", () => ({ ClubLogo: () => null }));
-vi.mock("@/hooks/useMySympathies", () => ({ useMySympathies: () => [] }));
-vi.mock("@/hooks/useTeamPalette", () => ({
-  useTeamPalette: () => ({ palette: { primary: "#C60C30", accent: "#C60C30", stripes: ["#fff", "#fff", "#fff"], strip: ["#C60C30", "#fff", "#C60C30", "#fff"], onPrimary: "#ffffff", hasColors: true }, crest: null, nickname: null, shortName: null, city: null, founded: null, loaded: true }),
+vi.mock("@/hooks/useMySympathies", () => ({ useMySympathies: () => state.symps }));
+vi.mock("@/hooks/useClubTheme", () => ({ useClubTheme: () => ({ primaryHex: null, secondaryHex: null }) }));
+vi.mock("@/components/hc/ClubSearchSheet", () => ({
+  roundBtn: "",
+  ClubSearchSheet: ({ open }: any) => (open ? <div data-testid="search-sheet" /> : null),
 }));
-vi.mock("@/components/dashboard/CompetitionsPanel", () => ({ default: ({ clubName }: any) => <div data-testid="fake-tabela">{clubName}</div> }));
 
 import Jogos from "./Jogos";
-import { clearCompetitionsCache } from "@/hooks/useDayGames";
+import { clearCompetitionsCache, teamCacheGames } from "@/hooks/useDayGames";
 
-const day = (offset: number, hour = 16) => {
-  const d = new Date();
-  d.setHours(hour, 0, 0, 0);
-  d.setDate(d.getDate() + offset);
-  return d.toISOString();
-};
+// Relógio fixo: segunda, 12/10/2026, 15h. A semana mostrada vai de domingo 11/10 a domingo 18/10.
+const at = (day: number, hour = 16) => new Date(2026, 9, day, hour, 0, 0).toISOString();
 const g = (id: number, league: number, h: [number, string], a: [number, string], over: any = {}) => ({
   fixture_id: id, league_id: league, league_name: "Serie B", league_logo: null, country: "Brazil", season: 2026,
-  round: "R1", kickoff: day(0), status: "NS", elapsed: null, extra: null, home_id: h[0], home_name: h[1], home_logo: null, away_id: a[0], away_name: a[1], away_logo: null,
+  round: "Regular Season - 30", kickoff: at(12), status: "NS", elapsed: null, extra: null, home_id: h[0], home_name: h[1], home_logo: null, away_id: a[0], away_name: a[1], away_logo: null,
   goals_home: null, goals_away: null, updated_at: new Date().toISOString(), ...over,
 });
 
@@ -78,147 +83,215 @@ const renderPage = () =>
       </Routes>
     </MemoryRouter>,
   );
+const rowsOfDay = () => within(screen.getByTestId("jogos-day")).queryAllByTestId("match-row");
 
-describe("Aba Jogos — só o clube em exibição e os campeonatos dele", () => {
+describe("Tela Jogos (mockup aprovado, tela 05)", () => {
   afterEach(() => vi.useRealTimers());
-  // Relógio fixo (15h de uma segunda): o teste não pode depender da hora em que roda
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date(2026, 9, 12, 15, 0, 0));
     clearCompetitionsCache();
     state.viewed = "Vila Nova";
     state.heart = "Vila Nova";
-    state.team = { id: 142, name: "Vila Nova", logo: "x" };
-    state.comps = [{ leagueId: 72, leagueName: "Serie B", leagueLogo: null, country: "Brazil", season: 2026 }];
-    state.inIds = [];
+    state.symps = [];
+    state.clubs = {
+      "Vila Nova": { team: { id: 142, name: "Vila Nova", logo: "x" }, competitions: [{ leagueId: 72, leagueName: "Serie B", leagueLogo: null, country: "Brazil", season: 2026 }] },
+      Palmeiras: { team: { id: 121, name: "Palmeiras", logo: "p" }, competitions: [{ leagueId: 71, leagueName: "Serie A", leagueLogo: null, country: "Brazil", season: 2026 }] },
+    };
+    state.queries = [];
     state.invokes = [];
-    state.setViewed = vi.fn();
     state.reset = vi.fn();
+    state.total = null;
+    state.payload = null;
     state.games = [
-      g(1, 72, [142, "Vila Nova"], [77, "Novorizontino"], { status: "2H", elapsed: 63, goals_home: 2, goals_away: 1, kickoff: day(0, 14) }),
-      g(2, 72, [10, "Time A"], [11, "Time B"], { status: "FT", elapsed: 90, goals_home: 0, goals_away: 3, kickoff: day(0, 12) }),
-      g(3, 72, [12, "Time C"], [13, "Time D"], { kickoff: day(0, 21) }),
-      g(4, 72, [142, "Vila Nova"], [14, "Time E"], { kickoff: day(5) }),
+      g(1, 72, [142, "Vila Nova"], [77, "Novorizontino"], { status: "2H", elapsed: 63, goals_home: 2, goals_away: 1, kickoff: at(12, 14) }),
+      g(2, 72, [10, "Time A"], [11, "Time B"], { status: "FT", goals_home: 0, goals_away: 3, kickoff: at(12, 12) }),
+      g(4, 72, [14, "Tombense"], [142, "Vila Nova"], { kickoff: at(16) }),
     ];
+    state.upcoming = [g(4, 72, [14, "Tombense"], [142, "Vila Nova"], { kickoff: at(16) }), g(5, 72, [142, "Vila Nova"], [15, "Time F"], { kickoff: at(20), round: "Regular Season - 31" })];
   });
 
-  it("botão Jogos | Tabela: a Tabela mostra a classificação do clube e esconde os jogos; Jogos volta", async () => {
-    renderPage();
-    await screen.findAllByTestId("sec-league");
-    expect(screen.getByTestId("tab-jogos").getAttribute("aria-selected")).toBe("true");
-    fireEvent.click(screen.getByTestId("tab-tabela"));
-    expect((await screen.findByTestId("fake-tabela")).textContent).toBe("Vila Nova");
-    expect(screen.queryAllByTestId("sec-league").length).toBe(0);
-    expect(screen.queryByTestId("day-strip")).toBeNull();
-    fireEvent.click(screen.getByTestId("tab-jogos"));
-    expect((await screen.findAllByTestId("sec-league")).length).toBeGreaterThan(0);
-    expect(screen.queryByTestId("fake-tabela")).toBeNull();
-  });
-
-  it("consulta os campeonatos do clube em exibição e busca SÓ os jogos desses campeonatos", async () => {
+  it("pede só os campeonatos do clube e os jogos da semana mostrada (domingo a domingo)", async () => {
     renderPage();
     await screen.findAllByTestId("sec-league");
     expect(state.invokes[0]).toEqual({ name: "league-standings", body: { clubName: "Vila Nova" } });
-    expect(state.inIds[0]).toEqual([72]); // nenhum outro campeonato do mundo é pedido
-    const secs = screen.getAllByTestId("sec-league");
-    expect(secs.length).toBe(1);
-    expect(secs[0].textContent).toContain("Serie B");
-    expect(secs[0].textContent).toContain("Vila Nova");
-    expect(secs[0].textContent).toContain("Time A"); // os concorrentes do mesmo campeonato aparecem
+    const week = state.queries.find((q) => q.table === "league_fixtures" && !q.or && !q.head)!;
+    expect(week.ins.league_id).toEqual([72]);
+    expect(new Date(week.gte!).getTime()).toBe(new Date(2026, 9, 11).getTime());
+    expect(new Date(week.lt!).getTime()).toBe(new Date(2026, 9, 19).getTime());
   });
 
-  it("jogo ao vivo em vermelho com minutos, encerrado com 'Fim', e o jogo do clube vem destacado", async () => {
-    renderPage();
-    const rows = await screen.findAllByTestId("match-row");
-    expect(rows[0].textContent).toContain("Vila Nova"); // ao vivo primeiro
-    expect(within(rows[0]).getByTestId("row-minute").textContent).toBe("63'");
-    expect(rows[1].textContent).toContain("jogos.ft");
-    expect((rows[0] as HTMLElement).style.boxShadow).toContain("inset"); // destaque do clube
-  });
-
-  it("sem jogo hoje: abre sozinho no próximo dia com jogos, com pontinho nos dias que têm jogo", async () => {
-    state.games = [g(4, 72, [142, "Vila Nova"], [14, "Time E"], { kickoff: day(3) }), g(5, 72, [20, "X"], [21, "Y"], { kickoff: day(3, 19) })];
+  it("chip do time do coração (padrão): só os jogos dele; 'Todos' mostra os concorrentes do campeonato", async () => {
     renderPage();
     await screen.findAllByTestId("sec-league");
-    const strip = screen.getByTestId("day-strip");
-    expect(within(strip).getAllByRole("tab").find((b) => b.getAttribute("aria-selected") === "true")!.textContent).toContain(
-      new Date(Date.now() + 3 * 86400000).toLocaleDateString("pt", { day: "2-digit", month: "2-digit" }),
-    );
-    expect(screen.getByTestId("mark-3")).toBeTruthy();
-    expect(screen.queryByTestId("mark-0")).toBeNull();
+    expect(screen.getByTestId("chip-heart").getAttribute("aria-selected")).toBe("true");
+    expect(rowsOfDay().length).toBe(1);
+    expect(rowsOfDay()[0].textContent).toContain("Novorizontino");
+    fireEvent.click(screen.getByTestId("chip-all"));
+    await waitFor(() => expect(rowsOfDay().length).toBe(2));
+    expect(screen.getByTestId("jogos-day").textContent).toContain("Time A");
+    expect(screen.queryByTestId("chip-symp")).toBeNull(); // sem simpatias, sem o chip
   });
 
-  it("dia vazio mostra mensagem com o nome do clube e botão para o próximo dia com jogos", async () => {
+  it("ao vivo: minuto em vermelho, placar, e o jogo encerrado mostra 'Fim'", async () => {
     renderPage();
     await screen.findAllByTestId("sec-league");
-    fireEvent.click(within(screen.getByTestId("day-strip")).getByText("jogos.tomorrow")); // amanhã: sem jogo
-    const empty = await screen.findByTestId("jogos-empty");
-    expect(empty.textContent).toContain("Vila Nova");
-    fireEvent.click(screen.getByTestId("go-next-day"));
-    await waitFor(() => expect(screen.getAllByTestId("match-row").length).toBe(1)); // o jogo de daqui a 5 dias
+    const live = rowsOfDay()[0];
+    expect(within(live).getByTestId("row-minute").textContent).toBe("63'");
+    expect(within(live).getByTestId("row-score").textContent).toBe("2 – 1");
+    expect(within(live).getByTestId("row-side").textContent).toBe("jogos.home");
+    fireEvent.click(screen.getByTestId("chip-all"));
+    await waitFor(() => expect(rowsOfDay().length).toBe(2));
+    expect(rowsOfDay()[1].textContent).toContain("jogos.ft");
   });
 
-  it("'Ao vivo' conta e mostra só os jogos ao vivo dos campeonatos do clube", async () => {
+  it("'N ao vivo' conta os jogos ao vivo e filtra só eles; sem jogo ao vivo diz 'Nenhum ao vivo'", async () => {
     renderPage();
     await screen.findAllByTestId("sec-league");
     expect(screen.getByTestId("live-count").textContent).toBe("1");
+    expect(screen.getByTestId("live-label").textContent).toBe("jogos.live_one");
+    fireEvent.click(screen.getByTestId("chip-all"));
     fireEvent.click(screen.getByTestId("live-toggle"));
-    await waitFor(() => expect(screen.getAllByTestId("match-row").length).toBe(1));
-    expect(screen.getByTestId("match-row").textContent).toContain("Novorizontino");
+    await waitFor(() => expect(rowsOfDay().length).toBe(1));
+    expect(rowsOfDay()[0].textContent).toContain("Novorizontino");
   });
 
-  it("clube consultado (outro): mostra o aviso, o botão 'Meu clube' volta ao coração, e a busca troca o clube", async () => {
-    state.viewed = "Newcastle";
+  it("sem jogo ao vivo: 'Nenhum ao vivo' e o botão fica desligado", async () => {
+    state.games = [g(4, 72, [14, "Tombense"], [142, "Vila Nova"], { kickoff: at(16) })];
+    renderPage();
+    await screen.findByTestId("jogos-empty");
+    expect(screen.getByTestId("live-label").textContent).toBe("jogos.none_live");
+    expect((screen.getByTestId("live-toggle") as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("hoje sem jogo: 'Sem jogos hoje', frase com o próximo jogo e 'Ir para' leva ao dia certo", async () => {
+    state.games = [g(4, 72, [14, "Tombense"], [142, "Vila Nova"], { kickoff: at(16) })];
+    renderPage();
+    const empty = await screen.findByTestId("jogos-empty");
+    expect(empty.textContent).toContain("jogos.no_games_today");
+    expect(empty.textContent).toContain('"club":"Vila Nova"');
+    expect(empty.textContent).toContain('"date":"16/10"');
+    expect(screen.getByTestId("day-2026-10-12").getAttribute("aria-selected")).toBe("true");
+    fireEvent.click(screen.getByTestId("go-next-day"));
+    await waitFor(() => expect(rowsOfDay().length).toBe(1));
+    expect(screen.getByTestId("day-2026-10-16").getAttribute("aria-selected")).toBe("true");
+    expect(rowsOfDay()[0].textContent).toContain("Tombense");
+  });
+
+  it("próximo jogo fora da semana: 'Ir para' troca a semana", async () => {
+    state.games = [];
+    state.upcoming = [g(9, 72, [142, "Vila Nova"], [15, "Time F"], { kickoff: at(27) })];
+    renderPage();
+    await screen.findByTestId("jogos-empty");
+    fireEvent.click(await screen.findByTestId("go-next-day"));
+    expect(await screen.findByTestId("day-2026-10-27")).toBeTruthy();
+    expect(screen.getByTestId("day-2026-10-27").getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("pontinhos: laranja no dia de jogo do time do coração e branco no dia de jogo de simpatia", async () => {
+    state.symps = ["Palmeiras"];
+    state.games = [...state.games, g(7, 71, [121, "Palmeiras"], [30, "Santos"], { league_name: "Serie A", kickoff: at(14) })];
+    renderPage();
+    await screen.findByTestId("chip-symp");
+    await waitFor(() => expect(within(screen.getByTestId("day-2026-10-14")).queryByTestId("mark-symp")).toBeTruthy());
+    expect(within(screen.getByTestId("day-2026-10-16")).getByTestId("mark-heart")).toBeTruthy();
+    expect(within(screen.getByTestId("day-2026-10-13")).queryByTestId("mark-heart")).toBeNull();
+    // A semana também pede o campeonato da simpatia
+    await waitFor(() => expect(state.queries.some((q) => q.table === "league_fixtures" && !q.or && !q.head && q.ins.league_id?.includes(71))).toBe(true));
+    // Chip Simpatias: só os jogos das simpatias
+    fireEvent.click(screen.getByTestId("chip-symp"));
+    fireEvent.click(screen.getByTestId("day-2026-10-14"));
+    await waitFor(() => expect(rowsOfDay().length).toBe(1));
+    expect(rowsOfDay()[0].textContent).toContain("Palmeiras");
+  });
+
+  it("PRÓXIMOS JOGOS: cartão grande do primeiro + linhas com Casa/Fora; 'Ver os N jogos' abre a Página do clube", async () => {
+    state.total = 38;
+    renderPage();
+    const box = await screen.findByTestId("proximos-jogos");
+    expect(within(box).getByTestId("next-game-card").textContent).toContain("Tombense");
+    const rows = within(box).getAllByTestId("match-row");
+    expect(rows.length).toBe(1);
+    expect(rows[0].textContent).toContain("R31");
+    expect(within(rows[0]).getByTestId("row-side").textContent).toBe("jogos.home");
+    const link = await within(box).findByTestId("all-games-link");
+    await waitFor(() => expect(link.textContent).toContain('"n":38'));
+    fireEvent.click(link);
+    expect((await screen.findByTestId("where")).textContent).toBe("/clube/142?liga=72&temp=2026&aba=jogos");
+  });
+
+  it("a agenda do time (mesma do Início) completa os próximos jogos que o calendário ainda não tem", async () => {
+    state.upcoming = [];
+    state.payload = {
+      next: [{ id: 99, date: at(25), status: "NS", league: { id: 600, name: "Goiano - 1", logo: "", round: "Regular Season - 1" }, home: { id: 50, name: "Jataiense", logo: "" }, away: { id: 142, name: "Vila Nova", logo: "" } }],
+    };
+    renderPage();
+    const card = await screen.findByTestId("next-game-card");
+    expect(card.textContent).toContain("Jataiense");
+    expect(card.textContent).toContain("Goiano · R1");
+  });
+
+  it("teamCacheGames: ignora jogo encerrado e jogo que já passou", () => {
+    const now = new Date(2026, 9, 12, 15).getTime();
+    const out = teamCacheGames(
+      {
+        next: [
+          { id: 1, date: at(20), status: "NS", league: { id: 1 }, home: { id: 1 }, away: { id: 2 } },
+          { id: 2, date: at(10), status: "NS", league: { id: 1 }, home: { id: 1 }, away: { id: 2 } },
+          { id: 3, date: at(21), status: "NS", league: { id: 1 }, home: { id: 1 }, away: { id: 2 } },
+        ],
+        live_state: { 3: { finished: true } },
+      },
+      now,
+    );
+    expect(out.map((g) => g.fixture_id)).toEqual([1]);
+  });
+
+  it("tocar no time abre a Página do clube; 'Tabela e chances' abre a aba Chances do campeonato", async () => {
     renderPage();
     await screen.findAllByTestId("sec-league");
-    expect(screen.getByTestId("club-chip").textContent).toContain("jogos.consulting");
-    fireEvent.click(screen.getByTestId("back-to-mine"));
-    expect(state.reset).toHaveBeenCalled();
-    fireEvent.click(screen.getByTestId("search-toggle"));
-    fireEvent.click(await screen.findByTestId("fake-search"));
-    expect(state.setViewed).toHaveBeenCalledWith("Newcastle", 34);
+    fireEvent.click(within(rowsOfDay()[0]).getByLabelText("Novorizontino"));
+    expect((await screen.findByTestId("where")).textContent).toBe("/clube/77?liga=72&temp=2026");
   });
 
-  it("toque no time abre a página do clube; 'Tabela e chances' abre a aba Chances no campeonato certo", async () => {
-    renderPage();
-    const rows = await screen.findAllByTestId("match-row");
-    fireEvent.click(within(rows[0]).getByLabelText("Vila Nova"));
-    expect((await screen.findByTestId("where")).textContent).toBe("/clube/142?liga=72&temp=2026");
-  });
-
-  it("link 'Tabela e chances' leva à aba de probabilidades do campeonato", async () => {
+  it("link 'Tabela e chances'", async () => {
     renderPage();
     await screen.findAllByTestId("sec-league");
     fireEvent.click(screen.getByTestId("table-link"));
     expect((await screen.findByTestId("where")).textContent).toBe("/clube/142?liga=72&temp=2026&aba=chances");
   });
 
-  it("ao abrir a página, e ao trocar de dia, volta ao topo: os primeiros jogos aparecem primeiro (nada escondido atrás do cabeçalho)", async () => {
+  it("setas do computador trocam de semana e pedem os jogos da nova semana", async () => {
+    renderPage();
+    await screen.findAllByTestId("sec-league");
+    fireEvent.click(screen.getByTestId("week-next"));
+    expect(await screen.findByTestId("day-2026-10-25")).toBeTruthy();
+    await waitFor(() => expect(state.queries.some((q) => q.table === "league_fixtures" && !q.or && !q.head && new Date(q.gte!).getTime() === new Date(2026, 9, 18).getTime())).toBe(true));
+  });
+
+  it("ao trocar de dia, a página volta ao topo", async () => {
     const spy = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
     renderPage();
     await screen.findAllByTestId("sec-league");
-    expect(spy).toHaveBeenCalledWith({ top: 0, left: 0 });
     spy.mockClear();
-    fireEvent.click(screen.getAllByRole("tab")[0]); // troca de dia
+    fireEvent.click(screen.getByTestId("day-2026-10-13"));
     await waitFor(() => expect(spy).toHaveBeenCalledWith({ top: 0, left: 0 }));
     spy.mockRestore();
   });
 
-  it("a faixa de dias centraliza o dia só na horizontal e nunca rola a página para baixo", async () => {
-    const page = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
-    const into = vi.fn();
-    Element.prototype.scrollIntoView = into;
+  it("lupa (celular) abre a busca de clube", async () => {
     renderPage();
     await screen.findAllByTestId("sec-league");
-    expect(into).not.toHaveBeenCalled(); // scrollIntoView puxava a página junto
-    page.mockRestore();
+    act(() => fireEvent.click(screen.getByTestId("search-toggle")));
+    expect(screen.getByTestId("search-sheet")).toBeTruthy();
   });
 
-  it("a página tem botão de voltar; aberta direto (sem histórico) ele leva ao início", async () => {
+  it("clube consultado (não é o do coração): aviso e 'Meu clube' volta ao coração", async () => {
+    state.viewed = "Palmeiras";
     renderPage();
-    await screen.findAllByTestId("sec-league");
-    fireEvent.click(screen.getByTestId("jogos-back"));
-    expect((await screen.findByTestId("where")).textContent).toBe("/dashboard");
+    expect((await screen.findByTestId("club-chip")).textContent).toContain("jogos.consulting_club");
+    fireEvent.click(screen.getByTestId("back-to-mine"));
+    expect(state.reset).toHaveBeenCalled();
   });
 
   it("sem clube escolhido: pede para escolher e não consulta nada", async () => {
@@ -227,11 +300,11 @@ describe("Aba Jogos — só o clube em exibição e os campeonatos dele", () => 
     renderPage();
     expect(await screen.findByTestId("jogos-pick")).toBeTruthy();
     expect(state.invokes.length).toBe(0);
-    expect(state.inIds.length).toBe(0);
+    expect(state.queries.filter((q) => q.table === "league_fixtures").length).toBe(0);
   });
 
   it("clube sem campeonato em andamento: mensagem clara", async () => {
-    state.comps = [];
+    state.clubs["Vila Nova"].competitions = [];
     state.games = [];
     renderPage();
     expect(await screen.findByTestId("jogos-no-comp")).toBeTruthy();

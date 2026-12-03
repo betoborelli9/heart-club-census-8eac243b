@@ -90,3 +90,17 @@ Registro em português simples de cada mudança do design novo. Tudo isso está 
 **Para o dono decidir:**
 1. **Números de votos:** o mockup mostra "23 votos no censo" e "23 / 12 / 11" nos rivais. Pela **regra do dono** (sem quantidade de votos até o censo passar de 10.000), o torcedor vê **porcentagem** ("21% dos votos do censo", "50% / 26% / 24%") e a frase sem número. Ao passar de 10.000 votos, os números aparecem sozinhos, como no mockup. Admin e Master já veem os números.
 2. **Faixa de dados do clube (cores, time feminino, competições):** saiu do Início, como manda o design. Vai para a Página do clube (próxima tela), que também terá o "Corrigir dados".
+
+---
+
+### Etapa 6 · Tela 05 (Jogos), igual ao mockup aprovado (03/12/2026)
+
+> **Tela:** Jogos (`/jogos`)
+> **Ordem:** "JOGOS" + "Nenhum ao vivo" (ou "N ao vivo" em vermelho, que filtra só os jogos ao vivo) + lupa no celular → chips **Vila Nova · Simpatias (com os escudos) · Todos** → mês + semana de **domingo a domingo** em cartões (hoje em laranja) com **ponto laranja** nos dias de jogo do seu time e **ponto branco** nos de simpatia + legenda → jogos do dia escolhido → **PRÓXIMOS JOGOS** (cartão grande do próximo, com estádio e "Transmissão a confirmar", e as linhas "R2 · Sáb, 09/01 · 16:00" com **Casa/Fora**) → "Ver os N jogos do Vila Nova" (abre a Página do clube).
+> **No computador:** a semana inteira em 8 colunas, setas para a semana anterior e a próxima, o dia à esquerda e os próximos jogos à direita.
+> **No celular:** a faixa de dias rola sozinha até o dia escolhido, e "Calendário" abre o calendário do aparelho para escolher qualquer data.
+> **Dia sem jogo (bug #20):** em vez de só "Sem jogos neste dia", aparece "SEM JOGOS HOJE", depois "O próximo jogo do Vila Nova é na quarta, 06/01, às 16:00." e o botão **"Ir para 06/01"**, que leva até o dia, mesmo que seja em outra semana.
+> **Próximos jogos completos:** além do calendário do campeonato, a tela usa a mesma agenda do time que o Início usa. Assim os jogos do Goiano de janeiro já aparecem, mesmo antes de o calendário do campeonato ser atualizado.
+> **Busca:** a lupa abre a busca de clube em tela cheia, e escolher um clube abre a Página do clube (bug #11), igual ao Início.
+> **Nada sumiu:** jogos ao vivo com minuto e placar, "Fim", adiado/cancelado, puxar para atualizar, deslizar para trocar de dia, atualização sozinha, o aviso de clube consultado com "Meu clube" e o atalho **"Tabela e chances"** de cada campeonato. A tabela completa, que era uma aba aqui, continua na Página do clube (aba Chances), como pede o design.
+> **Testado:** sim, 723 testes passando (19 para a tela Jogos).
