@@ -650,7 +650,8 @@
     "stat_top_hoods": "bairro top",
     "list_states": "Estados",
     "list_cities": "Cidades",
-    "list_hoods": "Bairros"
+    "list_hoods": "Bairros",
+    "recenter": "Centralizar o mapa"
   },
   "club_banner": {
     "heart_label": "Clube do Coração",

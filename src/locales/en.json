@@ -650,7 +650,8 @@
     "stat_top_hoods": "top neighborhood",
     "list_states": "States",
     "list_cities": "Cities",
-    "list_hoods": "Neighborhoods"
+    "list_hoods": "Neighborhoods",
+    "recenter": "Recenter the map"
   },
   "club_banner": {
     "heart_label": "Heart Club",

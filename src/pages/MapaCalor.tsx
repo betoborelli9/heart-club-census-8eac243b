@@ -19,7 +19,7 @@
  * ===================================================================== */
 
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
-import { ChevronRight, MapPin, Search, Loader2, X, Plus, Minus, Crown, Megaphone } from "lucide-react";
+import { ChevronRight, MapPin, Search, Loader2, X, Plus, Minus, Crown, Megaphone, LocateFixed } from "lucide-react";
 import { clubDisplayName, countryDisplayName } from "@/lib/display-names";
 import { cn } from "@/lib/utils";
 import { useNavigate } from "react-router-dom";
@@ -1957,7 +1957,7 @@ const MapaCalor = () => {
                 maxZoom={19}
                 worldCopyJump={false}
                 style={{ width: "100%", height: "100%", background: "transparent" }}
-                scrollWheelZoom={false}
+                scrollWheelZoom={true}
                 zoomControl={false}
                 attributionControl={viewMode === "world"}
               >
@@ -2004,6 +2004,23 @@ const MapaCalor = () => {
                 </button>
                 <button onClick={() => mapRef.current?.zoomOut()} className="hc-press grid h-11 w-11 place-items-center rounded-[14px] border border-white/[.1] bg-hc-bg/90 text-hc-text" aria-label={t("heatmap.zoom_out")}>
                   <Minus className="h-5 w-5" aria-hidden />
+                </button>
+                {/* Centralizar de novo no lugar que está aberto (mundo, país, estado ou cidade) */}
+                <button
+                  onClick={() => {
+                    const m = mapRef.current;
+                    if (!m) return;
+                    if (viewMode !== "world" && mapBbox) {
+                      const [south, north, west, east] = mapBbox;
+                      m.flyToBounds([[south, west], [north, east]], { padding: [24, 24], duration: 0.6 });
+                    } else m.flyTo(viewMode === "world" ? worldCenter() : mapCenter, viewMode === "world" ? 2 : mapZoom, { duration: 0.6 });
+                  }}
+                  className="hc-press grid h-11 w-11 place-items-center rounded-[14px] border border-white/[.1] bg-hc-bg/90 text-hc-text"
+                  aria-label={t("heatmap.recenter")}
+                  title={t("heatmap.recenter")}
+                  data-testid="map-recenter"
+                >
+                  <LocateFixed className="h-5 w-5" aria-hidden />
                 </button>
               </div>
 
