@@ -1376,6 +1376,18 @@ const MapaCalor = () => {
     [],
   );
 
+  // Visual novo: o mapa de um time abre DIRETO no país onde ele tem mais votos (ex.: Vila Nova → Brasil), uma vez por time.
+  // O botão "Mundo" continua disponível e não é desfeito por esta regra.
+  const autoOpenedFor = useRef("");
+  useEffect(() => {
+    if (!activeClubName || viewMode !== "world" || loading || compareClubName) return;
+    if (autoOpenedFor.current === activeClubName) return;
+    if (!heatData.length) return;
+    autoOpenedFor.current = activeClubName;
+    const top = [...heatData].sort((x, y) => Number(y.votes) - Number(x.votes))[0];
+    if (top && Number(top.votes) > 0 && top.region && top.region.toLowerCase() !== "não informado") void goCountry(top.region);
+  }, [activeClubName, viewMode, loading, compareClubName, heatData, goCountry]);
+
   const goState = useCallback(
     async (state: string, bboxOverride?: GeoBbox | null, scopeOverride?: TerritoryScope) => {
       setCurrentGeo(null);
