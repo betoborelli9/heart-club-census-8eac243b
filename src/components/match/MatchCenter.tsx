@@ -8,6 +8,7 @@ import { toast } from "sonner";
 import { useTranslation } from "react-i18next";
 import { useHeartClubFixture } from "@/hooks/useHeartClubFixture";
 import { MatchCountdownCard } from "./MatchCountdownCard";
+import MatchExtras from "./MatchExtras";
 import { MatchLineupsCard } from "./MatchLineupsCard";
 import { LiveMatchOverlay } from "./LiveMatchOverlay";
 
@@ -52,5 +53,10 @@ export function MatchCenter({ userId, teamIdOverride }: { userId?: string; teamI
   if (diff <= 40 * 60 * 1000 && lineups?.ready) {
     return wrap(<MatchLineupsCard fixture={upcoming} lineups={lineups.data || []} />);
   }
-  return wrap(<MatchCountdownCard fixture={upcoming} diffMs={diff} teamId={teamId} />);
+  return wrap(
+    <>
+      <MatchCountdownCard fixture={upcoming} diffMs={diff} teamId={teamId} />
+      <MatchExtras fixture={upcoming} teamId={teamId} />
+    </>,
+  );
 }

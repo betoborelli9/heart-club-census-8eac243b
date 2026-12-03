@@ -6,7 +6,15 @@
     "substitutes": "Substitutes",
     "live": "LIVE",
     "where_to_watch": "Where to watch",
-    "tbc": "to be confirmed"
+    "tbc": "to be confirmed",
+    "draw": "Draw",
+    "win_chance": "Win chance",
+    "win_chance_note": "Heart Club estimate, based on season goals.",
+    "last5": "Last 5 games",
+    "guess_title": "Your guess: who wins?",
+    "guess_one_tap": "1 tap",
+    "guess_done": "Guess made ✓",
+    "guess_hint": "After your guess, you see what the crowd thinks."
   },
   "notifications": {
     "title": "Notifications",

@@ -6,7 +6,15 @@
     "substitutes": "Reservas",
     "live": "AO VIVO",
     "where_to_watch": "Onde assistir",
-    "tbc": "a confirmar"
+    "tbc": "a confirmar",
+    "draw": "Empate",
+    "win_chance": "Chance de vitória",
+    "win_chance_note": "Estimativa do Heart Club, pelos gols da temporada.",
+    "last5": "Últimos 5 jogos",
+    "guess_title": "Seu palpite: quem vence?",
+    "guess_one_tap": "1 toque",
+    "guess_done": "Palpite feito ✓",
+    "guess_hint": "Depois do palpite, você vê o que a torcida acha."
   },
   "notifications": {
     "title": "Notificações",

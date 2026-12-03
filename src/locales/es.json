@@ -6,7 +6,15 @@
     "substitutes": "Suplentes",
     "live": "EN VIVO",
     "where_to_watch": "Dónde verlo",
-    "tbc": "por confirmar"
+    "tbc": "por confirmar",
+    "draw": "Empate",
+    "win_chance": "Probabilidad de victoria",
+    "win_chance_note": "Estimación de Heart Club, según los goles de la temporada.",
+    "last5": "Últimos 5 partidos",
+    "guess_title": "Tu pronóstico: ¿quién gana?",
+    "guess_one_tap": "1 toque",
+    "guess_done": "Pronóstico hecho ✓",
+    "guess_hint": "Después del pronóstico ves lo que opina la hinchada."
   },
   "notifications": {
     "title": "Notificaciones",
