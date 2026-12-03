@@ -86,7 +86,7 @@ function GameCard({ fixture, teamId, diff }: { fixture: Fixture; teamId: number 
   const team = (side: "home" | "away") => (
     <div className="flex min-w-0 flex-col items-center gap-2 text-center" data-testid={`proximo-jogo-${side}`}>
       <span className="grid h-16 w-16 place-items-center rounded-full bg-hc-surface-3 lg:h-[62px] lg:w-[62px]">
-        <ClubLogo src={fixture[side].logo} alt={fixture[side].name} clubName={fixture[side].name} size="md" />
+        <ClubLogo src={fixture[side].logo} alt={fixture[side].name} clubName={fixture[side].name} className="!h-[72%] !w-[72%] object-contain" />
       </span>
       <span className="line-clamp-2 text-[15px] font-semibold leading-tight">{clubDisplayName(fixture[side].name)}</span>
     </div>

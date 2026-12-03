@@ -281,7 +281,7 @@ export default function Jogos() {
                     <span className="flex -space-x-2">
                       {sympTeams.slice(0, 4).map((s) => (
                         <span key={s.id} className="grid h-8 w-8 place-items-center rounded-full bg-hc-surface-3 ring-2 ring-hc-surface">
-                          <ClubLogo src={s.logo || undefined} alt={s.name} clubName={s.name} size="xs" />
+                          <ClubLogo src={s.logo || undefined} alt={s.name} clubName={s.name} className="!h-[72%] !w-[72%] object-contain" />
                         </span>
                       ))}
                     </span>

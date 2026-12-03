@@ -73,7 +73,7 @@ export function SeusClubes({ heartName, sympathies, canAdd }: { heartName?: stri
                 data-testid={heart ? "club-heart" : "club-sympathy"}
               >
                 <span className="grid h-12 w-12 flex-none place-items-center rounded-full bg-hc-surface-3">
-                  {busy === n ? <Loader2 className="h-5 w-5 animate-spin" /> : <ClubLogo src={rows[n]?.escudo_url ?? undefined} alt={n} clubName={n} size="sm" />}
+                  {busy === n ? <Loader2 className="h-5 w-5 animate-spin" /> : <ClubLogo src={rows[n]?.escudo_url ?? undefined} alt={n} clubName={n} className="!h-[72%] !w-[72%] object-contain" />}
                 </span>
                 <span className="min-w-0">
                   <span className="block truncate text-[15px] font-semibold lg:text-[17px]">{clubDisplayName(n)}</span>

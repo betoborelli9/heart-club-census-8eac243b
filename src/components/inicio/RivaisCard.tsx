@@ -58,7 +58,7 @@ export function RivaisCard({ clubName, crest, refCode, showNumbers, data }: { cl
                 <li key={r.name} className="border-b border-white/[.07] py-4 first:pt-1 last:border-0" data-testid={r.mine ? "rival-row-mine" : "rival-row"}>
                   <div className="flex items-center gap-3">
                     <span className="grid h-11 w-11 flex-none place-items-center rounded-full bg-hc-surface-3">
-                      <ClubLogo src={r.logo ?? undefined} alt={r.name} clubName={r.name} size="xs" />
+                      <ClubLogo src={r.logo ?? undefined} alt={r.name} clubName={r.name} className="!h-[72%] !w-[72%] object-contain" />
                     </span>
                     <span className="min-w-0 flex-1 truncate text-[17px] font-semibold">{clubDisplayName(r.name)}</span>
                     <span className="font-display text-[28px] font-extrabold leading-none" data-testid="rival-value">

@@ -462,7 +462,7 @@ const Stats = () => {
       >
         <span className={cn("w-7 flex-none text-center font-display text-[22px] font-extrabold", mine ? "text-hc-orange-text" : "text-hc-muted")}>{rankOf(i)}</span>
         <span className="grid h-10 w-10 flex-none place-items-center rounded-full bg-hc-surface-3 lg:h-11 lg:w-11">
-          <ClubLogo clubName={r.club} src={logoFor(r.club)} alt={r.club} size="sm" />
+          <ClubLogo clubName={r.club} src={logoFor(r.club)} alt={r.club} className="!h-[72%] !w-[72%] object-contain" />
         </span>
         <div className="min-w-0 flex-1">
           <p className="flex min-w-0 items-baseline gap-1 text-[16px] lg:text-[17px]">
@@ -575,7 +575,7 @@ const Stats = () => {
               <div className="relative z-10">
                 <div className="flex items-center gap-3">
                   <span className="grid h-[72px] w-[72px] flex-none place-items-center rounded-full bg-white shadow-crest">
-                    <ClubLogo src={team.crest || logoFor(clubName) || undefined} alt={clubName} clubName={clubName} size="lg" />
+                    <ClubLogo src={team.crest || logoFor(clubName) || undefined} alt={clubName} clubName={clubName} className="!h-[72%] !w-[72%] object-contain" />
                   </span>
                   {heroPill && (
                     <span className="flex min-w-0 items-center gap-2 rounded-full px-3.5 py-2 text-[13px] font-bold uppercase leading-tight tracking-[.06em] lg:text-[14px]" style={{ background: "rgba(0,0,0,.22)" }} data-testid="hero-pill">

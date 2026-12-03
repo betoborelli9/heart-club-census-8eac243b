@@ -215,7 +215,7 @@ export default function ClubSimulator({ teamId, leagueId, season, accent = "#ff6
   const teamLine = ({ id, name, logo, side, g, mine }: { id: number; name: string; logo: string | null; side: "h" | "a"; g: RemGame; mine: boolean }) => (
     <div className="flex items-center gap-3">
       <span className="grid h-10 w-10 flex-none place-items-center rounded-full bg-hc-surface-3">
-        <ClubLogo src={logo || undefined} alt={name} clubName={name} size="xs" />
+        <ClubLogo src={logo || undefined} alt={name} clubName={name} className="!h-[72%] !w-[72%] object-contain" />
       </span>
       <span className={cn("min-w-0 flex-1 truncate text-[18px]", id === teamId ? "font-semibold text-hc-text" : "text-hc-text")}>{clubDisplayName(name)}</span>
       <input

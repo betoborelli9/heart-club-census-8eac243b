@@ -584,7 +584,7 @@ function NextClubGame({ g, teamId, now, language }: { g: Game; teamId: number; n
   const Side = ({ name, logo }: { name: string; logo: string | null }) => (
     <div className="flex min-w-0 flex-1 flex-col items-center gap-2.5">
       <span className="grid h-[64px] w-[64px] place-items-center rounded-full bg-hc-surface-3">
-        <ClubLogo src={logo || undefined} alt={name} clubName={name} size="sm" />
+        <ClubLogo src={logo || undefined} alt={name} clubName={name} className="!h-[72%] !w-[72%] object-contain" />
       </span>
       <span className="max-w-full truncate text-[18px] font-semibold">{clubDisplayName(name)}</span>
     </div>

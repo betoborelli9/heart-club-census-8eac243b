@@ -36,7 +36,7 @@ export default function NextGameCard({ g, mainTeamId, onOpenTeam }: { g: DayGame
   const Side = ({ id, name, logo }: { id: number | null; name: string | null; logo: string | null }) => (
     <button type="button" onClick={() => id && onOpenTeam(id, g.league_id, g.season)} className="hc-press flex min-w-0 flex-1 flex-col items-center gap-3" aria-label={name || ""}>
       <span className="grid h-[72px] w-[72px] place-items-center rounded-full bg-hc-surface-3 lg:h-20 lg:w-20">
-        <ClubLogo src={logo || undefined} alt={name || ""} clubName={name || undefined} size="md" />
+        <ClubLogo src={logo || undefined} alt={name || ""} clubName={name || undefined} className="!h-[72%] !w-[72%] object-contain" />
       </span>
       <span className="max-w-full truncate text-[19px] font-semibold lg:text-[20px]">{clubDisplayName(name || "")}</span>
     </button>

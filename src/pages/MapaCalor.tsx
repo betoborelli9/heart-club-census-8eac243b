@@ -1731,7 +1731,7 @@ const MapaCalor = () => {
         <p className="mt-1 text-[15px] text-hc-muted">{t(`heatmap.stat_${lvlKey}`)}</p>
       </div>
       <div className="min-w-0 rounded-card border border-white/[.08] bg-hc-surface p-4">
-        <p className={cn("truncate font-display font-extrabold uppercase leading-none", topShort.length > 4 ? "text-[22px] leading-[34px]" : "text-[34px]")} title={topShort}>{topShort}</p>
+        <p className={cn("h-[34px] truncate font-display font-extrabold uppercase", topShort.length > 4 ? "text-[22px] leading-[34px]" : "text-[34px] leading-[34px]")} title={topShort}>{topShort}</p>
         <p className="mt-1 text-[15px] text-hc-muted">{t(`heatmap.stat_top_${lvlKey}`)}</p>
       </div>
     </div>
@@ -1840,7 +1840,7 @@ const MapaCalor = () => {
                 data-testid="toggle-heart"
               >
                 <span className="grid h-8 w-8 flex-none place-items-center rounded-full bg-white/90 lg:h-9 lg:w-9">
-                  <ClubLogo src={(isHeart && activeClubLogo) || CLUBS_DATA.find((c) => c.nome === heartClubName)?.logoUrl || undefined} alt={heartClubName} clubName={heartClubName} size="sm" />
+                  <ClubLogo src={(isHeart && activeClubLogo) || CLUBS_DATA.find((c) => c.nome === heartClubName)?.logoUrl || undefined} alt={heartClubName} clubName={heartClubName} className="!h-[72%] !w-[72%] object-contain" />
                 </span>
                 {clubDisplayName(heartClubName)}
               </button>
@@ -1848,7 +1848,7 @@ const MapaCalor = () => {
             {otherClub && (
               <button aria-pressed className={cn(chip(true), "pl-2")} data-testid="toggle-other">
                 <span className="grid h-8 w-8 flex-none place-items-center rounded-full bg-white/90 lg:h-9 lg:w-9">
-                  <ClubLogo src={activeClubLogo || undefined} alt={otherClub} clubName={otherClub} size="sm" />
+                  <ClubLogo src={activeClubLogo || undefined} alt={otherClub} clubName={otherClub} className="!h-[72%] !w-[72%] object-contain" />
                 </span>
                 {clubDisplayName(otherClub)}
               </button>
@@ -1899,7 +1899,7 @@ const MapaCalor = () => {
                       className="flex w-full items-center gap-3 rounded-xl p-2.5 text-left hover:bg-hc-surface-2"
                     >
                       <span className="grid h-9 w-9 flex-none place-items-center rounded-full bg-hc-surface-3">
-                        <ClubLogo src={club.logo} alt={club.name} clubName={club.name} size="sm" />
+                        <ClubLogo src={club.logo} alt={club.name} clubName={club.name} className="!h-[72%] !w-[72%] object-contain" />
                       </span>
                       <span className="min-w-0">
                         <span className="block truncate text-[16px] font-semibold">{club.name}</span>
@@ -2095,7 +2095,7 @@ const MapaCalor = () => {
                         <li key={c.club} className={cn("flex items-center gap-3 border-b border-white/[.07] py-3 last:border-0", mine && "text-hc-orange-text")}>
                           <span className="w-6 font-display text-[18px] font-extrabold text-hc-muted">{i + 1}</span>
                           <span className="grid h-9 w-9 flex-none place-items-center rounded-full bg-hc-surface-3">
-                            <ClubLogo src={logoSrc} alt={c.club} clubName={c.club} size="sm" />
+                            <ClubLogo src={logoSrc} alt={c.club} clubName={c.club} className="!h-[72%] !w-[72%] object-contain" />
                           </span>
                           <span className="min-w-0 flex-1 truncate text-[16px] font-semibold">{clubDisplayName(c.club)}</span>
                           <span className="flex-none text-[16px] font-bold tabular-nums">{fmtV(Number(c.votes), cityClubs.reduce((a, r) => a + Number(r.votes), 0))}</span>
