@@ -42,6 +42,7 @@ import logo from "@/assets/logo.png";
 import { useTranslationApp } from "@/hooks/useTranslationApp";
 import { countryNameToIso2, countryNameToIso3 } from "@/lib/country-iso";
 import WhyWeAsk from "@/components/WhyWeAsk";
+import QuemManda from "@/components/mapa/QuemManda";
 
 /* ---------- Helpers ---------- */
 
@@ -821,17 +822,21 @@ const MapaCalor = () => {
   // Diferencia "ainda não sei o clube" (não busca nada ainda) de "usuário
   // clicou em Mapa Geral de propósito" — os dois deixam activeClubName vazio,
   // mas só o segundo deve realmente disparar a busca agregada de todo mundo.
-  const [explicitGeneral, setExplicitGeneral] = useState(false);
+  // Visual novo: o Mapa ABRE no mundo inteiro (todos os clubes, colorido pelos votos) — por isso começa "geral".
+  const [explicitGeneral, setExplicitGeneral] = useState(true);
+  // Tela "Quem manda no mundo?" (o time mais votado de cada lugar) no lugar do mapa de calor.
+  const [bossMode, setBossMode] = useState(false);
+  // Torcedor escolheu um clube NESTA página (chip ❤️, busca ou escudo do "Quem manda")
+  const pickedHereRef = useRef(false);
 
-  // Sincroniza com o clube compartilhado sempre que ele mudar (inclusive
-  // quando muda em outra página) — mas não sobrescreve o "Mapa Geral" (""),
-  // que é uma escolha explícita só deste mapa.
+  // Sincroniza com o clube compartilhado quando ele muda em OUTRA página (ex.: pesquisou outro time no Painel) — mas não
+  // sobrescreve o "Mapa Geral" (""): quem só está vendo o próprio time do coração continua vendo o mundo inteiro; o chip ❤️ leva ao time.
   useEffect(() => {
-    if (sharedViewedClubName) {
-      setActiveClubName(sharedViewedClubName);
-      setExplicitGeneral(false);
-    }
-  }, [sharedViewedClubName]);
+    if (!sharedViewedClubName) return;
+    if (sharedViewedClubName === heartClubName && !pickedHereRef.current) return;
+    setActiveClubName(sharedViewedClubName);
+    setExplicitGeneral(false);
+  }, [sharedViewedClubName, heartClubName]);
   const [activeClubInfo, setActiveClubInfo] = useState<any>(null);
   const [viewMode, setViewMode] = useState<ViewLevel>("world");
   const [activeCountry, setActiveCountry] = useState<string | null>(null);
@@ -1376,17 +1381,21 @@ const MapaCalor = () => {
     [],
   );
 
-  // Visual novo: o mapa de um time abre DIRETO no país onde ele tem mais votos (ex.: Vila Nova → Brasil), uma vez por time.
-  // O botão "Mundo" continua disponível e não é desfeito por esta regra.
-  const autoOpenedFor = useRef("");
-  useEffect(() => {
-    if (!activeClubName || viewMode !== "world" || loading || compareClubName) return;
-    if (autoOpenedFor.current === activeClubName) return;
-    if (!heatData.length) return;
-    autoOpenedFor.current = activeClubName;
-    const top = [...heatData].sort((x, y) => Number(y.votes) - Number(x.votes))[0];
-    if (top && Number(top.votes) > 0 && top.region && top.region.toLowerCase() !== "não informado") void goCountry(top.region);
-  }, [activeClubName, viewMode, loading, compareClubName, heatData, goCountry]);
+  // (03/12/2026) O Mapa agora abre SEMPRE no mundo inteiro, e o time escolhido também aparece primeiro no mundo todo; o torcedor desce
+  // por país → estado → cidade → bairro. Por isso a abertura automática "direto no país do time" foi desligada (decisão do Beto).
+
+  // Escolher um time pelo escudo da tela "Quem manda no mundo?": volta para o mapa de calor daquele time.
+  const pickClubFromBoss = (club: string) => {
+    setBossMode(false);
+    pickedHereRef.current = true;
+    setActiveClubName(club);
+    setExplicitGeneral(false);
+    setActiveClubInfo(CLUBS_DATA.find((c) => c.nome === club) || null);
+    setCompareClubName(null);
+    setCompareData(null);
+    setSharedViewedClubName(club);
+    goWorld();
+  };
 
   const goState = useCallback(
     async (state: string, bboxOverride?: GeoBbox | null, scopeOverride?: TerritoryScope) => {
@@ -1483,7 +1492,9 @@ const MapaCalor = () => {
     setSearchQuery("");
     setSearchResults([]);
     if (club.name === activeClubName) return;
+    pickedHereRef.current = true;
     setActiveClubName(club.name);
+    setExplicitGeneral(false);
     setSharedViewedClubName(club.name, club.api_id);
     setActiveClubInfo(CLUBS_DATA.find((c) => c.nome === club.name) || null);
     setCompareClubName(null);
@@ -1658,6 +1669,10 @@ const MapaCalor = () => {
       </header>
 
       <div className="max-w-[1600px] mx-auto p-4 lg:p-6">
+        {bossMode ? (
+          <QuemManda onClose={() => setBossMode(false)} onPickClub={pickClubFromBoss} heartClubName={heartClubName} />
+        ) : (
+        <>
         <div className="flex items-center justify-between gap-3 mb-4 flex-wrap">
           <div className="flex items-center gap-1 flex-wrap">
             <button
@@ -1686,6 +1701,21 @@ const MapaCalor = () => {
           </button>
         </div>
 
+        {/* Visual novo: "Quem manda no mundo?" — o time mais votado de cada lugar, com escudos */}
+        <button
+          onClick={() => setBossMode(true)}
+          className="group mb-4 flex w-full items-center gap-3 rounded-[24px] border border-[#FF5500]/50 p-4 text-left transition-transform active:scale-[0.99]"
+          style={{ background: "linear-gradient(120deg, rgba(255,85,0,0.28) 0%, rgba(20,16,13,0.92) 60%, #0a0a0a 100%)" }}
+          data-testid="open-quem-manda"
+        >
+          <span className="text-3xl" aria-hidden>👑</span>
+          <span className="min-w-0 flex-1">
+            <span className="block text-base font-black uppercase leading-tight text-white sm:text-lg">{t("quem_manda.cta")}</span>
+            <span className="block text-xs text-white/65 sm:text-sm">{t("quem_manda.cta_sub")}</span>
+          </span>
+          <ChevronRight className="h-5 w-5 shrink-0 text-[#FF5500] transition-transform group-hover:translate-x-0.5" />
+        </button>
+
         {showWhyMap && (
           <div className="relative mb-4">
             <WhyWeAsk>
@@ -1703,8 +1733,8 @@ const MapaCalor = () => {
         )}
 
         <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
-          <aside className="lg:col-span-2 space-y-4">
-            <div className="relative z-[5000] rounded-[24px] bg-black/40 backdrop-blur-xl border border-white/5 p-4">
+          <aside className="contents lg:block lg:col-span-2 lg:space-y-4">
+            <div className="order-1 lg:order-none relative z-[5000] rounded-[24px] bg-black/40 backdrop-blur-xl border border-white/5 p-4">
               <div className="relative">
                 <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
                 <Input
@@ -1753,6 +1783,8 @@ const MapaCalor = () => {
                   <button
                     onClick={() => {
                       resetToHeart();
+                      pickedHereRef.current = true;
+                      setExplicitGeneral(false);
                       setActiveClubName(heartClubName);
                       setActiveClubInfo(CLUBS_DATA.find((c) => c.nome === heartClubName) || null);
                     }}
@@ -1875,7 +1907,7 @@ const MapaCalor = () => {
               )}
             </div>
 
-            <div className="rounded-[24px] bg-black/40 backdrop-blur-xl border border-white/5 p-4">
+            <div className="order-3 lg:order-none rounded-[24px] bg-black/40 backdrop-blur-xl border border-white/5 p-4">
               <h3 className="text-[10px] font-black italic uppercase tracking-widest text-muted-foreground mb-3 flex items-center gap-2">
                 <Trophy className="w-3 h-3" />
                 {viewMode === "world" && t("heatmap.world_countries")}
@@ -1933,7 +1965,7 @@ const MapaCalor = () => {
 
             {/* Chamado para pintar o lugar (visual novo): usa a cidade do torcedor e chama a tropa */}
             {activeClubName && (simProfile as any)?.cidade && (
-              <div className="rounded-[24px] border border-[#FF5500]/40 bg-[#FF5500]/10 p-4 text-center" data-testid="defend-city">
+              <div className="order-3 lg:order-none rounded-[24px] border border-[#FF5500]/40 bg-[#FF5500]/10 p-4 text-center" data-testid="defend-city">
                 <p className="text-base font-black uppercase">{t("heatmap.defend_title", { city: (simProfile as any).cidade })}</p>
                 <p className="mt-1 text-sm text-white/70">{t("heatmap.defend_sub", { city: (simProfile as any).cidade })}</p>
                 <button onClick={() => setShareOpen(true)} className="mt-3 h-12 w-full rounded-2xl text-base font-extrabold text-white active:scale-[0.98]" style={{ backgroundColor: "#FF5500" }} data-testid="defend-city-btn">
@@ -1944,7 +1976,7 @@ const MapaCalor = () => {
             )}
 
             {viewMode === "city" && activeCity && (
-              <div className="rounded-[24px] bg-black/40 backdrop-blur-xl border border-primary/20 p-4">
+              <div className="order-3 lg:order-none rounded-[24px] bg-black/40 backdrop-blur-xl border border-primary/20 p-4">
                 <h3 className="text-[10px] font-black italic uppercase tracking-widest text-primary mb-3 flex items-center gap-2">
                   <Flame className="w-3 h-3" /> {t("heatmap.top_clubs_in", { city: activeCity })}
                 </h3>
@@ -1978,7 +2010,7 @@ const MapaCalor = () => {
             )}
           </aside>
 
-          <main className="lg:col-span-3">
+          <main className="order-2 lg:order-none lg:col-span-3">
             <div className="relative rounded-[32px] bg-black border border-white/5 overflow-hidden h-[420px] sm:h-[520px] lg:h-[660px]">
               {(loading || geoLoading) && (
                 <div className="absolute top-3 right-3 z-[500] px-3 py-1.5 rounded-xl bg-black/70 border border-primary/30 flex items-center gap-2">
@@ -2096,6 +2128,8 @@ const MapaCalor = () => {
             </div>
           </main>
         </div>
+        </>
+        )}
       </div>
       <style>{`.war-tooltip { background: rgba(0,0,0,0.92) !important; border: 1px solid rgba(255,98,0,0.5) !important; border-radius: 8px !important; padding: 6px 10px !important; color: #fff !important; box-shadow: 0 4px 20px rgba(255,98,0,0.25) !important; }.war-tooltip::before { display: none !important; }.leaflet-container { font-family: Verdana, sans-serif; z-index: 0; }.leaflet-pane, .leaflet-top, .leaflet-bottom, .leaflet-control { z-index: 1 !important; }.leaflet-tooltip { z-index: 2 !important; }`}</style>
       {addressChecked && !addressConfirmed && (
