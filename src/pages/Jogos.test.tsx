@@ -195,7 +195,11 @@ describe("Tela Jogos (mockup aprovado, tela 05)", () => {
     await screen.findByTestId("chip-symp");
     await waitFor(() => expect(within(screen.getByTestId("day-2026-10-14")).queryByTestId("mark-symp")).toBeTruthy());
     expect(within(screen.getByTestId("day-2026-10-16")).getByTestId("mark-heart")).toBeTruthy();
-    expect(within(screen.getByTestId("day-2026-10-13")).queryByTestId("mark-heart")).toBeNull();
+    // Dia sem nenhum jogo: nenhum ponto
+    for (const d of ["11", "12", "13", "15", "17", "18"].filter((x) => x !== "12")) {
+      expect(within(screen.getByTestId(`day-2026-10-${d}`)).queryByTestId("mark-heart")).toBeNull();
+      expect(within(screen.getByTestId(`day-2026-10-${d}`)).queryByTestId("mark-symp")).toBeNull();
+    }
     // A semana também pede o campeonato da simpatia
     await waitFor(() => expect(state.queries.some((q) => q.table === "league_fixtures" && !q.or && !q.head && q.ins.league_id?.includes(71))).toBe(true));
     // Chip Simpatias: só os jogos das simpatias
