@@ -65,6 +65,9 @@ const Dashboard = () => {
   const [viewedClubData, setViewedClubData] = useState<any>(null);
   const [sympathies, setSympathies] = useState<string[]>([]);
   const [fadeKey, setFadeKey] = useState(0);
+  // Torcedor: tocar numa simpatia em "Seus clubes" troca o Início para aquele clube (notícias, tabela, rivais, próximo jogo).
+  // Só exibição e só nesta página: o voto (coração) e o clube das outras telas não mudam.
+  const [sympView, setSympView] = useState<{ name: string; apiId: number | null } | null>(null);
   const [viewedLogo, setViewedLogo] = useState<string | null>(null);
   const [viewedClubMeta, setViewedClubMeta] = useState<{
     apiId: string | null;
@@ -130,7 +133,7 @@ const Dashboard = () => {
   }, [viewedClubName]);
 
   // Clube mostrado no Início: o do coração (o Master pode consultar outro clube pela busca de admin)
-  const shownName = isMasterEmail(user?.email) ? viewedClubName : heartClubName;
+  const shownName = isMasterEmail(user?.email) ? viewedClubName : sympView?.name || heartClubName;
   useEffect(() => {
     let cancelled = false;
     const fetchLogo = async () => {
@@ -138,18 +141,21 @@ const Dashboard = () => {
         setViewedLogo(null);
         return;
       }
-      const local = isMasterEmail(user?.email) ? (viewedClubData as any)?.logoUrl : (heartClubData as any)?.logoUrl;
-      if (local) {
-        setViewedLogo(local);
-        return;
-      }
+      const local = isMasterEmail(user?.email)
+        ? (viewedClubData as any)?.logoUrl
+        : sympView
+          ? CLUBS_DATA.find((c) => c.nome.toLowerCase() === sympView.name.toLowerCase())?.logoUrl
+          : (heartClubData as any)?.logoUrl;
+      // escudo local já aparece; os dados do clube (api_id, cidade, país) seguem da busca abaixo, para as notícias e o
+      // próximo jogo serem sempre do clube mostrado (antes ficavam os do clube anterior).
+      if (local) setViewedLogo(local);
       const { data } = await supabase
         .from("clubes_cache")
         .select("escudo_url, api_id, cidade, pais, nome_curto")
         .ilike("nome", shownName)
         .maybeSingle();
       if (!cancelled) {
-        setViewedLogo(data?.escudo_url || null);
+        setViewedLogo(local || data?.escudo_url || null);
         setViewedClubMeta(
           data
             ? {
@@ -164,7 +170,7 @@ const Dashboard = () => {
     };
     fetchLogo();
     return () => { cancelled = true; };
-  }, [shownName, viewedClubData, heartClubData, user?.email]);
+  }, [shownName, viewedClubData, heartClubData, user?.email, sympView]);
 
   const handlePickClub = (name: string, apiId?: number | null) => {
     if (name === viewedClubName) return;
@@ -180,7 +186,8 @@ const Dashboard = () => {
   // só de exibição, o voto real (heartClubName) nunca é tocado. Para o
   // torcedor comum, banner/identidade/próximo jogo continuam presos ao
   // clube do coração de verdade, como sempre foi.
-  const effectiveHeartName = isMasterAdmin ? viewedClubName : heartClubName;
+  const viewingSymp = !isMasterAdmin && !!sympView && sympathies.includes(sympView.name);
+  const effectiveHeartName = isMasterAdmin ? viewedClubName : viewingSymp ? sympView!.name : heartClubName;
   const effectiveHeartData = isMasterAdmin ? viewedClubData : heartClubData;
   const effectiveHeartTheme = isMasterAdmin ? viewedTheme : heartTheme;
   const masterTeamIdOverride =
@@ -195,8 +202,9 @@ const Dashboard = () => {
 
   // Visual novo: cores oficiais, escudo, apelido, estádio do time mostrado
   const team = useTeamPalette(effectiveHeartName);
+  const sympTeamId = viewingSymp ? sympView!.apiId || team.apiId || (viewedClubMeta?.apiId ? Number(viewedClubMeta.apiId) : null) : null;
   const { isPartner } = usePartnerStatus();
-  const fx = useHeartClubFixture(user?.id, masterTeamIdOverride);
+  const fx = useHeartClubFixture(user?.id, masterTeamIdOverride ?? sympTeamId ?? undefined);
   const rivalsData = useRivals(effectiveHeartName);
   const rank = useClubRank(effectiveHeartName);
   const showNumbers = useVoteNumbers();
@@ -294,6 +302,7 @@ const Dashboard = () => {
               loaded={team.loaded}
               onProfile={() => openClub({ name: bannerName, api_id: team.apiId })}
               profileBusy={openingClub === bannerName}
+              sympathy={viewingSymp || (isMasterAdmin && !!effectiveHeartName && sympathies.includes(effectiveHeartName))}
             />
             <div>
               <ProximoJogoTitle />
@@ -305,7 +314,18 @@ const Dashboard = () => {
         )}
 
         {/* SEUS CLUBES (coração + simpatias + vaga "Adicionar") */}
-        <SeusClubes heartName={effectiveHeartName} sympathies={sympathies} canAdd={canAddSympathy} />
+        <SeusClubes
+          heartName={heartClubName}
+          sympathies={sympathies}
+          canAdd={canAddSympathy}
+          selected={effectiveHeartName}
+          onSelect={(name, apiId) => {
+            // Master: usa a mesma consulta da busca de admin (o Início inteiro passa para o clube tocado)
+            if (isMasterAdmin) return handlePickClub(name, apiId);
+            setSympView(name === heartClubName ? null : { name, apiId });
+            setFadeKey((k) => k + 1);
+          }}
+        />
 
         {/* 3 COLUNAS: rivais · notícias · tabela */}
         {bannerName && (

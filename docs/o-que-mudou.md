@@ -140,3 +140,8 @@ Registro em português simples de cada mudança do design novo. Tudo isso está 
 > **Correções pedidas:** "BRAZIL" → **Brasil** (nomes de país em português, com a sigla); a lista usa sempre os mesmos dados do mapa (o mesmo filtro de clube); no celular, o mapa-múndi abre com o Brasil inteiro na tela.
 > **Abertura:** o mapa continua abrindo no **mundo inteiro, com todos os clubes**, como o seu pai decidiu (03/12). O mockup mostra aberto no Brasil e no Vila Nova; para mudar, é só ele pedir.
 > **Nada sumiu:** busca de outro clube (lupa), "Quem manda no mundo?", ver votos em uma cidade, clubes mais votados na cidade, "Defenda Goiânia!" com Chamar a tropa, pedido de confirmar o endereço e do bairro. O cabeçalho antigo (com "Voltar ao Dashboard" e Sair) e o aviso que repetia o subtítulo saíram: a navegação e o Sair ficam no cabeçalho novo.
+
+### Início: tocar numa simpatia troca o Início para ela (03/12/2026)
+
+> Em **Seus clubes**, tocar num time de simpatia não abre mais a aba de Jogos: o Início inteiro passa a mostrar aquele clube (cartão grande com o selo **Simpatia**, próximo jogo, rivais, notícias, tabela). Tocar no time do coração volta. É só exibição: o voto não muda e as outras telas continuam no clube do coração. O "Perfil do clube" no cartão continua abrindo a Página do clube.
+> O nome grande do clube agora diminui para caber inteiro ("PALMEIRAS" em vez de "PALMEIRA / S").

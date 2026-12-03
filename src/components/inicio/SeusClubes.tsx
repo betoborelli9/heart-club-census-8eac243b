@@ -2,7 +2,8 @@
  * [CAMINHO]: src/components/inicio/SeusClubes.tsx
  * [MÓDULO]: "SEUS CLUBES" do Início (mockup aprovado, tela 04): time do coração (borda laranja, "Coração") + simpatias
  * ("Simpatia") + vaga tracejada "Adicionar simpatia" enquanto houver vaga (até 4, escolha definitiva — a tela /simpatias pede
- * confirmação antes de gravar). Tocar num clube abre a Página do clube dele.
+ * confirmação antes de gravar). Com onSelect (torcedor), tocar num clube troca o Início para ele (borda laranja no escolhido);
+ * sem onSelect (Master), abre a Página do clube.
  * Celular: cartões em grade de 3. Computador: faixa com título à esquerda e pílulas.
  */
 import { useEffect, useState } from "react";
@@ -18,7 +19,19 @@ import { cn } from "@/lib/utils";
 type Row = { nome: string; escudo_url: string | null; api_id: string | number | null };
 export const MAX_SYMPATHIES = 4;
 
-export function SeusClubes({ heartName, sympathies, canAdd }: { heartName?: string | null; sympathies: string[]; canAdd: boolean }) {
+export function SeusClubes({
+  heartName,
+  sympathies,
+  canAdd,
+  selected,
+  onSelect,
+}: {
+  heartName?: string | null;
+  sympathies: string[];
+  canAdd: boolean;
+  selected?: string | null;
+  onSelect?: (name: string, apiId: number | null) => void;
+}) {
   const { t } = useTranslationApp();
   const navigate = useNavigate();
   const { openClub, busy, msg } = useOpenClub();
@@ -61,14 +74,17 @@ export function SeusClubes({ heartName, sympathies, canAdd }: { heartName?: stri
       <ul className="mt-4 grid grid-cols-3 gap-2.5 lg:mt-0 lg:flex lg:flex-1 lg:flex-wrap lg:justify-end lg:gap-3">
         {names.map((n, i) => {
           const heart = i === 0;
+          const on = selected ? n === selected : heart;
+          const apiId = Number(rows[n]?.api_id) > 0 ? Number(rows[n]?.api_id) : null;
           return (
             <li key={n}>
               <button
                 type="button"
-                onClick={() => openClub({ name: n, api_id: rows[n]?.api_id ?? null })}
+                onClick={() => (onSelect ? onSelect(n, apiId) : openClub({ name: n, api_id: rows[n]?.api_id ?? null }))}
+                aria-pressed={onSelect ? on : undefined}
                 className={cn(
                   "hc-press flex h-[118px] w-full flex-col items-center justify-center gap-1.5 rounded-[18px] bg-hc-surface px-2 text-center lg:h-[80px] lg:w-[200px] lg:flex-row lg:justify-start lg:gap-3 lg:rounded-full lg:px-3 lg:text-left",
-                  heart ? "border-2 border-hc-orange" : "border border-white/[.07] lg:bg-hc-surface-2",
+                  on ? "border-2 border-hc-orange" : "border-2 border-white/[.07] lg:bg-hc-surface-2",
                 )}
                 data-testid={heart ? "club-heart" : "club-sympathy"}
               >

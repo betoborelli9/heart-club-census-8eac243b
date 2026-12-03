@@ -6,6 +6,7 @@
  * Regra do dono: até o censo passar de 10.000 votos o torcedor não vê a QUANTIDADE de votos; no lugar, a posição no Brasil.
  * Enquanto o cadastro do clube carrega, aparece um esqueleto (nunca cinza com "O manto está chegando…").
  */
+import { cn } from "@/lib/utils";
 import { Heart, Loader2 } from "lucide-react";
 import { TeamStripes } from "@/components/TeamHeroBanner";
 import { ClubLogo } from "@/components/ClubLogo";
@@ -25,6 +26,7 @@ export function InicioHero({
   loaded,
   onProfile,
   profileBusy,
+  sympathy = false,
 }: {
   clubName: string;
   palette: TeamPalette;
@@ -34,6 +36,8 @@ export function InicioHero({
   loaded: boolean;
   onProfile: () => void;
   profileBusy?: boolean;
+  /** true quando o torcedor tocou numa simpatia em "Seus clubes": o selo diz "Simpatia" em vez de "Clube do coração". */
+  sympathy?: boolean;
 }) {
   const { t } = useTranslationApp();
   if (!loaded) {
@@ -51,7 +55,7 @@ export function InicioHero({
       <div className="relative z-10 flex h-full flex-col">
         <div className="flex items-start justify-between gap-3">
           <span className="inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-[13px] font-bold uppercase tracking-[.08em] lg:px-[18px] lg:py-2.5 lg:text-sm" style={{ background: soft }}>
-            <Heart className="h-3 w-3 fill-current" aria-hidden /> {t("inicio.heart_pill")}
+            <Heart className={cn("h-3 w-3", !sympathy && "fill-current")} aria-hidden /> {sympathy ? t("inicio.sympathy") : t("inicio.heart_pill")}
           </span>
           <span className="grid h-[72px] w-[72px] flex-none place-items-center rounded-full bg-white shadow-crest lg:absolute lg:right-[52px] lg:top-[46px] lg:h-[164px] lg:w-[164px]" data-testid="inicio-hero-crest">
             <span className="lg:hidden">
@@ -62,7 +66,7 @@ export function InicioHero({
             </span>
           </span>
         </div>
-        <h2 className="mt-5 font-display text-[54px] font-extrabold uppercase leading-[.9] [overflow-wrap:anywhere] lg:mt-[84px] lg:max-w-[62%] lg:text-[92px]" data-testid="inicio-hero-name">
+        <h2 className={cn("mt-5 font-display font-extrabold uppercase leading-[.9] [overflow-wrap:break-word] lg:mt-[84px] lg:max-w-[62%]", nameSize(longestWord(name)))} data-testid="inicio-hero-name">
           {name}
         </h2>
         {details.length > 0 && <p className="mt-2 text-[15px] opacity-90 lg:text-[17px]" data-testid="inicio-hero-details">{details.join(" · ")}</p>}
@@ -91,6 +95,20 @@ export function InicioHero({
 }
 
 /** Os 2 números do hero conforme a regra de visibilidade do dono (número de votos só quando liberado; senão a fatia em %). */
+/** Maior palavra do nome: é ela que não pode quebrar no meio ("PALMEIRA / S"). */
+export function longestWord(name: string): number {
+  return Math.max(0, ...name.split(/\s+/).map((w) => w.length));
+}
+
+/** Tamanho do nome do clube pelo comprimento da maior palavra, para caber inteira na linha (celular e computador). */
+export function nameSize(len: number): string {
+  if (len <= 6) return "text-[54px] lg:text-[92px]";
+  if (len <= 8) return "text-[50px] lg:text-[80px]";
+  if (len <= 10) return "text-[44px] lg:text-[68px]";
+  if (len <= 12) return "text-[38px] lg:text-[58px]";
+  return "text-[32px] lg:text-[48px]";
+}
+
 export function heroStats(opts: {
   t: (k: string, o?: any) => string;
   showNumbers: boolean;

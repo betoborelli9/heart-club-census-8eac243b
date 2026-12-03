@@ -1,6 +1,6 @@
 // Início (tela 04 do mockup aprovado): regras das peças novas.
 import { describe, expect, it, vi } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
 vi.mock("@/hooks/useTranslationApp", () => ({ useTranslationApp: () => ({ t: (k: string, o?: any) => (o?.count != null ? `${k}:${o.count}` : k), language: "pt-BR" }) }));
@@ -133,5 +133,14 @@ describe("Seus clubes", () => {
   it("Master fora da simulação não adiciona simpatia", () => {
     at(<SeusClubes heartName="Vila Nova" sympathies={[]} canAdd={false} />);
     expect(screen.queryByTestId("club-add")).toBeNull();
+  });
+  it("tocar na simpatia troca o Início para ela (onSelect) e marca o clube escolhido", () => {
+    const onSelect = vi.fn();
+    at(<SeusClubes heartName="Vila Nova" sympathies={["Palmeiras"]} canAdd selected="Palmeiras" onSelect={onSelect} />);
+    const symp = screen.getByTestId("club-sympathy");
+    expect(symp.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("club-heart").getAttribute("aria-pressed")).toBe("false");
+    fireEvent.click(symp);
+    expect(onSelect).toHaveBeenCalledWith("Palmeiras", null);
   });
 });
