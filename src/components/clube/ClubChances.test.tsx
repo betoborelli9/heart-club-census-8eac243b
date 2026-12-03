@@ -362,12 +362,77 @@ describe("Chances do clube", () => {
     expect(champion).toContain("chances.need_draw");
   });
 
-  it("casa/fora dos jogos que faltam em branco e legível", async () => {
+  it("casa/fora dos jogos que faltam em pílula legível (Casa em verde claro, Fora em branco)", async () => {
     renderIt();
     await screen.findByTestId("chances");
-    const v = screen.getAllByTestId("chance-venue")[0];
-    expect(v.className).toContain("text-white");
-    expect(v.className).not.toContain("text-white/");
+    const [casa, fora] = screen.getAllByTestId("chance-venue");
+    expect(casa.textContent).toBe("clube.home");
+    expect(casa.className).toContain("hc-success-text");
+    expect(fora.textContent).toBe("clube.away");
+    expect(fora.className).toContain("text-white");
+    expect(fora.className).not.toContain("text-white/");
+  });
+
+  it("design novo: título com o campeonato, 'Ficar na 1ª divisão' e 'Cair para a 2ª divisão' quando a divisão é conhecida", async () => {
+    render(
+      <MemoryRouter>
+        <ClubChances teamId={2} leagueId={9999} season={2026} leagueName="Goiano" division={1} />
+      </MemoryRouter>,
+    );
+    const main = await screen.findByTestId("chances-main");
+    expect(main.textContent).toContain('chances.title_in:{"league":"Goiano"}');
+    expect(screen.getByTestId("zone-stay").textContent).toContain('chances.stay_in:{"n":1}');
+    expect(screen.getByTestId("zone-stay").textContent).toContain("90%"); // 1 − 10% de cair
+    expect(screen.getAllByTestId("zone-row")[1].textContent).toContain('chances.fall_to:{"n":2}');
+  });
+
+  it("Goiano: top 8 do mata-mata vira 'Passar para os playoffs (top N)' e a faixa do meio em inglês ('Goiano (Relegation)') não repete o 'Ficar na divisão'", async () => {
+    const p = payload();
+    p.groups[0].zones = [
+      { label: "Promotion - Goiano (Play Offs)", positions: [1, 2] },
+      { label: "Goiano (Relegation)", positions: [3] },
+      { label: "Relegation - Goiano 2", positions: [4] },
+    ];
+    state.payload = p;
+    render(
+      <MemoryRouter>
+        <ClubChances teamId={2} leagueId={9999} season={2026} leagueName="Goiano" division={1} />
+      </MemoryRouter>,
+    );
+    const zones = await screen.findByTestId("chances-zones");
+    const rows = within(zones).getAllByTestId("zone-row").map((r) => r.textContent || "");
+    expect(rows[0]).toContain('chances.reach_playoffs:{"n":2}');
+    expect(rows.some((r) => /Relegation\)/.test(r))).toBe(false);
+    expect(within(zones).getByTestId("zone-stay")).toBeTruthy();
+    const cuts = screen.getAllByTestId("cut-row").map((r) => r.textContent || "");
+    expect(cuts.some((c) => c.includes("chances.cut_playoffs"))).toBe(true);
+    expect(cuts.some((c) => c.includes("Relegation"))).toBe(false);
+  });
+
+  it("playoff de rebaixamento (ex.: 16º da Bundesliga) é disputa de verdade e continua aparecendo", async () => {
+    const p = payload();
+    p.groups[0].zones = [
+      { label: "Promotion", positions: [1] },
+      { label: "Relegation Play-offs", positions: [3] },
+      { label: "Relegation - Serie B", positions: [4] },
+    ];
+    state.payload = p;
+    renderIt();
+    const zones = await screen.findByTestId("chances-zones");
+    expect(within(zones).getAllByTestId("zone-row").length).toBe(3);
+  });
+
+  it("variante 'side' (coluna da direita no computador): só chances e Quanto falta", async () => {
+    render(
+      <MemoryRouter>
+        <ClubChances teamId={2} leagueId={9999} season={2026} variant="side" />
+      </MemoryRouter>,
+    );
+    expect(await screen.findByTestId("chances-side")).toBeTruthy();
+    expect(screen.getByTestId("chances-main")).toBeTruthy();
+    expect(screen.getByTestId("chances-cuts")).toBeTruthy();
+    expect(screen.queryByTestId("chances-summary")).toBeNull();
+    expect(screen.queryByTestId("chances-all")).toBeNull();
   });
 });
 
@@ -443,9 +508,8 @@ describe("Chances — só números que podem acontecer (caso do Juventude: 68 po
     renderIt(2);
     await screen.findByTestId("chances");
     expect(screen.getByTestId("left-count").textContent).toBe("1");
-    // o rótulo usa o plural certo: count = 1 (não "1 jogos")
-    expect(screen.getByText('chances.left:{"count":1}')).toBeTruthy();
-    expect(screen.getByText(/^chances\.games:\{"count":1\}/)).toBeTruthy();
+    // o rótulo usa o plural certo: count = 1 ("1 restante", não "1 restantes")
+    expect(screen.getByText(/^chances\.remaining:\{"count":1\}/)).toBeTruthy();
   });
 });
 

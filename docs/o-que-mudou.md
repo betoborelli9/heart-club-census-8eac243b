@@ -104,3 +104,16 @@ Registro em português simples de cada mudança do design novo. Tudo isso está 
 > **Busca:** a lupa abre a busca de clube em tela cheia, e escolher um clube abre a Página do clube (bug #11), igual ao Início.
 > **Nada sumiu:** jogos ao vivo com minuto e placar, "Fim", adiado/cancelado, puxar para atualizar, deslizar para trocar de dia, atualização sozinha, o aviso de clube consultado com "Meu clube" e o atalho **"Tabela e chances"** de cada campeonato. A tabela completa, que era uma aba aqui, continua na Página do clube (aba Chances), como pede o design.
 > **Testado:** sim, 723 testes passando (19 para a tela Jogos).
+
+### Etapa 7 · Tela 06 (Página do clube), igual ao mockup aprovado (03/12/2026)
+
+> **Tela:** Página do clube (`/clube/:id`)
+> **Topo:** faixa na cor do clube com as 3 listras, voltar, "Seu clube do coração" (ou "Ir para o meu clube"), lupa, escudo, nome, "Goiano 2027 · 1ª divisão", estádio, placar da temporada (Pontos, Jogos, Vitórias, Empates, Derrotas, Saldo) e aproveitamento.
+> **Abas:** Jogos · Chances · Simular · Elenco. Na barra de baixo, a Página do clube agora acende "Jogos".
+> **Aba Jogos:** filtros Todos / Próximos / Jogados, cartão do **próximo jogo**, lista **TEMPORADA** com Casa/Fora e V/E/D, e a **FICHA DO CLUBE** (cores, apelido, fundação, cidade, estádio com capacidade, competições, time feminino e "Corrigir"). No computador, a coluna da direita mostra **Chances no Goiano** e **Quanto falta** acima da ficha, como no mockup.
+> **Aba Chances:** aviso de começo de campeonato, cartão "CHANCES NO GOIANO" com "Como calculamos", 3 números (Pontos, Posição, Jogos) e barras: **Passar para os playoffs (top 8)**, **Ficar na 1ª divisão**, **Ser campeão**, **Cair para a 2ª divisão**. Depois "QUANTO FALTA" (pontos que costumam ser necessários para cada objetivo).
+> **Nomes em inglês corrigidos:** o campeonato vinha com uma faixa "Goiano (Relegation)" do 1º ao 11º, que aparecia como "Goiano (Relegation) ou melhor". Era só o "não cair", que agora aparece como "Ficar na 1ª divisão" (Chances) e "Escapar do rebaixamento" (Simular). Playoff de rebaixamento de verdade (ex.: 16º da Bundesliga) continua aparecendo.
+> **Aba Simular:** cartão "Com os seus placares" com a posição em laranja, "Sem placares: 8º" e Limpar; chips Próxima rodada / Só meu clube / Todos; jogos por rodada com caixas de placar, e o **jogo do seu clube** em destaque. Sem placar nenhum, a posição mostrada é a do modelo (antes podia aparecer um número diferente do "Sem placares"). Nada é gravado no servidor: os placares ficam só no aparelho, como antes.
+> **Aba Elenco:** técnico, jogadores por posição com foto, idade, número e selo NOVO, e chegadas/saídas, no estilo novo.
+> **Nada sumiu:** resumo das chances, "Onde pode terminar", tabela provável, jogos que faltam com força do adversário, todos os clubes, play-off, tabela do simulador e "final provável".
+> **Testado:** sim, 730 testes passando.

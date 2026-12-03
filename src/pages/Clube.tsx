@@ -116,6 +116,20 @@ function toDayGame(g: Game, league: Payload["league"], now: number): DayGame {
   };
 }
 
+/** Tela de computador (≥ 1024 px, o "lg" do Tailwind): só nela a aba Jogos busca as chances para a coluna da direita. */
+function useIsDesktop() {
+  const q = "(min-width: 1024px)";
+  const [is, setIs] = useState(() => typeof window !== "undefined" && typeof window.matchMedia === "function" && window.matchMedia(q).matches);
+  useEffect(() => {
+    if (typeof window.matchMedia !== "function") return;
+    const m = window.matchMedia(q);
+    const on = () => setIs(m.matches);
+    m.addEventListener?.("change", on);
+    return () => m.removeEventListener?.("change", on);
+  }, []);
+  return is;
+}
+
 const RES_STYLE: Record<"V" | "E" | "D", string> = { V: "bg-[var(--hc-success)] text-black", E: "bg-amber-500 text-black", D: "bg-red-600 text-white" };
 
 const Clube = () => {
@@ -139,6 +153,7 @@ const Clube = () => {
     window.scrollTo({ top: 0, left: 0 });
   };
   const viewed = useViewedClubOptional();
+  const isDesktop = useIsDesktop();
   const [searchOpen, setSearchOpen] = useState(false);
   const [searchBusy, setSearchBusy] = useState(false);
   const [searchMsg, setSearchMsg] = useState<string | null>(null);
@@ -467,7 +482,7 @@ const Clube = () => {
           {/* Chances (carrega só quando a aba é aberta) */}
           {tab === "chances" && (
             <main data-testid="tab-chances">
-              <ClubChances teamId={teamId} leagueId={leagueId} season={season} accent={accent} />
+              <ClubChances teamId={teamId} leagueId={leagueId} season={season} accent={accent} leagueName={lp.name || undefined} division={lp.division} />
             </main>
           )}
 
@@ -535,7 +550,9 @@ const Clube = () => {
                 </>
               )}
             </div>
-            <aside className="mt-8 lg:mt-0">
+            <aside className="mt-8 space-y-5 lg:mt-0">
+              {/* Computador (mockup): Chances e "Quanto falta" na coluna da direita, acima da ficha */}
+              {isDesktop && data && <ClubChances teamId={teamId} leagueId={leagueId} season={season} accent={accent} leagueName={lp.name || undefined} division={lp.division} variant="side" />}
               <ClubFicha row={club} loading={clubLoading && !error} competitions={fichaComps} />
             </aside>
           </main>
