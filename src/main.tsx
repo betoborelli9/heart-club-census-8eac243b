@@ -2,6 +2,7 @@ import { createRoot } from "react-dom/client";
 import "./i18n";
 import App from "./App.tsx";
 import "./index.css";
+import { startMotion } from "./lib/motion";
 
 // Registro incondicional do Service Worker — só habilita instalabilidade
 // PWA e deixa pronto para push; não pede permissão nem cacheia nada (ver
@@ -25,3 +26,4 @@ window.addEventListener("vite:preloadError", () => {
 });
 
 createRoot(document.getElementById("root")!).render(<App />);
+startMotion();

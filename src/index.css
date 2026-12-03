@@ -1,4 +1,6 @@
-@import url('https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Inter:wght@400;500;600;700;900&display=swap');
+/* Design novo Heart Club: tokens e movimento (fonte única). Fontes Barlow Condensed + Inter carregadas no index.html */
+@import "./styles/hc-tokens.css";
+@import "./styles/hc-motion.css";
 
 @tailwind base;
 @tailwind components;
@@ -6,26 +8,26 @@
 
 @layer base {
   :root {
-    --background: 0 0% 0%;
-    --foreground: 0 0% 95%;
-    --card: 0 0% 6%;
-    --card-foreground: 0 0% 95%;
-    --popover: 0 0% 6%;
-    --popover-foreground: 0 0% 95%;
-    --primary: 24 100% 50%;
-    --primary-foreground: 0 0% 100%;
-    --secondary: 0 0% 12%;
-    --secondary-foreground: 0 0% 95%;
-    --muted: 0 0% 12%;
-    --muted-foreground: 0 0% 55%;
-    --accent: 24 100% 50%;
-    --accent-foreground: 0 0% 100%;
+    --background: 240 4% 4%;        /* --hc-bg #0B0B0C */
+    --foreground: 0 0% 96%;         /* --hc-text #F5F5F5 */
+    --card: 240 5% 9%;              /* --hc-surface #151517 */
+    --card-foreground: 0 0% 96%;
+    --popover: 240 5% 9%;
+    --popover-foreground: 0 0% 96%;
+    --primary: 25 100% 50%;         /* --hc-orange #FF6B00 */
+    --primary-foreground: 240 4% 4%; /* texto sobre laranja: sempre preto */
+    --secondary: 240 5% 14%;        /* --hc-surface-3 */
+    --secondary-foreground: 0 0% 96%;
+    --muted: 240 5% 14%;
+    --muted-foreground: 240 5% 65%; /* --hc-muted #A1A1AA (contraste 4.5:1) */
+    --accent: 25 100% 50%;
+    --accent-foreground: 240 4% 4%;
     --destructive: 0 62.8% 50%;
     --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 14%;
-    --input: 0 0% 14%;
-    --ring: 24 100% 50%;
-    --radius: 0.75rem;
+    --border: 240 3% 12%;           /* ~ --hc-line sobre o fundo */
+    --input: 240 3% 16%;
+    --ring: 25 100% 50%;
+    --radius: 1rem;                 /* --r-field 16px */
     --sidebar-background: 0 0% 4%;
     --sidebar-foreground: 0 0% 90%;
     --sidebar-primary: 24 100% 50%;
@@ -60,11 +62,17 @@
   }
   body {
     @apply bg-background text-foreground;
-    font-family: 'Verdana', 'Geneva', sans-serif;
+    font-family: var(--font-body);
+    -webkit-font-smoothing: antialiased;
   }
-  h1, h2, h3, h4, h5, h6 {
-    font-family: 'Verdana', 'Geneva', sans-serif;
-    font-style: italic;
+  /* Títulos em Barlow Condensed, MAIÚSCULAS (DESIGN-SYSTEM.md, seção 2) */
+  h1, h2, h3 {
+    font-family: var(--font-display);
+    letter-spacing: .01em;
+    text-transform: uppercase;
+  }
+  h4, h5, h6 {
+    font-family: var(--font-body);
   }
 }
 
