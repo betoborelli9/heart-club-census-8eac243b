@@ -968,7 +968,20 @@
     "my_club_aria": "Volver a mi club del corazón",
     "tab_sim": "Simular",
     "tab_playoff": "Play-off",
-    "live_projection": "En vivo: proyección con el marcador actual"
+    "live_projection": "En vivo: proyección con el marcador actual",
+    "division": "{{n}}ª división",
+    "heart_club": "Tu club del corazón",
+    "go_my_club": "Ir a mi club",
+    "stadium_of": "Estadio {{name}}",
+    "pts_full": "Puntos",
+    "j_full": "Partidos",
+    "v_full": "Victorias",
+    "e_full": "Empates",
+    "d_full": "Derrotas",
+    "sg_full": "Diferencia",
+    "season_title": "Temporada",
+    "see_n_games": "Ver los {{n}} partidos",
+    "next_game": "Próximo partido"
   },
   "squad": {
     "error": "No se pudo cargar la plantilla ahora. Inténtalo de nuevo en unos instantes.",
@@ -1374,5 +1387,21 @@
     "search_club": "Buscar club",
     "close": "Cerrar",
     "share_census": "de los votos del censo"
+  },
+  "ficha": {
+    "title": "Ficha del club",
+    "fix": "Corregir",
+    "colors": "Colores",
+    "nickname": "Apodo",
+    "founded": "Fundación",
+    "city": "Ciudad",
+    "stadium": "Estadio",
+    "seats": "{{n}} lugares",
+    "competition": "Competición",
+    "competitions": "Competiciones",
+    "women": "Equipo femenino",
+    "yes": "Sí",
+    "no": "No",
+    "empty": "Aún no tenemos los datos de este club. Toca Corregir para enviarlos."
   }
 }

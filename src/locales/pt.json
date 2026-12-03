@@ -968,7 +968,20 @@
     "my_club_aria": "Voltar ao meu clube do coração",
     "tab_sim": "Simular",
     "tab_playoff": "Play-off",
-    "live_projection": "Ao vivo: projeção com o placar de agora"
+    "live_projection": "Ao vivo: projeção com o placar de agora",
+    "division": "{{n}}ª divisão",
+    "heart_club": "Seu clube do coração",
+    "go_my_club": "Ir para o meu clube",
+    "stadium_of": "Estádio {{name}}",
+    "pts_full": "Pontos",
+    "j_full": "Jogos",
+    "v_full": "Vitórias",
+    "e_full": "Empates",
+    "d_full": "Derrotas",
+    "sg_full": "Saldo",
+    "season_title": "Temporada",
+    "see_n_games": "Ver os {{n}} jogos",
+    "next_game": "Próximo jogo"
   },
   "squad": {
     "error": "Não foi possível carregar o elenco agora. Tente de novo em instantes.",
@@ -1374,5 +1387,21 @@
     "search_club": "Buscar clube",
     "close": "Fechar",
     "share_census": "dos votos do censo"
+  },
+  "ficha": {
+    "title": "Ficha do clube",
+    "fix": "Corrigir",
+    "colors": "Cores",
+    "nickname": "Apelido",
+    "founded": "Fundação",
+    "city": "Cidade",
+    "stadium": "Estádio",
+    "seats": "{{n}} lugares",
+    "competition": "Competição",
+    "competitions": "Competições",
+    "women": "Time feminino",
+    "yes": "Sim",
+    "no": "Não",
+    "empty": "Ainda não temos os dados deste clube. Toque em Corrigir para enviar."
   }
 }

@@ -968,7 +968,20 @@
     "my_club_aria": "Back to my favorite club",
     "tab_sim": "Simulate",
     "tab_playoff": "Play-off",
-    "live_projection": "Live: projection with the current score"
+    "live_projection": "Live: projection with the current score",
+    "division": "Division {{n}}",
+    "heart_club": "Your heart club",
+    "go_my_club": "Go to my club",
+    "stadium_of": "{{name}} Stadium",
+    "pts_full": "Points",
+    "j_full": "Played",
+    "v_full": "Wins",
+    "e_full": "Draws",
+    "d_full": "Losses",
+    "sg_full": "Goal diff.",
+    "season_title": "Season",
+    "see_n_games": "See all {{n}} games",
+    "next_game": "Next game"
   },
   "squad": {
     "error": "Couldn't load the squad right now. Please try again shortly.",
@@ -1374,5 +1387,21 @@
     "search_club": "Search club",
     "close": "Close",
     "share_census": "of the census votes"
+  },
+  "ficha": {
+    "title": "Club profile",
+    "fix": "Fix",
+    "colors": "Colors",
+    "nickname": "Nickname",
+    "founded": "Founded",
+    "city": "City",
+    "stadium": "Stadium",
+    "seats": "{{n}} seats",
+    "competition": "Competition",
+    "competitions": "Competitions",
+    "women": "Women's team",
+    "yes": "Yes",
+    "no": "No",
+    "empty": "We don't have this club's details yet. Tap Fix to send them."
   }
 }

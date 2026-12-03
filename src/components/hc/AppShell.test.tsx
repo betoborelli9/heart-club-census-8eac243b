@@ -33,9 +33,9 @@ describe("barra de baixo do celular", () => {
       expect(l.getAttribute("aria-label")).toBeTruthy();
     }
   });
-  it("Página do clube conta como Início; só aparece no celular", () => {
+  it("Página do clube conta como Jogos (mockup); só aparece no celular", () => {
     at("/clube/1?liga=71&temp=2026", <AppNavBar />);
-    expect(screen.getAllByRole("link").find((l) => l.getAttribute("aria-current") === "page")!.textContent).toBe("navbar.home");
+    expect(screen.getAllByRole("link").find((l) => l.getAttribute("aria-current") === "page")!.textContent).toBe("navbar.games");
     expect(screen.getByTestId("app-navbar").parentElement!.className).toContain("lg:hidden");
   });
 });

@@ -20,9 +20,10 @@ const DONE = new Set(["FT", "AET", "PEN"]);
 export type GamePhase = "live" | "break" | "done" | "postponed" | "cancelled" | "stale" | "scheduled";
 
 /** Em que pé está o jogo agora (com a mesma proteção contra dado velho de antes). */
-export function gamePhase(g: DayGame, now: number): GamePhase {
-  const stale = isStale(g as unknown as LeagueFixture, now);
-  const over3h = now - new Date(g.kickoff).getTime() > 3 * 3600 * 1000;
+export function gamePhase(g: DayGame, now: number, trustStatus = false): GamePhase {
+  // trustStatus: a Página do clube sempre seguiu o status do jogo como veio (dados do club-season, atualizados a cada 20 s)
+  const stale = !trustStatus && isStale(g as unknown as LeagueFixture, now);
+  const over3h = !trustStatus && now - new Date(g.kickoff).getTime() > 3 * 3600 * 1000;
   if (LIVE.has(g.status) && !stale && !over3h) return "live";
   if (BREAK.has(g.status) && !stale && !over3h) return "break";
   if (DONE.has(g.status) || ((LIVE.has(g.status) || BREAK.has(g.status)) && over3h)) return "done";
@@ -47,6 +48,10 @@ export default function GameLine({
   mainTeamId,
   onOpenTeam,
   showDate = true,
+  trustStatus = false,
+  showResult = false,
+  testId = "match-row",
+  className = "",
 }: {
   g: DayGame;
   now: number;
@@ -54,9 +59,14 @@ export default function GameLine({
   mainTeamId?: number | null;
   onOpenTeam: (teamId: number, leagueId: number, season: number | null) => void;
   showDate?: boolean;
+  trustStatus?: boolean;
+  /** Jogo encerrado: mostra V/E/D do time do torcedor (Página do clube). */
+  showResult?: boolean;
+  testId?: string;
+  className?: string;
 }) {
   const { t, language } = useTranslationApp();
-  const phase = gamePhase(g, now);
+  const phase = gamePhase(g, now, trustStatus);
   const hasScore = g.goals_home != null && g.goals_away != null;
   const showScore = hasScore && phase !== "scheduled" && phase !== "postponed" && phase !== "cancelled";
   const hot = phase === "live" || phase === "break";
@@ -66,6 +76,14 @@ export default function GameLine({
   const rn = roundNumber(g.round);
   const time = new Intl.DateTimeFormat(language, { hour: "2-digit", minute: "2-digit" }).format(new Date(g.kickoff));
   const side = mainTeamId ? (g.home_id === mainTeamId ? "home" : g.away_id === mainTeamId ? "away" : null) : null;
+  const result =
+    showResult && side && done && hasScore
+      ? (() => {
+          const mine = side === "home" ? (g.goals_home as number) : (g.goals_away as number);
+          const other = side === "home" ? (g.goals_away as number) : (g.goals_home as number);
+          return mine > other ? "V" : mine === other ? "E" : "D";
+        })()
+      : null;
 
   let status: React.ReactNode = null;
   if (phase === "live")
@@ -97,8 +115,8 @@ export default function GameLine({
 
   return (
     <li
-      className="rounded-card border border-white/[.07] bg-hc-surface px-3.5 py-3.5 lg:px-5 lg:py-4"
-      data-testid="match-row"
+      className={cn("rounded-card border border-white/[.07] bg-hc-surface px-3.5 py-3.5 lg:px-5 lg:py-4", className)}
+      data-testid={testId}
     >
       <div className="flex items-center justify-between gap-2 text-[14px] text-hc-muted lg:text-[15px]">
         <p className="min-w-0 truncate">
@@ -107,6 +125,15 @@ export default function GameLine({
           {showDate ? gameWhen(g.kickoff, language) : time}
           {status && <> · {status}</>}
         </p>
+        <span className="flex flex-none items-center gap-2">
+        {result && (
+          <span
+            className={cn("grid h-7 w-7 place-items-center rounded-full text-[13px] font-bold", result === "V" ? "bg-[var(--hc-success)] text-black" : result === "E" ? "bg-amber-500 text-black" : "bg-red-600 text-white")}
+            data-testid="game-result"
+          >
+            {result}
+          </span>
+        )}
         {side && (
           <span
             className={cn("flex-none rounded-full px-3 py-1 text-[13px] font-semibold", side === "home" ? "bg-[var(--hc-success-bg)] text-[var(--hc-success-text)]" : "bg-hc-surface-3 text-hc-text-2")}
@@ -115,6 +142,7 @@ export default function GameLine({
             {side === "home" ? t("jogos.home") : t("jogos.away")}
           </span>
         )}
+        </span>
       </div>
       <div className="mt-2.5 flex items-center gap-2 lg:gap-3">
         <Team id={g.home_id} name={g.home_name} logo={g.home_logo} strong={homeWon} />

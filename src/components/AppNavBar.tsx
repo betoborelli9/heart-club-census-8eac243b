@@ -16,8 +16,8 @@ import { isMasterEmail } from "@/lib/master";
 
 // rotas que também contam como o item (ex.: /clube/:id pertence a "Início"; /ranking e /estatisticas são o Ranking)
 export const NAV_MATCH: Record<string, (p: string) => boolean> = {
-  "/dashboard": (p) => p === "/dashboard" || p === "/noticias" || p.startsWith("/clube/"),
-  "/jogos": (p) => p === "/jogos",
+  "/dashboard": (p) => p === "/dashboard" || p === "/noticias",
+  "/jogos": (p) => p === "/jogos" || p.startsWith("/clube/"), // mockup: a Página do clube fica dentro de Jogos
   "/stats": (p) => p === "/stats" || p === "/ranking" || p === "/estatisticas",
   "/mapa-calor": (p) => p === "/mapa-calor",
   "/embaixador": (p) => p === "/embaixador" || p === "/embaixadores" || p === "/painel-embaixador",

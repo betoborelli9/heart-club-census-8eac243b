@@ -11,7 +11,8 @@ import { useTranslationApp } from "@/hooks/useTranslationApp";
 
 export const roundBtn = "hc-press grid h-11 w-11 place-items-center rounded-full bg-hc-surface-2 text-hc-text";
 
-export function ClubSearchSheet({ open, onClose }: { open: boolean; onClose: () => void }) {
+/** tab: aba da Página do clube que abre (a Página do clube mantém a aba em que o torcedor estava). */
+export function ClubSearchSheet({ open, onClose, tab = "jogos" }: { open: boolean; onClose: () => void; tab?: string }) {
   const { t } = useTranslationApp();
   const search = useClubSearch();
   const { openClub, busy, msg } = useOpenClub();
@@ -47,7 +48,7 @@ export function ClubSearchSheet({ open, onClose }: { open: boolean; onClose: () 
         results={search.results}
         loading={search.loading}
         open={search.query.trim().length >= 3}
-        onPick={(c) => openClub({ name: c.name, api_id: c.api_id }).then((ok) => ok && onClose())}
+        onPick={(c) => openClub({ name: c.name, api_id: c.api_id }, tab).then((ok) => ok && onClose())}
       />
       {msg && <p className="mt-3 text-sm text-hc-muted" role="status">{msg}</p>}
     </div>
