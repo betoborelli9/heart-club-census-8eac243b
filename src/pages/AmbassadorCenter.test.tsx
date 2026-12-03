@@ -164,20 +164,10 @@ describe("Embaixador — página única (visual novo)", () => {
     expect(shares).toEqual(["whatsapp", "telegram"]);
   });
 
-  it("avisos no WhatsApp: aparece sem telefone, some com 'Agora não' e não grava nada ao abrir", async () => {
+  it("avisos no WhatsApp: desligado até o dono decidir (a versão dele não pede telefone no Embaixador)", async () => {
     sessionStorage.clear();
-    renderPage();
-    expect(await screen.findByTestId("wa-alerts")).toBeTruthy();
-    fireEvent.click(screen.getByTestId("wa-later"));
-    expect(screen.queryByTestId("wa-alerts")).toBeNull();
-  });
-
-  it("avisos no WhatsApp: escondido quando a chave do Admin está desligada", async () => {
-    sessionStorage.clear();
-    flag.enabled = false;
     renderPage();
     await screen.findByTestId("disputa");
     expect(screen.queryByTestId("wa-alerts")).toBeNull();
-    flag.enabled = true;
   });
 });

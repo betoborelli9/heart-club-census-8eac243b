@@ -36,6 +36,11 @@ type Referral = { indicado_id: string; nome: string | null; voto_created_at: str
 
 const MEDALS = ["🥇", "🥈", "🥉"];
 const WA_LATER_KEY = "hc_wa_alerts_later";
+/**
+ * Cartão "Avisos no WhatsApp" (mockup tela 09): DESLIGADO até o dono decidir. Na versão dele o Embaixador abre direto, sem pedir
+ * telefone; o cartão voltaria a coletar o WhatsApp. Para ligar: true (continua dependendo da chave "Censo do Embaixador" do Admin).
+ */
+export const WA_ALERTS_APPROVED = false;
 
 /** "há 2 h", "há 3 dias" */
 export function timeAgoPt(iso: string | null | undefined, now: number = Date.now()): string {
@@ -255,7 +260,7 @@ export default function AmbassadorCenter() {
   const missing = iAmLeader ? 0 : Math.max(1, leaderN - (me?.indicados ?? 0) + 1);
   const leaderDays = disputa?.leader_days;
 
-  const showWa = waFlag.enabled && !profile?.telefone && !waLater;
+  const showWa = WA_ALERTS_APPROVED && waFlag.enabled && !profile?.telefone && !waLater;
 
   const card = "rounded-card-lg border border-white/[.07] bg-hc-surface p-[22px]";
   const h2 = "font-display text-[22px] font-bold uppercase leading-tight";
