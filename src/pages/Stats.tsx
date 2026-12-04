@@ -466,8 +466,8 @@ const Stats = () => {
           <ClubLogo clubName={r.club} src={logoFor(r.club)} alt={r.club} className="!h-[72%] !w-[72%] object-contain" />
         </span>
         <div className="min-w-0 flex-1">
-          <p className="flex min-w-0 items-baseline gap-1 text-[16px] lg:text-[17px]">
-            <span className="min-w-0 truncate font-semibold text-hc-text">{clubDisplayName(r.club)}</span>
+          <p className="flex min-w-0 flex-wrap items-baseline gap-x-1 text-[16px] lg:text-[17px]">
+            <span className="max-w-full flex-none truncate font-semibold text-hc-text">{clubDisplayName(r.club)}</span>
             {mine && <span className="sr-only"> · {t("ranking.new.your_team")}</span>}
             {tie && <span className="flex-none text-[13px] text-hc-muted lg:text-[14px]">· {t("ranking.new.tie")}</span>}
             {!tie && showNumbers && r.growth_7d > 0 && <span className="flex-none text-[13px] text-hc-muted lg:text-[14px]">· {t("ranking.new.grow_week", { n: r.growth_7d })}</span>}

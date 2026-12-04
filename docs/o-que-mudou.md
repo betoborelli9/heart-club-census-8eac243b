@@ -189,3 +189,14 @@ Registro em português simples de cada mudança do design novo. Tudo isso está 
 > **Abas e menu do computador:** o fundo do item ativo desliza até o novo (menu do topo, Ranking, Mapa de calor, Página do clube).
 > **Troca de tela:** o conteúdo novo aparece suave (só opacidade). Enquanto a tela carrega, a rodinha só surge se demorar mais de meio segundo.
 > **Cartões grandes:** sobem e aparecem em cascata quando entram na tela (cartão dentro de cartão e modais ficam de fora).
+
+## Últimas telas no visual novo (03/12/2026)
+
+Mesmo funcionamento de antes em todas — só o visual mudou (cada uma ganhou teste que confere isso).
+
+- **Notícias:** saiu o cabeçalho antigo que aparecia duplicado; voltar + título; clubes em botões como em Jogos; notícia em destaque na cor do time com as 3 listras; no computador, 2 colunas.
+- **Notificações:** as 4 chaves com ícone e o botão "Ativar no navegador" em cartões. Interruptor novo (laranja, bolinha branca), usado também no Corrigir dados.
+- **Privacidade e Termos:** o texto jurídico é exatamente o mesmo; agora num cartão de leitura confortável e, no computador, com um índice das seções ao lado.
+- **Gerenciar meus dados:** mesmos e-mails ao DPO e o mesmo pedido de ocultação, sempre com "Tem certeza?" antes.
+- **Página 404:** estava em inglês; agora em pt/en/es, com o logo e o botão "Voltar ao início".
+- **Nomes cortados no celular:** em Jogos o nome do time pode usar 2 linhas ("Aparecidense" inteiro); no Ranking o "· empate" desce para a linha de baixo ("Vasco da Gama", "Goiatuba EC" inteiros).

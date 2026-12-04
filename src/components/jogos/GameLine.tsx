@@ -101,13 +101,13 @@ export default function GameLine({
     <button
       type="button"
       onClick={() => id && onOpenTeam(id, g.league_id, g.season)}
-      className={cn("flex min-w-0 flex-1 items-center gap-2 lg:gap-2.5", right ? "justify-start text-left" : "flex-row-reverse justify-start text-right")}
+      className={cn("flex min-w-0 flex-1 items-center gap-1.5 lg:gap-2.5", right ? "justify-start text-left" : "flex-row-reverse justify-start text-right")}
       aria-label={name || ""}
     >
-      <span className="grid h-9 w-9 flex-none place-items-center rounded-full bg-hc-surface-3 lg:h-11 lg:w-11">
+      <span className="grid h-8 w-8 flex-none place-items-center rounded-full bg-hc-surface-3 lg:h-11 lg:w-11">
         <ClubLogo src={logo || undefined} alt={name || ""} clubName={name || undefined} className="!h-[72%] !w-[72%] object-contain" />
       </span>
-      <span className={cn("min-w-0 truncate text-[15px] lg:text-[18px]", strong || (id != null && id === mainTeamId) ? "font-semibold text-hc-text" : done ? "text-hc-text-2" : "text-hc-text")}>
+      <span className={cn("line-clamp-2 min-w-0 hyphens-auto break-words text-[14px] leading-tight lg:text-[18px]", strong || (id != null && id === mainTeamId) ? "font-semibold text-hc-text" : done ? "text-hc-text-2" : "text-hc-text")}>
         {clubDisplayName(name || "")}
       </span>
     </button>
