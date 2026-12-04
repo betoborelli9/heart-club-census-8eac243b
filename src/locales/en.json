@@ -1569,5 +1569,10 @@
     "yes": "Yes",
     "no": "No",
     "empty": "We don't have this club's details yet. Tap Fix to send them."
+  },
+  "notfound": {
+    "title": "Page not found",
+    "desc": "This address doesn't exist or has moved. Head back home and keep cheering.",
+    "home": "Back to home"
   }
 }

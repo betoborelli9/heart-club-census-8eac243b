@@ -1569,5 +1569,10 @@
     "yes": "Sí",
     "no": "No",
     "empty": "Aún no tenemos los datos de este club. Toca Corregir para enviarlos."
+  },
+  "notfound": {
+    "title": "Página no encontrada",
+    "desc": "Esta dirección no existe o cambió de lugar. Vuelve al inicio y sigue alentando.",
+    "home": "Volver al inicio"
   }
 }
