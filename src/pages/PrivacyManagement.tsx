@@ -125,7 +125,7 @@ const PrivacyManagement = () => {
                   <button
                     type="button"
                     disabled={loading}
-                    className="hc-press mt-5 flex h-12 w-full items-center justify-center gap-2 rounded-full border border-hc-red/60 px-6 text-[16px] font-bold text-hc-red-text hover:bg-hc-red/10 disabled:opacity-50 lg:w-auto"
+                    className="hc-press mt-5 flex min-h-12 w-full items-center justify-center gap-2 rounded-full border border-hc-red/60 px-5 py-3 text-center text-[15px] font-bold leading-tight lg:text-[16px] text-hc-red-text hover:bg-hc-red/10 disabled:opacity-50 lg:w-auto"
                     data-testid="privacy-request"
                   >
                     {loading && <Loader2 className="h-4 w-4 animate-spin" />}
