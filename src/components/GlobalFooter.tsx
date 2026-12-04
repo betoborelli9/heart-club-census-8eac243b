@@ -1,15 +1,16 @@
 /**
  * [CAMINHO]: src/components/GlobalFooter.tsx
- * [DESCRIÇÃO]: Rodapé global com links LGPD (Privacidade, Termos, Gerenciar dados).
- * Oculto nas mesmas rotas de fluxo crítico (splash/login/voting).
+ * [DESCRIÇÃO]: Rodapé do design novo (mockup aprovado): "Heart Club © ano" + Privacidade, Termos, Meus dados, Enviar sugestão,
+ * Seja parceiro. No celular termina com 130 px livres para nunca ficar atrás da barra de baixo (bug #5).
+ * Oculto nas telas de fluxo (entrada, voto, simpatias) e no admin.
  */
 import { useState } from "react";
 import { Link, useLocation } from "react-router-dom";
-import { ShieldCheck } from "lucide-react";
 import PartnerRequestDialog from "@/components/partner/PartnerRequestDialog";
 import { useTranslationApp } from "@/hooks/useTranslationApp";
+import { openFeedback } from "@/lib/feedback-bus";
 
-const HIDE_ROUTES = ["/", "/splash", "/login", "/verify", "/voting", "/profile-setup", "/convite", "/entrar", "/confirmar-voto"];
+const HIDE_ROUTES = ["/", "/splash", "/login", "/verify", "/voting", "/profile-setup", "/convite", "/entrar", "/confirmar-voto", "/simpatias"];
 
 const GlobalFooter = () => {
   const { pathname } = useLocation();
@@ -18,27 +19,31 @@ const GlobalFooter = () => {
   if (HIDE_ROUTES.includes(pathname)) return null;
   if (pathname.startsWith("/admin") || pathname.startsWith("/debug")) return null;
 
+  const link = "text-hc-muted transition-colors hover:text-hc-text";
   return (
-    <footer className="mt-12 border-t border-border/30 bg-black/40 px-4 py-6 text-center text-xs text-muted-foreground">
-      <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2">
-        <span className="inline-flex items-center gap-1">
-          <ShieldCheck className="w-3.5 h-3.5 text-primary" /> Heart Club © {new Date().getFullYear()}
-        </span>
-        <Link to="/privacidade" className="hover:text-primary transition-colors">
-          Política de Privacidade
-        </Link>
-        <Link to="/termos" className="hover:text-primary transition-colors">
-          Termos de Uso
-        </Link>
-        <Link to="/gerenciar-dados" className="hover:text-primary transition-colors">
-          Gerenciar meus Dados
-        </Link>
-        <button type="button" onClick={() => setPartnerOpen(true)} className="hover:text-primary transition-colors">
-          {t("partner.footer_link")}
-        </button>
+    <footer className="mx-auto mt-12 max-w-container px-5 pb-[150px] lg:px-8 lg:pb-8" data-testid="global-footer">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-t border-white/[.07] pt-6 text-sm text-hc-faint">
+        <span>Heart Club © {new Date().getFullYear()}</span>
+        <div className="flex flex-wrap gap-x-5 gap-y-2">
+          <Link to="/privacidade" className={link}>
+            {t("hc_shell.footer_privacy")}
+          </Link>
+          <Link to="/termos" className={link}>
+            {t("hc_shell.footer_terms")}
+          </Link>
+          <Link to="/gerenciar-dados" className={link}>
+            {t("hc_shell.footer_data")}
+          </Link>
+          <button type="button" onClick={() => openFeedback()} className={link} data-testid="footer-feedback">
+            {t("hc_shell.menu_feedback")}
+          </button>
+          <button type="button" onClick={() => setPartnerOpen(true)} className={link}>
+            {t("hc_shell.menu_partner")}
+          </button>
+        </div>
       </div>
+      <p className="mt-3 text-[13px] text-hc-faint">{t("hc_shell.footer_lgpd")}</p>
       <PartnerRequestDialog open={partnerOpen} onOpenChange={setPartnerOpen} />
-      <p className="mt-2 opacity-60">Em conformidade com a LGPD (Lei 13.709/2018).</p>
     </footer>
   );
 };

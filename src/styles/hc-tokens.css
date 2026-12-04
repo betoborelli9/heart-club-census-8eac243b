@@ -1,0 +1,88 @@
+/* =====================================================================
+   HEART CLUB · TOKENS DO SISTEMA VISUAL
+   Fonte única de cores, tipografia, espaçamento, raios e sombras.
+   Não use cor, tamanho ou raio fora daqui. Se faltar algo, crie o token aqui.
+   Animações e microinterações: motion.css (DESIGN-SYSTEM.md, seção 9).
+   ===================================================================== */
+
+
+:root {
+  /* ---------- Camada 1: marca Heart Club (fixa) ---------- */
+  --hc-bg:            #0B0B0C;  /* fundo de todas as telas */
+  --hc-surface:       #151517;  /* card */
+  --hc-surface-2:     #1A1A1D;  /* botão-ícone, callout neutro, card elevado */
+  --hc-surface-3:     #232326;  /* trilho de barra, chip neutro, etiqueta */
+  --hc-surface-4:     #2A2A2E;  /* avatar, passo inativo, chip ativo escuro */
+  --hc-line:          rgba(255,255,255,.07);  /* borda de card e divisória */
+  --hc-line-strong:   rgba(255,255,255,.12);  /* borda de campo de texto */
+  --hc-line-button:   rgba(255,255,255,.16);  /* borda de botão secundário */
+  --hc-dashed:        #3F3F46;  /* borda tracejada de vaga livre */
+
+  --hc-text:          #F5F5F5;  /* texto principal */
+  --hc-text-2:        #D4D4D8;  /* texto forte secundário, ícones de nav */
+  --hc-text-3:        #C4C4CC;  /* parágrafo de apoio */
+  --hc-muted:         #A1A1AA;  /* legenda, metadado */
+  --hc-faint:         #8E8E95;  /* rodapé, nota pequena */
+  --hc-off:           #71717A;  /* barra de rival, "×" e "VS", desativado */
+
+  --hc-orange:        #FF6B00;  /* ação principal, item ativo, destaque */
+  --hc-orange-text:   #FF8A3D;  /* link e texto laranja sobre escuro */
+  --hc-orange-soft:   #FFB37A;  /* ponto do mapa, barra "campeão" */
+  --hc-orange-bg:     #1D1410;  /* fundo de linha/card selecionado */
+  --hc-orange-bg-2:   #1A120B;  /* fundo de callout laranja */
+  --hc-orange-line:   rgba(255,107,0,.35); /* borda de callout laranja */
+  --hc-on-orange:     #0B0B0C;  /* texto/ícone sobre laranja (sempre preto) */
+
+  --hc-success:       #22C55E;
+  --hc-success-bg:    #0F1F16;
+  --hc-success-line:  rgba(34,197,94,.35);
+  --hc-success-text:  #BBF7D0;
+
+  --hc-whatsapp:      #1F7A4D;
+  --hc-telegram:      #1D6FA5;
+
+  /* Escala do mapa de calor (do vazio ao mais forte) */
+  --heat-0: #1E1E22; --heat-1: #2E1E14; --heat-2: #3A2414; --heat-3: #6B3210;
+  --heat-4: #8A3F0D; --heat-5: #E85F00; --heat-6: #FF6B00; --heat-7: #FFB37A;
+
+  /* ---------- Camada 2: clube do torcedor (troca por usuário) ---------- */
+  --club-primary:     #D7141A;  /* vem do cadastro do clube */
+  --club-secondary:   #FFFFFF;  /* vem do cadastro do clube */
+  --club-on:          #FFFFFF;  /* texto sobre a cor do clube: sempre branco */
+  --club-overlay:     rgba(0,0,0,.28); /* pílulas e caixas sobre a cor do clube */
+  --club-overlay-2:   rgba(0,0,0,.25); /* faixa de números sobre a cor do clube */
+
+  /* ---------- Tipografia ---------- */
+  --font-display: "Barlow Condensed", system-ui, sans-serif; /* títulos e números, sempre MAIÚSCULAS */
+  --font-body:    "Inter", system-ui, sans-serif;
+
+  /* tamanhos (px). Nunca abaixo de 12. */
+  --fs-12: 12px; --fs-13: 13px; --fs-14: 14px; --fs-15: 15px; --fs-16: 16px;
+  --fs-display-22: 22px; --fs-display-24: 24px; --fs-display-28: 28px;
+  --fs-display-30: 30px; --fs-display-34: 34px; --fs-display-40: 40px;
+  --fs-display-44: 44px; --fs-display-56: 56px; --fs-display-64: 64px;
+  --fs-display-72: 72px; --fs-display-88: 88px; --fs-display-96: 96px;
+
+  /* ---------- Espaço, raio, sombra ---------- */
+  --space-page-mobile: 20px;
+  --space-page-desktop: 32px;
+  --container: 1240px;
+
+  --r-field: 16px;   /* campo de texto, botão-quadrado */
+  --r-input-lg: 18px;/* busca grande */
+  --r-row: 18px;     /* linha de lista/jogo */
+  --r-tile: 20px;    /* stat, tile de time */
+  --r-card: 24px;    /* card mobile */
+  --r-card-lg: 28px; /* card de seção */
+  --r-hero: 32px;    /* hero desktop, card grande */
+  --r-pill: 999px;
+
+  --shadow-nav:   0 12px 40px rgba(0,0,0,.6);
+  --shadow-crest: 0 10px 30px rgba(0,0,0,.25);
+
+  --touch: 44px;     /* alvo mínimo de toque */
+  --btn-h: 56px;     /* botão principal */
+}
+
+body { margin: 0; background: var(--hc-bg); color: var(--hc-text); font-family: var(--font-body); font-size: 15px; line-height: 1.45; }
+.hc-display { font-family: var(--font-display); letter-spacing: .01em; text-transform: uppercase; }

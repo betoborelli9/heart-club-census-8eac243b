@@ -18,18 +18,22 @@ vi.mock("@/integrations/supabase/client", () => ({
       const q: any = {
         select: () => q,
         eq: () => q,
-        maybeSingle: () => Promise.resolve({ data: { cor_primaria: "#E30613", cor_secundaria: "#000000", estadio_nome: "Estádio OBA" }, error: null }),
+        maybeSingle: () =>
+          Promise.resolve({
+            data: { cor_primaria: "#E30613", cor_secundaria: "#000000", cor_terciaria: null, cor_quarta: null, estadio_nome: "Estádio OBA", estadio_capacidade: 11788, mascote: "Tigrão", fundado: 1943, cidade: "Goiânia, Goiás", pais: "Brazil", tem_feminino: true },
+            error: null,
+          }),
       };
       return q;
     },
   },
 }));
-vi.mock("@/hooks/useTranslationApp", () => ({ useTranslationApp: () => ({ t: (k: string) => k, language: "pt" }) }));
+vi.mock("@/hooks/useTranslationApp", () => ({ useTranslationApp: () => ({ t: (k: string, o?: any) => (o ? `${k}:${JSON.stringify(o)}` : k), language: "pt" }) }));
 vi.mock("@/hooks/useClubTheme", () => ({ useClubTheme: () => ({ primaryHex: "#111111", secondaryHex: "#2a2a2a" }) }));
 vi.mock("@/components/ClubLogo", () => ({ ClubLogo: () => null }));
 vi.mock("@/contexts/ViewedClubContext", () => ({ useViewedClubOptional: () => state.viewed }));
-vi.mock("@/components/dashboard/ClubSearch", () => ({
-  ClubSearch: ({ onSelect }: any) => <button data-testid="fake-search" onClick={() => onSelect({ name: "Newcastle", api_id: 34 })}>buscar</button>,
+vi.mock("@/components/hc/ClubSearchSheet", () => ({
+  ClubSearchSheet: ({ open, tab }: any) => (open ? <div data-testid="search-sheet" data-tab={tab} /> : null),
 }));
 
 import { clearPrognosisCache } from "@/hooks/useLeaguePrognosis";
@@ -78,6 +82,8 @@ describe("Página do clube — temporada completa", () => {
     expect(state.invokes[0]).toEqual({ name: "club-season", body: { teamId: 142, leagueId: 72, season: 2026 } });
     expect(screen.getAllByText("Vila Nova").length).toBeGreaterThan(0);
     await waitFor(() => expect(screen.getByTestId("club-hero").getAttribute("data-primary")).toBe("#E30613")); // cor do clube no cabeçalho
+    expect(screen.getByTestId("club-hero-stripes")).toBeTruthy(); // regra do dono: as 3 listras
+    fireEvent.click(screen.getAllByTestId("filter-all")[0]);
     expect(screen.getAllByTestId("game-row").length + screen.getAllByTestId("game-next").length).toBe(5);
     // resultado do ponto de vista do Vila: V, E, D
     expect(screen.getAllByTestId("game-result").map((e) => e.textContent)).toEqual(["D", "E", "V"]); // mais recente primeiro
@@ -87,17 +93,23 @@ describe("Página do clube — temporada completa", () => {
     renderAt();
     await screen.findByTestId("game-next");
     expect(screen.getByTestId("game-minute").textContent).toBe("63'");
-    expect(screen.getAllByTestId("game-score").map((e) => e.textContent)).toEqual(["0 - 2", "1 - 1", "2 - 0"]);
+    expect(screen.getByTestId("game-next").textContent).toContain("1 – 0");
+    fireEvent.click(screen.getAllByTestId("filter-done")[0]);
+    await waitFor(() => expect(screen.getAllByTestId("game-row").length).toBe(3));
+    expect(screen.getAllByTestId("game-row").map((r) => within(r).getByTestId("row-score").textContent)).toEqual(["0 – 2", "1 – 1", "2 – 0"]);
   });
 
   it("filtros: Jogados e Próximos", async () => {
     renderAt();
     await screen.findByTestId("game-next");
-    fireEvent.click(screen.getByText("clube.f_done"));
-    await waitFor(() => expect(screen.getAllByTestId("game-score").length).toBe(3));
+    // padrão (mockup): "Próximos" — destaque do próximo jogo + os outros que faltam
+    expect(screen.getAllByTestId("filter-next")[0].getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getAllByTestId("game-row").length).toBe(1);
+    fireEvent.click(screen.getAllByTestId("filter-done")[0]);
+    await waitFor(() => expect(screen.getAllByTestId("game-result").length).toBe(3));
     expect(screen.queryByTestId("game-next")).toBeNull();
-    fireEvent.click(screen.getByText("clube.f_next"));
-    await waitFor(() => expect(screen.queryAllByTestId("game-score").length).toBe(0));
+    fireEvent.click(screen.getAllByTestId("filter-next")[0]);
+    await waitFor(() => expect(screen.queryAllByTestId("game-result").length).toBe(0));
     expect(screen.getByTestId("game-next")).toBeTruthy();
   });
 
@@ -143,38 +155,18 @@ describe("Página do clube — temporada completa", () => {
     expect(await screen.findByTestId("squad")).toBeTruthy();
   });
 
-  it("pesquisar outro clube: a lupa abre a busca e o clube escolhido abre no campeonato principal, na mesma aba", async () => {
-    state.standings = {
-      team: { id: 34, name: "Newcastle", logo: null },
-      competitions: [
-        { leagueId: 48, season: 2026, leagueName: "League Cup", country: "England", standings: [] },
-        { leagueId: 2, season: 2026, leagueName: "UEFA Champions League", country: "World", standings: new Array(36).fill(0) },
-        { leagueId: 39, season: 2026, leagueName: "Premier League", country: "England", standings: new Array(20).fill(0) },
-      ],
-    };
+  it("pesquisar outro clube: a lupa abre a busca em tela cheia, que abre o clube escolhido na mesma aba", async () => {
     renderAt("/clube/142?liga=72&temp=2026&aba=chances");
     await screen.findByTestId("club-summary");
-    expect(screen.queryByTestId("club-search")).toBeNull();
+    expect(screen.queryByTestId("search-sheet")).toBeNull();
     fireEvent.click(screen.getByTestId("club-search-toggle"));
-    fireEvent.click(await screen.findByTestId("fake-search"));
-    await waitFor(() => expect(state.invokes.some((i) => i.name === "club-season" && i.body.teamId === 34 && i.body.leagueId === 39)).toBe(true));
-    expect(state.invokes.find((i) => i.name === "league-standings")?.body).toEqual({ clubName: "Newcastle", teamId: 34 });
-    expect(screen.getByTestId("tab-chances")).toBeTruthy(); // continua na aba Chances
-  });
-
-  it("pesquisar clube sem campeonato ativo mostra aviso e não troca de página", async () => {
-    state.standings = { team: { id: 999, name: "Clube Amador", logo: null }, competitions: [] };
-    renderAt();
-    await screen.findByTestId("club-summary");
-    fireEvent.click(screen.getByTestId("club-search-toggle"));
-    fireEvent.click(await screen.findByTestId("fake-search"));
-    expect(await screen.findByTestId("club-search-msg")).toBeTruthy();
-    expect(state.invokes.filter((i) => i.name === "club-season").length).toBe(1);
+    expect(screen.getByTestId("search-sheet").getAttribute("data-tab")).toBe("chances"); // continua na aba Chances
   });
 
   it("ordem dos jogos: os que faltam primeiro (do mais próximo ao mais distante) e os já realizados por último, do mais recente ao mais antigo", async () => {
     renderAt();
     await screen.findByTestId("club-summary");
+    fireEvent.click(screen.getAllByTestId("filter-all")[0]);
     const rows = screen.getAllByTestId(/^game-(next|row)$/).map((e) => e.textContent || "");
     expect(rows.length).toBe(5);
     expect(rows[0]).toContain("Time 13"); // ao vivo agora
@@ -186,12 +178,15 @@ describe("Página do clube — temporada completa", () => {
     expect(heads).toEqual(["clube.upcoming", "clube.played"]);
   });
 
-  it("casa/fora aparece em branco e legível", async () => {
+  it("casa/fora aparece em pílula legível (Casa em verde, Fora em cinza claro), no destaque e em cada jogo", async () => {
     renderAt();
     await screen.findByTestId("club-summary");
-    const v = screen.getAllByTestId("game-venue")[0];
-    expect(v.className).toContain("text-white");
-    expect(v.className).not.toContain("text-white/");
+    const v = screen.getByTestId("game-venue");
+    expect(v.textContent).toBe("clube.home"); // ao vivo: Vila em casa
+    expect(v.className).toContain("hc-success-text");
+    const row = screen.getAllByTestId("row-side")[0];
+    expect(row.textContent).toBe("jogos.away"); // próximo: fora
+    expect(row.className).toContain("text-hc-text-2");
   });
 
   it("jogo em andamento: o topo mostra a projeção ao vivo (pontos e jogos com o placar de agora) com o aviso AO VIVO", async () => {
@@ -224,7 +219,7 @@ describe("Página do clube — temporada completa", () => {
     await screen.findByTestId("club-summary");
     fireEvent.click(screen.getByTestId("club-heart-btn"));
     await waitFor(() => expect(state.invokes.some((i) => i.name === "club-season" && i.body.teamId === 127 && i.body.leagueId === 71)).toBe(true));
-    expect(state.invokes.find((i) => i.name === "league-standings")?.body).toEqual({ clubName: "Flamengo", teamId: 127 });
+    expect(state.invokes.some((i) => i.name === "league-standings" && i.body.clubName === "Flamengo" && i.body.teamId === 127)).toBe(true);
   });
 
   it("botão 'Meu clube' não aparece na página do próprio clube do coração nem sem time do coração", async () => {
@@ -239,22 +234,64 @@ describe("Página do clube — temporada completa", () => {
     expect(screen.queryByTestId("club-heart-btn")).toBeNull();
   });
 
-  it("topo da página não estica no computador: conteúdo centralizado na mesma largura das abas (max-w-xl)", async () => {
+  it("topo não estica no computador: fica na largura do conteúdo (max-w-container), com o resumo dentro do topo", async () => {
     renderAt();
     await screen.findByTestId("club-summary");
-    const inner = screen.getByTestId("club-hero-inner");
-    expect(inner.className).toContain("max-w-xl");
-    expect(inner.className).toContain("mx-auto");
-    expect(inner.contains(screen.getByTestId("club-summary"))).toBe(true);
+    const hero = screen.getByTestId("club-hero");
+    expect(hero.parentElement!.className).toContain("max-w-container");
+    expect(screen.getByTestId("club-hero-inner").contains(screen.getByTestId("club-summary"))).toBe(true);
   });
 
-  it("botão Meu clube fica centralizado e com largura própria (não estica de ponta a ponta)", async () => {
+  it("no outro clube: 'Ir para o meu clube' com largura própria; no clube do coração: pílula 'Seu clube do coração'", async () => {
     state.viewed = { heartClubName: "Flamengo", heartClubId: 127 };
-    renderAt();
+    const first = renderAt();
     await screen.findByTestId("club-summary");
     const btn = screen.getByTestId("club-heart-btn");
-    expect(btn.className).toContain("max-w-[220px]");
+    expect(btn.textContent).toBe("clube.go_my_club");
     expect(btn.className).not.toContain("flex-1");
+    expect(screen.queryByTestId("club-heart-pill")).toBeNull();
+    first.unmount();
+    state.viewed = { heartClubName: "Vila Nova", heartClubId: 142 };
+    renderAt();
+    expect((await screen.findByTestId("club-heart-pill")).textContent).toBe("clube.heart_club");
+  });
+
+  it("resumo com os nomes por inteiro (Pontos, Jogos, Vitórias, Empates, Derrotas, Saldo), forma recente e aproveitamento", async () => {
+    renderAt();
+    const sumEl = await screen.findByTestId("club-summary");
+    for (const k of ["pts_full", "j_full", "v_full", "e_full", "d_full", "sg_full"]) expect(sumEl.textContent).toContain(`clube.${k}`);
+    expect(screen.getByTestId("club-form").textContent).toBe("VED");
+    expect(screen.getByTestId("club-pct").textContent).toContain("44%");
+  });
+
+  it("FICHA DO CLUBE: cores, apelido, fundação, cidade, estádio com capacidade, competição, time feminino e 'Corrigir'", async () => {
+    renderAt();
+    const ficha = await screen.findByTestId("club-ficha");
+    await waitFor(() => expect(within(ficha).getByTestId("ficha-apelido").textContent).toContain("Tigrão"));
+    expect(within(ficha).getByTestId("ficha-colors").children.length).toBe(2);
+    expect(within(ficha).getByTestId("ficha-fundacao").textContent).toContain("1943");
+    expect(within(ficha).getByTestId("ficha-cidade").textContent).toContain("Goiânia, GO");
+    expect(within(ficha).getByTestId("ficha-estadio").textContent).toContain("Estádio OBA");
+    expect(within(ficha).getByTestId("ficha-estadio").textContent).toContain("11.788");
+    expect(within(ficha).getByTestId("ficha-competicao").textContent).toContain("Serie B");
+    expect(within(ficha).getByTestId("ficha-feminino").textContent).toContain("ficha.yes");
+    expect(within(ficha).getByTestId("ficha-fix").getAttribute("href")).toBe("/correcao");
+  });
+
+  it("estádio que já começa com 'Estádio' não repete a palavra no topo", async () => {
+    renderAt();
+    expect((await screen.findByTestId("club-stadium")).textContent).toBe("Estádio OBA");
+  });
+
+  it("celular: mostra 5 jogos e 'Ver os N jogos' abre o resto", async () => {
+    state.payload = { ...payload(), games: Array.from({ length: 8 }, (_, i) => g(10 + i, i + 1, i % 2 ? 142 : 20 + i, i % 2 ? 20 + i : 142, null, null, "NS", i + 1)) };
+    renderAt();
+    await screen.findByTestId("club-summary");
+    const rows = screen.getAllByTestId("game-row");
+    expect(rows.length).toBe(7); // 1 no destaque + 7 na lista
+    expect(rows.filter((r) => r.className.includes("max-lg:hidden")).length).toBe(2);
+    fireEvent.click(screen.getByTestId("see-all-games"));
+    expect(screen.getAllByTestId("game-row").filter((r) => r.className.includes("max-lg:hidden")).length).toBe(0);
   });
 
   it("trocar de aba (Jogos, Chances, Simular, Elenco) volta ao topo da página", async () => {

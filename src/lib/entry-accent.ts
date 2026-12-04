@@ -41,3 +41,4 @@ export function entryAccent(club?: ClubColors): { main: string; strip: string[] 
   const second = colors.find((c) => c !== main) ?? main;
   return { main, strip: [colors[0], second, colors[0], second] };
 }
+

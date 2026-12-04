@@ -14,7 +14,7 @@ import { motion } from "framer-motion";
 import {
   Loader2, LogOut, Search, Globe, Flag, MapPin, Building2, Home,
   TrendingUp, TrendingDown, Trophy, Swords, Target, Share2, Copy, Sparkles, Crown, Zap,
-  Radar, Megaphone, Heart,
+  Radar, Megaphone, Heart, ChevronRight,
 } from "lucide-react";
 import ShareTropaModal from "@/components/dashboard/ShareTropaModal";
 import RivalsColumn from "@/components/dashboard/RivalsColumn";
@@ -33,15 +33,14 @@ import { scopeTotal, shareText } from "@/lib/vote-share";
 import { MasterTotalVotes } from "@/components/stats/MasterTotalVotes";
 import { getHistoricalRivals } from "@/lib/rivalries";
 import { useTranslationApp } from "@/hooks/useTranslationApp";
-import { TeamHeroBanner, TeamStrip } from "@/components/TeamHeroBanner";
-import { LeadersPodium, type PodiumEntry } from "@/components/stats/LeadersPodium";
-import LanguageSwitcher from "@/components/LanguageSwitcher";
-import { NotificationBell } from "@/components/notifications/NotificationBell";
+import { TeamStripes } from "@/components/TeamHeroBanner";
+import { ClubSearchSheet, roundBtn } from "@/components/hc/ClubSearchSheet";
+import { clubDisplayName, countryDisplayName } from "@/lib/display-names";
+import { cn } from "@/lib/utils";
+import { useSlidingIndicator } from "@/hooks/useSlidingIndicator";
 import { useTeamPalette } from "@/hooks/useTeamPalette";
 import { useVoteNumbers } from "@/hooks/useVoteNumbers";
 import { ordinalPt, percentText } from "@/lib/vote-visibility";
-import { HEART_ORANGE } from "@/lib/entry-accent";
-import logoImg from "@/assets/logo-384.png";
 
 // ─────────────────────────────────────────────────────────
 // Helpers
@@ -410,291 +409,305 @@ const Stats = () => {
   ).filter((p) => p.level === "global" || p.level === "country" || (p.level === "state" && (userVote.estado || level === "state")) || (p.level === "city" && (userVote.cidade || level === "city")) || (p.level === "neighborhood" && (userVote.bairro || level === "neighborhood")));
 
   const pctOf = (v: number) => percentText(v, shownTotal);
-  const leaders: PodiumEntry[] = shown.slice(0, 3).map((r) => ({
-    club: r.club,
-    logo: logoFor(r.club),
-    pct: pctOf(r.votes),
-    votesText: showNumbers ? `${fmt(r.votes)} ${t("ranking.table.votes_label")}` : null,
-    isMine: norm(r.club) === norm(clubName || ""),
-  }));
-  const rest = shown.slice(3);
+  const LIST_N = 9;
+  // posição com empate: quem tem os mesmos votos fica na mesma posição ("2 · empate", "2 · empate", depois 5)
+  const rankOf = (i: number) => 1 + shown.filter((x) => x.votes > shown[i].votes).length;
+  const tiedAt = (i: number) => shown.some((x, j) => j !== i && x.votes === shown[i].votes);
   const maxVotes = Math.max(1, shown[0]?.votes || 1);
-  const restVisible = showAll ? rest : rest.slice(0, 6);
-  const mineHidden = shownIdx >= 3 && !restVisible.some((r) => norm(r.club) === norm(clubName || ""));
+  const listVisible = showAll ? shown : shown.slice(0, LIST_N);
+  const mineHidden = shownIdx >= LIST_N && !showAll;
+  const myRank = shownIdx >= 0 ? rankOf(shownIdx) : null;
+  const myPct = shownRow ? pctOf(shownRow.votes) : null;
+  const second = shown[1];
+  const scopeKey = mode === "sympathy" ? "symp" : level === "global" ? "global" : level === "country" ? "country" : "in";
 
-  const subtitleParts = [team.nickname, team.city ? team.city.split(",").slice(0, 2).join(",").trim() : null, team.founded ? t("ranking.new.since", { year: team.founded }) : null].filter(Boolean);
+  const heroPill = !shownRow ? null : myRank === 1 && !(shown[1] && shown[1].votes === shownRow.votes) ? t("ranking.new.hero_lead") : (myRank ?? 99) <= 3 ? t("ranking.new.hero_podium") : t("ranking.new.hero_fight");
+  const heroLine = shownRow
+    ? [showNumbers ? t("ranking.new.votes", { count: shownRow.votes }) : null, myPct ? t("ranking.new.of_hc", { pct: myPct }) : null].filter(Boolean).join(" · ")
+    : t("ranking.new.no_row_msg");
 
-  const renderRow = (r: RankRow, rank: number) => {
+  // PRÓXIMAS METAS (antes: "Falta pouco para passar o…"): passar o de cima / defender a ponta, top 10 e o ranking do bairro
+  type Goal = { key: string; title: React.ReactNode; sub?: string | null; onClick: () => void; testId?: string };
+  const goalsList: Goal[] = [];
+  if (shownRow && shownAbove)
+    goalsList.push({
+      key: "pass",
+      testId: "goal-line",
+      title: <>{t("ranking.new.close_to")} {clubDisplayName(shownAbove.club)}</>,
+      sub: showNumbers ? t("ranking.new.goal_pass_votes", { count: shownAbove.votes - shownRow.votes + 1 }) : pctOf(shownAbove.votes) && myPct ? t("ranking.new.goal_pass_pct", { pct: pctOf(shownAbove.votes), mine: myPct }) : null,
+      onClick: () => setShareOpen(true),
+    });
+  else if (shownRow && shownIdx === 0)
+    goalsList.push({
+      key: "lead",
+      testId: "goal-line",
+      title: t("ranking.new.leader_msg"),
+      sub: second ? (showNumbers ? t("ranking.new.goal_second_votes", { count: shownRow.votes - second.votes }) : pctOf(second.votes) ? t("ranking.new.goal_second_pct", { pct: pctOf(second.votes) }) : null) : null,
+      onClick: () => setShareOpen(true),
+    });
+  else goalsList.push({ key: "none", testId: "goal-line", title: t("ranking.new.no_row_msg"), onClick: () => setShareOpen(true) });
+  if (shownRow && shownIdx > 9 && mode === "heart")
+    goalsList.push({ key: "top10", title: t("ranking.new.goal_top10"), sub: showNumbers && top10Row ? t("ranking.new.goal_pass_votes", { count: top10Row.votes - shownRow.votes + 1 }) : null, onClick: () => setShareOpen(true) });
+  if (mode === "heart" && level !== "neighborhood" && userVote.bairro)
+    goalsList.push({ key: "hood", title: t("ranking.new.goal_hood"), sub: t("ranking.new.goal_hood_sub"), onClick: () => { setLevelTouched(true); setLevel("neighborhood"); setScope({}); } });
+
+  const renderRow = (r: RankRow, i: number) => {
     const mine = norm(r.club) === norm(clubName || "");
     const pct = pctOf(r.votes);
+    const tie = tiedAt(i);
     return (
-      <div
+      <li
         key={r.club}
-        className={`flex items-center gap-3 rounded-2xl px-3 py-3 ${mine ? "border" : ""}`}
-        style={mine ? { borderColor: team.palette.accent, backgroundColor: `${team.palette.accent}1F` } : undefined}
+        className={cn("flex items-center gap-2.5 rounded-card px-2 py-3 lg:gap-3 lg:px-4", mine && "border border-hc-orange bg-[#1f1409]")}
         data-testid={mine ? "my-row" : "rank-row"}
       >
-        <span className="w-9 text-center text-base font-black text-white/60">{ordinalPt(rank)}</span>
-        <ClubLogo clubName={r.club} src={logoFor(r.club)} alt={r.club} size="sm" />
+        <span className={cn("w-7 flex-none text-center font-display text-[22px] font-extrabold", mine ? "text-hc-orange-text" : "text-hc-muted")}>{rankOf(i)}</span>
+        <span className="grid h-10 w-10 flex-none place-items-center rounded-full bg-hc-surface-3 lg:h-11 lg:w-11">
+          <ClubLogo clubName={r.club} src={logoFor(r.club)} alt={r.club} className="!h-[72%] !w-[72%] object-contain" />
+        </span>
         <div className="min-w-0 flex-1">
-          <div className="flex items-baseline justify-between gap-2">
-            <p className={`truncate text-base ${mine ? "font-black text-white" : "text-white/90"}`}>
-              {r.club}
-              {mine && <span> · {t("ranking.new.your_team")}</span>}
-            </p>
-            <span className="shrink-0 text-base text-white/70" data-testid="row-share">
-              {pct ?? ""}
-            </span>
+          <p className="flex min-w-0 flex-wrap items-baseline gap-x-1 text-[16px] lg:text-[17px]">
+            <span className="max-w-full flex-none truncate font-semibold text-hc-text">{clubDisplayName(r.club)}</span>
+            {mine && <span className="sr-only"> · {t("ranking.new.your_team")}</span>}
+            {tie && <span className="flex-none text-[13px] text-hc-muted lg:text-[14px]">· {t("ranking.new.tie")}</span>}
+            {!tie && showNumbers && r.growth_7d > 0 && <span className="flex-none text-[13px] text-hc-muted lg:text-[14px]">· {t("ranking.new.grow_week", { n: r.growth_7d })}</span>}
+          </p>
+          <div className="mt-2 h-1.5 w-full overflow-hidden rounded-full bg-hc-surface-3">
+            <div className="h-full rounded-full" style={{ width: `${Math.max(3, Math.round((r.votes / maxVotes) * 100))}%`, background: mine ? "var(--hc-orange)" : "var(--hc-off)" }} />
           </div>
-          <div className="mt-1.5 h-2 w-full overflow-hidden rounded-full bg-white/10">
-            <div className="h-full rounded-full" style={{ width: `${Math.max(3, Math.round((r.votes / maxVotes) * 100))}%`, backgroundColor: mine ? team.palette.accent : HEART_ORANGE }} />
-          </div>
-          {showNumbers && <p className="mt-0.5 text-[10px] text-white/40">{fmt(r.votes)} {t("ranking.table.votes_label")}</p>}
         </div>
-      </div>
+        <div className="w-12 flex-none text-right leading-tight">
+          {showNumbers ? (
+            <>
+              <p className="font-display text-[24px] font-extrabold tabular-nums" data-testid="row-votes">{fmt(r.votes)}</p>
+              <p className="text-[13px] text-hc-muted" data-testid="row-share">{pct ?? ""}</p>
+            </>
+          ) : (
+            <p className="font-display text-[22px] font-extrabold tabular-nums" data-testid="row-share">{pct ?? ""}</p>
+          )}
+        </div>
+      </li>
     );
   };
 
-  // ─────────────────────────────────────────────────────────
-  // Render
-  // ─────────────────────────────────────────────────────────
+  const card = "rounded-card-lg border border-white/[.07] bg-hc-surface";
+  const pillsInd = useSlidingIndicator<HTMLDivElement>(level);
+  const h2 = "font-display text-[26px] font-extrabold uppercase leading-tight lg:text-[30px]";
 
+  // ─────────────────────────────────────────────────────────
+  // Render (design novo, tela 07)
+  // ─────────────────────────────────────────────────────────
   return (
-    <div className="min-h-screen bg-black pb-24 text-white">
-      {/* o ranking é aberto para todos: nada de pedir profissão antes (a pergunta virou um cartão opcional no painel) */}
-      <TeamStrip palette={team.palette} />
-      {/* CABEÇALHO PRETO: logo, idioma, busca e notificações */}
-      <header className="sticky top-0 z-30 border-b border-white/10 bg-black/95 px-4 py-2 backdrop-blur">
-        <div className="mx-auto flex max-w-6xl items-center justify-between gap-3">
-          <img src={logoImg} alt="Heart Club" className="h-12 w-12 object-contain mix-blend-screen" />
-          <div className="relative flex items-center gap-1.5">
-            <span className="flex items-center rounded-full border border-white/10 bg-white/5 pl-3 text-xs font-bold text-white/80">
-              {(language || "pt").toUpperCase()}
-              <LanguageSwitcher />
-            </span>
-            {!searchOpen ? (
-              <Button size="icon" variant="ghost" onClick={() => setSearchOpen(true)} title={t("ranking.search.tooltip")} className="rounded-full border border-white/10 bg-white/5">
-                <Search className="h-4 w-4" />
-              </Button>
-            ) : (
-              <div className="flex h-10 w-[200px] items-center gap-1 rounded-full border border-white/10 bg-white/5 pl-3 pr-1 md:w-[280px]">
-                <Search className="h-3.5 w-3.5 text-white/50" />
-                <input
-                  autoFocus
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  onBlur={() => setTimeout(() => { if (!search) setSearchOpen(false); }, 200)}
-                  placeholder={t("ranking.search.placeholder")}
-                  className="flex-1 bg-transparent text-xs outline-none placeholder:text-white/40"
-                />
-                {isSearching && <Loader2 className="h-3 w-3 animate-spin text-white/60" />}
-              </div>
-            )}
-            <NotificationBell userId={user?.id} />
-            {searchOpen && searchResults.length > 0 && (
-              <div className="absolute right-0 top-12 z-50 max-h-[60vh] w-[300px] overflow-y-auto rounded-xl border border-white/10 bg-zinc-950 p-2 shadow-2xl">
-                {searchResults.map((c, i) => (
-                  <button
-                    key={i}
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      setClubName(c.name, c.api_id); setSearch(""); setSearchResults([]); setSearchOpen(false);
-                    }}
-                    className="flex w-full items-center gap-3 rounded-lg p-2 text-left transition hover:bg-white/10"
-                  >
-                    <ClubLogo clubName={c.name} src={c.logo} alt={c.name} size="sm" />
-                    <div className="min-w-0 flex-1">
-                      <p className="truncate text-xs font-black">{c.name}</p>
-                      <p className="truncate text-[10px] text-white/50">{c.location}</p>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            )}
+    <div className="min-h-screen overflow-x-hidden bg-hc-bg pb-24 text-hc-text">
+      <main className="mx-auto max-w-container px-5 pt-5 lg:px-8 lg:pt-14">
+        {/* Título + recortes (no computador o segmentado fica à direita do título) */}
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+          <div className="flex items-start justify-between gap-3">
+            <div>
+              <h1 className="font-display text-[44px] font-extrabold leading-none lg:text-[72px]">{t("ranking.new.title")}</h1>
+              <p className="mt-1 text-[17px] text-hc-muted lg:text-[20px]">{t("ranking.new.subtitle")}</p>
+            </div>
+            <button type="button" className={cn(roundBtn, "lg:hidden")} aria-label={t("ranking.search.tooltip")} onClick={() => setSearchOpen(true)} data-testid="search-toggle">
+              <Search className="h-5 w-5" strokeWidth={1.8} aria-hidden />
+            </button>
           </div>
-        </div>
-      </header>
-
-      <main className="mx-auto max-w-6xl space-y-5 px-4 pt-5">
-        <div>
-          <h1 className="text-[40px] font-black not-italic uppercase leading-none tracking-tighter">{t("ranking.new.title")}</h1>
-          <p className="mt-1 text-base text-white/65">{t("ranking.new.subtitle")}</p>
+          {mode === "heart" && (
+            <div ref={pillsInd.ref} className="no-scrollbar relative flex gap-0.5 overflow-x-auto rounded-full border border-white/[.08] bg-hc-surface p-1 lg:min-w-[600px] lg:gap-1 lg:p-1.5" data-testid="region-pills" role="tablist">
+              <span aria-hidden className={cn("hc-slide-ind rounded-full bg-white", pillsInd.ready && "hc-slide-ind-anim")} style={pillsInd.style} />
+              {pills.map((p) => {
+                const active = level === p.level;
+                return (
+                  <button
+                    key={p.level}
+                    role="tab"
+                    aria-selected={active}
+                    onClick={() => { setLevelTouched(true); setLevel(p.level); setScope({}); }}
+                    data-active={active ? "true" : "false"}
+                    className={cn("relative z-10 h-11 flex-1 shrink-0 rounded-full px-2.5 text-[15px] font-semibold transition-colors duration-hc-base min-[400px]:px-3.5 lg:h-12 lg:px-4 lg:text-[18px]", active ? cn("text-black", !pillsInd.measured && "bg-white") : "text-hc-text-2")}
+                    data-testid={`pill-${p.level}`}
+                  >
+                    {levelLabel(p.level)}
+                  </button>
+                );
+              })}
+            </div>
+          )}
         </div>
 
         {/* soma de todos os votos do Heart Club: só o dono vê */}
-        <MasterTotalVotes />
+        <div className="mt-4 empty:hidden"><MasterTotalVotes /></div>
 
-        {/* ♥ Coração | 🤝 Simpatia */}
-        <div className="grid grid-cols-2 gap-1 rounded-3xl border border-white/10 bg-white/[0.03] p-1.5" role="tablist">
-          {(["heart", "sympathy"] as const).map((m) => (
-            <button
-              key={m}
-              role="tab"
-              aria-selected={mode === m}
-              onClick={() => setMode(m)}
-              data-testid={`tab-${m}`}
-              className={`rounded-2xl py-3 text-lg font-bold transition ${mode === m ? "text-white" : "text-white/60"}`}
-              style={mode === m ? { backgroundColor: HEART_ORANGE } : undefined}
-            >
-              {m === "heart" ? `♥ ${t("ranking.new.tab_heart")}` : `🤝 ${t("ranking.new.tab_sympathy")}`}
-            </button>
-          ))}
-        </div>
-
-        {/* regiões: Mundo · Brasil · Estado · Cidade · Meu bairro (abre na região do torcedor) */}
-        {mode === "heart" && (
-          <div className="-mx-1 flex gap-2 overflow-x-auto px-1 pb-1 scrollbar-none" data-testid="region-pills">
-            {pills.map((p) => {
-              const active = level === p.level;
-              return (
-                <button
-                  key={p.level}
-                  onClick={() => { setLevelTouched(true); setLevel(p.level); setScope({}); }}
-                  className={`shrink-0 rounded-full border px-5 py-2.5 text-base font-semibold transition ${active ? "border-white bg-white text-black" : "border-white/15 bg-white/[0.03] text-white/80"}`}
-                  data-testid={`pill-${p.level}`}
-                >
-                  {p.level === "global" ? "🌐 " : ""}{p.label}
-                </button>
-              );
-            })}
-          </div>
-        )}
+        {/* qual país/estado/cidade/bairro */}
         {mode === "heart" && level !== "global" && regionOptions.length > 1 && (
-          <div className="-mx-1 flex gap-1.5 overflow-x-auto px-1 scrollbar-none">
+          <div className="no-scrollbar -mx-5 mt-4 flex gap-2 overflow-x-auto px-5 lg:mx-0 lg:justify-end lg:px-0" data-testid="region-options">
             {regionOptions.slice(0, 20).map((r) => {
               const sel = scopeValue === r.name;
               return (
                 <button
                   key={r.name}
                   onClick={() => setScope((s) => ({ ...s, [level]: r.name }))}
-                  className={`shrink-0 rounded-md px-2.5 py-1 text-[11px] font-bold transition ${sel ? "border text-white" : "bg-white/5 text-white/60"}`}
-                  style={sel ? { borderColor: team.palette.accent, backgroundColor: `${team.palette.accent}33` } : undefined}
+                  className={cn("h-10 shrink-0 rounded-full border px-4 text-[15px] font-semibold", sel ? "border-white bg-white text-black" : "border-white/[.1] text-hc-text-2")}
                 >
-                  {r.name}{showNumbers && <span className="opacity-60"> · {fmt(r.votes)}</span>}
+                  {r.name}
+                  {showNumbers && <span className="opacity-60"> · {fmt(r.votes)}</span>}
                 </button>
               );
             })}
           </div>
         )}
 
-        {/* RADAR ATIVO — aparece quando o torcedor está vendo outro clube pesquisado */}
+        {/* Clube consultado (não é o do coração) */}
         {!isViewingHeart && clubName && (
-          <div className="flex items-center justify-between gap-4 rounded-2xl border border-white/10 bg-white/[0.03] px-4 py-3">
-            <p className="text-[11px] font-bold uppercase tracking-wider text-white/60">
-              {t("ranking.new.tag_radar")}: <span className="text-white">{clubName}</span>
-            </p>
-            <button onClick={() => heartClubName && setClubName(heartClubName)} className="flex shrink-0 items-center gap-1 text-[11px] font-black uppercase" style={{ color: team.palette.accent }}>
-              <Heart className="h-3 w-3 fill-current" /> {t("navbar.back_to_heart")}
+          <div className="mt-4 flex items-center gap-3 text-[15px] text-hc-muted" data-testid="radar-chip">
+            <span>{t("ranking.new.highlighting", { club: clubDisplayName(clubName) })}</span>
+            <button onClick={() => heartClubName && setClubName(heartClubName)} className="flex items-center gap-1 font-semibold text-hc-orange-text">
+              <Heart className="h-3.5 w-3.5 fill-current" aria-hidden /> {t("navbar.back_to_heart")}
             </button>
           </div>
         )}
 
-        {/* BANNER DO TIME (cor principal + 3 listras nas cores secundárias) */}
-        {clubName && (
-          <TeamHeroBanner
-            palette={team.palette}
-            clubName={clubName}
-            crest={team.crest || logoFor(clubName)}
-            tag={<>♥ {isViewingHeart ? t("ranking.new.tag_heart") : t("ranking.new.tag_radar")}</>}
-            title={clubName}
-            subtitle={subtitleParts.join(" · ")}
-            stats={
-              shownRow
-                ? [
-                    { label: posScopeText, value: ordinalPt(shownIdx + 1) },
-                    ...(weekDelta !== null ? [{ label: t("ranking.new.week"), value: weekDelta > 0 ? `▲ ${weekDelta}` : weekDelta < 0 ? `▼ ${Math.abs(weekDelta)}` : "= 0" }] : []),
-                    ...(pctOf(shownRow.votes) ? [{ label: t("ranking.new.of_votes"), value: pctOf(shownRow.votes)! }] : []),
-                  ]
-                : []
-            }
-          />
-        )}
-        <span className="sr-only" data-testid="my-share">{shownRow && pctOf(shownRow.votes) ? pctOf(shownRow.votes) : ""}</span>
-
-        {/* FALTA POUCO + CONVOCAR A TROPA */}
-        <div className="flex items-center justify-between gap-3 rounded-3xl border border-white/10 bg-white/[0.03] p-3">
-          <p className="min-w-0 flex-1 text-base text-white/85" data-testid="goal-line">
-            {shownRow && shownAbove ? (
-              <>🎯 {t("ranking.new.close_to")} <b className="text-white">{shownAbove.club}</b>!</>
-            ) : shownRow && shownIdx === 0 ? (
-              <>👑 {t("ranking.new.leader_msg")}</>
-            ) : (
-              <>🎯 {t("ranking.new.no_row_msg")}</>
-            )}
-          </p>
-          <button onClick={() => setShareOpen(true)} className="flex shrink-0 items-center gap-2 rounded-2xl bg-white px-4 py-3 text-base font-extrabold text-black active:scale-95">
-            <Megaphone className="h-4 w-4 text-red-600" /> {t("ranking.cta.rally")}
-          </button>
-        </div>
-        <ShareTropaModal open={shareOpen} onOpenChange={setShareOpen} refCode={user?.id} />
-
-        {/* OS LÍDERES — pódio em velas */}
-        <section className="rounded-3xl border border-white/10 bg-zinc-950 p-4">
-          <p className="mb-4 flex items-center gap-2 text-lg font-black uppercase">
-            <Trophy className="h-5 w-5 text-yellow-400" /> {t("ranking.new.leaders", { scope: scopeName.toUpperCase() })}
-            {loadingRanking && <Loader2 className="h-4 w-4 animate-spin text-white/50" />}
-          </p>
-          {shown.length === 0 && !loadingRanking ? (
-            <p className="p-6 text-center text-sm italic text-white/40">{t("ranking.empty_state")}</p>
-          ) : (
-            <LeadersPodium entries={leaders} accent={team.palette.accent} />
+        <div className="mt-6 flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-7">
+          {/* HERO na cor do clube, com as 3 listras */}
+          {clubName && (
+            <section
+              className="relative overflow-hidden rounded-hero p-6 lg:col-start-1 lg:row-start-1 lg:p-8"
+              style={{ background: team.palette.primary, color: team.palette.onPrimary }}
+              data-testid="rank-hero"
+              aria-label={clubDisplayName(clubName)}
+            >
+              <TeamStripes palette={team.palette} testId="rank-hero-stripes" className="h-full w-[46%] opacity-90" />
+              <div className="relative z-10">
+                <div className="flex items-center gap-3">
+                  <span className="grid h-[72px] w-[72px] flex-none place-items-center rounded-full bg-white shadow-crest">
+                    <ClubLogo src={team.crest || logoFor(clubName) || undefined} alt={clubName} clubName={clubName} className="!h-[72%] !w-[72%] object-contain" />
+                  </span>
+                  {heroPill && (
+                    <span className="flex min-w-0 items-center gap-2 rounded-full px-3.5 py-2 text-[13px] font-bold uppercase leading-tight tracking-[.06em] lg:text-[14px]" style={{ background: "rgba(0,0,0,.22)" }} data-testid="hero-pill">
+                      {myRank === 1 && <Crown className="h-4 w-4 flex-none fill-current" aria-hidden />}
+                      <span>{heroPill}</span>
+                    </span>
+                  )}
+                </div>
+                {!isViewingHeart && <p className="mt-3 font-display text-[22px] font-extrabold uppercase">{clubDisplayName(clubName)}</p>}
+                {shownRow && (
+                  <>
+                    <p className="mt-5 font-display text-[88px] font-extrabold leading-[.85] lg:text-[104px]" data-testid="hero-pos">#{myRank}</p>
+                    <p className="font-display text-[28px] font-extrabold uppercase leading-tight lg:text-[34px]">
+                      {t(`ranking.new.rank_${scopeKey}`, { scope: scopeKey === "country" ? countryDisplayName(scopeName) : scopeName })}
+                    </p>
+                  </>
+                )}
+                <p className="mt-2 text-[17px] opacity-90 lg:text-[19px]" data-testid="hero-line">{heroLine}</p>
+                <span className="sr-only" data-testid="my-share">{myPct ?? ""}</span>
+                {shownRow && (
+                  <div className="mt-4 flex flex-wrap gap-2">
+                    {showNumbers && shownRow.growth_24h > 0 && <span className="rounded-full px-4 py-2 text-[15px] font-semibold" style={{ background: "rgba(0,0,0,.22)" }}>{t("ranking.new.grow_24h", { n: shownRow.growth_24h })}</span>}
+                    {showNumbers && shownRow.growth_7d > 0 && <span className="rounded-full px-4 py-2 text-[15px] font-semibold" style={{ background: "rgba(0,0,0,.22)" }}>{t("ranking.new.grow_week", { n: shownRow.growth_7d })}</span>}
+                    {weekDelta !== null && weekDelta !== 0 && (
+                      <span className="rounded-full px-4 py-2 text-[15px] font-semibold" style={{ background: "rgba(0,0,0,.22)" }} data-testid="hero-week">
+                        {weekDelta > 0 ? t("ranking.new.pos_week_up", { n: weekDelta }) : t("ranking.new.pos_week_down", { n: Math.abs(weekDelta) })}
+                      </span>
+                    )}
+                  </div>
+                )}
+                <button onClick={() => setShareOpen(true)} className="hc-press mt-5 flex h-14 w-full items-center justify-center gap-2.5 rounded-full bg-white text-[18px] font-bold text-black" data-testid="rally-btn">
+                  <Megaphone className="h-5 w-5" aria-hidden /> {t("ranking.new.rally")}
+                </button>
+              </div>
+            </section>
           )}
-        </section>
 
-        {/* DO 4º EM DIANTE */}
-        {rest.length > 0 && (
-          <section className="rounded-3xl border border-white/10 bg-zinc-950 p-3">
-            {shownTotal && <p className="px-2 pb-2 text-[10px] text-white/50" data-testid="share-note">{t("ranking.share_hint")}</p>}
-            <div className="divide-y divide-white/5">
-              {restVisible.map((r, i) => renderRow(r, 4 + i))}
-              {mineHidden && shownRow && (
-                <div className="pt-2">{renderRow(shownRow, shownIdx + 1)}</div>
-              )}
+          {/* LISTA */}
+          <section className={cn(card, "p-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:p-5")} data-testid="rank-list">
+            <div className="flex items-start justify-between gap-3 px-1">
+              <h2 className={h2}>{t(`ranking.new.list_${scopeKey}`, { scope: scopeKey === "country" ? countryDisplayName(scopeName) : scopeName })}</h2>
+              {loadingRanking && <Loader2 className="mt-2 h-4 w-4 animate-spin text-hc-muted" />}
             </div>
-            {rest.length > 6 && (
-              <button onClick={() => setShowAll((v) => !v)} className="mx-auto mt-3 block text-lg font-bold" style={{ color: HEART_ORANGE }} data-testid="see-all">
-                {showAll ? t("ranking.new.see_less") : t("ranking.new.see_all")}
+            {/* Coração | Simpatia */}
+            <div className="mt-3 flex gap-2 px-1" role="tablist">
+              {(["heart", "sympathy"] as const).map((m) => (
+                <button
+                  key={m}
+                  role="tab"
+                  aria-selected={mode === m}
+                  onClick={() => setMode(m)}
+                  data-testid={`tab-${m}`}
+                  className={cn("h-10 rounded-full border px-4 text-[15px] font-semibold", mode === m ? "border-white bg-white text-black" : "border-white/[.1] text-hc-text-2")}
+                >
+                  {m === "heart" ? t("ranking.new.tab_heart") : t("ranking.new.tab_sympathy")}
+                </button>
+              ))}
+            </div>
+            {shownTotal && <p className="mt-3 px-1 text-[15px] leading-snug text-hc-muted" data-testid="share-note">{t("ranking.share_hint")}</p>}
+            {shown.length === 0 && !loadingRanking ? (
+              <p className="p-6 text-center text-[16px] text-hc-muted">{t("ranking.empty_state")}</p>
+            ) : (
+              <ul className="mt-3 space-y-1">
+                {listVisible.map((r) => renderRow(r, shown.indexOf(r)))}
+                {mineHidden && shownRow && <li className="list-none pt-1">{<ul>{renderRow(shownRow, shownIdx)}</ul>}</li>}
+              </ul>
+            )}
+            {shown.length > LIST_N && (
+              <button onClick={() => setShowAll((v) => !v)} className="mx-auto mt-3 block py-2 text-[18px] font-semibold text-hc-orange-text" data-testid="see-all">
+                {showAll ? t("ranking.new.see_less") : t("ranking.new.see_n", { n: shown.length })}
               </button>
             )}
           </section>
-        )}
-        {shown.length > 0 && shown.length <= 3 && shownTotal && <p className="px-2 text-[10px] text-white/50" data-testid="share-note">{t("ranking.share_hint")}</p>}
 
-        {/* RAIO-X DA TORCIDA — números somados do clube em exibição (o do coração ou o pesquisado) */}
-        <RaioXTorcida clubName={clubName} onRally={() => setShareOpen(true)} />
+          {/* RAIO-X DA TORCIDA (+ censo de bairros no recorte Cidade) */}
+          <div className="space-y-5 lg:col-start-3 lg:row-span-2 lg:row-start-1">
+            <RaioXTorcida clubName={clubName} clubLabel={clubName ? clubDisplayName(clubName) : undefined} onRally={() => setShareOpen(true)} />
 
-        {/* CENSO DE BAIRROS (modo Cidade): participação de cada bairro; a quantidade só aparece depois de 10.000 votos */}
-        {level === "city" && scopeValue && clubName && mode === "heart" && (
-          <section className="overflow-hidden rounded-3xl border border-white/10 bg-zinc-950">
-            <div className="flex items-center justify-between border-b border-white/10 p-4">
-              <p className="flex items-center gap-2 font-black">
-                <Home className="h-4 w-4" style={{ color: team.palette.accent }} />
-                {t("ranking.census.title", { club: clubName, city: scopeValue })}
-              </p>
-              {loadingNeighborhoods && <Loader2 className="h-4 w-4 animate-spin" />}
-            </div>
-            {neighborhoods.length === 0 && !loadingNeighborhoods ? (
-              <p className="p-6 text-center text-sm italic text-white/40">{t("ranking.census.empty")}</p>
-            ) : (
-              <div className="max-h-[420px] divide-y divide-white/5 overflow-y-auto">
-                {neighborhoods.map((n, i) => {
-                  const isMine = userVote.bairro && norm(userVote.bairro) === norm(n.neighborhood);
-                  const hoodTotal = neighborhoods.reduce((s, x) => s + x.votes, 0);
-                  return (
-                    <div key={n.neighborhood + i} className="flex items-center gap-3 p-3" style={isMine ? { backgroundColor: `${team.palette.accent}1F` } : undefined}>
-                      <span className="w-8 text-center text-xs font-black text-white/60">{ordinalPt(i + 1)}</span>
-                      <p className={`flex-1 truncate text-sm ${isMine ? "font-black text-white" : "text-white/85"}`}>{n.neighborhood}{isMine ? ` · ${t("ranking.new.your_team")}` : ""}</p>
-                      <p className="text-sm font-black tabular-nums text-white">
-                        {showNumbers ? (<>{fmt(n.votes)} <span className="text-[10px] font-bold text-white/40">{t("ranking.table.votes_label")}</span></>) : (percentText(n.votes, hoodTotal) ?? "")}
-                      </p>
-                    </div>
-                  );
-                })}
-              </div>
+            {/* CENSO DE BAIRROS (recorte Cidade): participação de cada bairro; a quantidade só aparece depois de 10.000 votos */}
+            {level === "city" && scopeValue && clubName && mode === "heart" && (
+              <section className={cn(card, "p-5 lg:p-6")} data-testid="hood-census">
+                <div className="mb-2 flex items-center justify-between gap-3">
+                  <h2 className="font-display text-[22px] font-extrabold uppercase leading-tight">{t("ranking.census.title", { club: clubDisplayName(clubName), city: scopeValue })}</h2>
+                  {loadingNeighborhoods && <Loader2 className="h-4 w-4 animate-spin" />}
+                </div>
+                {neighborhoods.length === 0 && !loadingNeighborhoods ? (
+                  <p className="py-4 text-[15px] text-hc-muted">{t("ranking.census.empty")}</p>
+                ) : (
+                  <ul className="max-h-[420px] overflow-y-auto">
+                    {neighborhoods.map((n, i) => {
+                      const isMine = userVote.bairro && norm(userVote.bairro) === norm(n.neighborhood);
+                      const hoodTotal = neighborhoods.reduce((s, x) => s + x.votes, 0);
+                      return (
+                        <li key={n.neighborhood + i} className={cn("flex items-center gap-3 border-b border-white/[.07] py-3 last:border-0", isMine && "text-hc-orange-text")}>
+                          <span className="w-7 text-center font-display text-[18px] font-extrabold text-hc-muted">{i + 1}</span>
+                          <p className="min-w-0 flex-1 truncate text-[16px] font-semibold">{n.neighborhood}{isMine ? ` · ${t("ranking.new.your_hood")}` : ""}</p>
+                          <p className="text-[16px] font-bold tabular-nums">{showNumbers ? fmt(n.votes) : (percentText(n.votes, hoodTotal) ?? "")}</p>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </section>
             )}
+          </div>
+
+          {/* PRÓXIMAS METAS */}
+          <section className={cn(card, "order-last p-5 lg:order-none lg:col-start-1 lg:p-6", clubName ? "lg:row-start-2" : "lg:row-start-1")} data-testid="goals">
+            <h2 className={h2}>{t("ranking.new.goals_title")}</h2>
+            <ul className="mt-2">
+              {goalsList.map((g) => (
+                <li key={g.key} className="border-b border-white/[.07] last:border-0">
+                  <button onClick={g.onClick} className="flex w-full items-center gap-3 py-4 text-left">
+                    <span className="min-w-0 flex-1">
+                      <span className="block text-[18px] font-semibold leading-snug" data-testid={g.testId}>{g.title}</span>
+                      {g.sub && <span className="mt-0.5 block text-[15px] text-hc-muted">{g.sub}</span>}
+                    </span>
+                    <ChevronRight className="h-5 w-5 flex-none text-hc-text-2" aria-hidden />
+                  </button>
+                </li>
+              ))}
+            </ul>
           </section>
-        )}
+        </div>
       </main>
+
+      <ShareTropaModal open={shareOpen} onOpenChange={setShareOpen} refCode={user?.id} />
+      <ClubSearchSheet open={searchOpen} onClose={() => setSearchOpen(false)} onPick={(c) => { setClubName(c.name, c.api_id); setSearchOpen(false); }} />
     </div>
   );
 };

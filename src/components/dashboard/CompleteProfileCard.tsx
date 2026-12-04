@@ -5,7 +5,7 @@
  * Só aparece quando a chavinha "form_socio" está ligada no Admin e o torcedor ainda não respondeu. Nada de dinheiro: só a profissão.
  */
 import { useEffect, useState } from "react";
-import { Loader2 } from "lucide-react";
+import { UserRound, Loader2 } from "lucide-react";
 import { useUser } from "@/contexts/UserContext";
 import { useToast } from "@/hooks/use-toast";
 import { useFeatureFlag } from "@/lib/feature-flags";
@@ -62,22 +62,30 @@ export default function CompleteProfileCard({ accent }: { accent: string }) {
   };
 
   return (
-    <section className="rounded-[28px] border border-white/10 bg-zinc-950 p-4" data-testid="complete-profile-card">
-      <h2 className="text-lg font-black uppercase">✨ {t("painel.profile_title")}</h2>
-      <p className="mt-1 text-base text-white/65">{t("painel.profile_sub")}</p>
-      <div className="mt-3 space-y-3">
-        <ProfessionAutocomplete value={profissao} onChange={setProfissao} placeholder={t("entrar.rank_placeholder")} />
+    <section className="rounded-card-lg border border-white/[.07] bg-hc-surface p-[22px] lg:p-7" data-testid="complete-profile-card">
+      <div className="flex items-start gap-3.5">
+        <span className="grid h-11 w-11 flex-none place-items-center rounded-full bg-hc-surface-2 text-hc-orange">
+          <UserRound className="h-5 w-5" aria-hidden />
+        </span>
+        <div className="min-w-0">
+          <h2 className="font-display text-[22px] font-bold uppercase leading-tight">{t("painel.profile_title")}</h2>
+          <p className="mt-1 text-[15px] text-hc-muted">{t("painel.profile_sub")}</p>
+        </div>
+      </div>
+      <div className="mt-4 space-y-3 lg:flex lg:items-start lg:gap-3 lg:space-y-0">
+        <div className="min-w-0 lg:flex-1">
+          <ProfessionAutocomplete value={profissao} onChange={setProfissao} placeholder={t("entrar.rank_placeholder")} />
+        </div>
         <div className="flex gap-2">
           <button
             onClick={save}
             disabled={!canSave || saving}
-            className="flex h-12 flex-1 items-center justify-center gap-2 rounded-2xl text-base font-extrabold text-white disabled:opacity-50"
-            style={{ backgroundColor: accent }}
+            className="hc-press flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-hc-orange px-6 text-[16px] font-bold text-hc-bg disabled:opacity-40 lg:flex-none"
             data-testid="profile-save"
           >
             {saving && <Loader2 className="h-4 w-4 animate-spin" />} {t("painel.profile_save")}
           </button>
-          <button onClick={dismiss} className="h-12 rounded-2xl border border-white/15 px-4 text-sm text-white/70" data-testid="profile-dismiss">
+          <button onClick={dismiss} className="hc-press h-12 rounded-full px-5 text-[15px] font-semibold text-hc-text-2" data-testid="profile-dismiss">
             {t("painel.profile_later")}
           </button>
         </div>

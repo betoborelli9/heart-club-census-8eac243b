@@ -24,3 +24,14 @@ supabase/.temp/
 *.njsproj
 *.sln
 *.sw?
+
+# Segredos/config local
+.env
+.env.*
+!.env.example
+
+# Pacote de design (referencia local)
+heartclub-design.zip
+heartclub-design/
+/*.pdf
+public/__preview/

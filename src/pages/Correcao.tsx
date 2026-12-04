@@ -1,31 +1,35 @@
 /**
  * [CAMINHO/ARQUIVO]: src/pages/Correcao.tsx
- * [MÓDULO]: CORREÇÃO DE DADOS DO CLUBE DO CORAÇÃO
- * [DESCRIÇÃO]: Página onde o torcedor sugere correções para o seu clube.
- *  - Só permite editar o clube do coração (is_original_vote = true).
- *  - Envia para a edge function apply-club-correction (validação por IA).
+ * [MÓDULO]: CORRIGIR DADOS do clube do coração (mockup aprovado, tela 10).
+ * Ordem: voltar + título + escudo + nome do clube → aviso → cards: Cores oficiais, Clube, Estádio, Competição (com "Tem time
+ * feminino"), Rivais → barra "Cancelar" + "Enviar N correção(ões)". No computador: menu de seções à esquerda + formulário.
+ * Os campos já vêm com o valor atual; o que foi alterado fica destacado com o valor antigo e o botão conta as alterações.
+ *
+ * Regra (NÃO mudou): só o clube do coração (is_original_vote = true); envia para a edge function apply-club-correction, que
+ * APLICA na hora toda sugestão. A IA só deixa uma observação (não bloqueia) e cada mudança fica registrada em club_corrections
+ * para o Admin conferir. Rivais entram como o torcedor indicou. Por isso o texto da tela diz "entra na hora e fica registrada".
  */
-
-import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
-import { ArrowLeft, Loader2, Send, CheckCircle2, XCircle, Sparkles, AlertTriangle } from "lucide-react";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { Link, useNavigate } from "react-router-dom";
+import { ArrowLeft, Check, Info, Loader2, Plus, Sparkles, AlertTriangle } from "lucide-react";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
 import { useUser } from "@/contexts/UserContext";
 import { supabase } from "@/integrations/supabase/client";
 import { resolveColorToHex } from "@/lib/color-names";
 import RivalsCombobox from "@/components/correcao/RivalsCombobox";
-import logo from "@/assets/logo.png";
+import { ClubLogo } from "@/components/ClubLogo";
 import { useTranslationApp } from "@/hooks/useTranslationApp";
+import { clubDisplayName, countryDisplayName } from "@/lib/display-names";
+import { cn } from "@/lib/utils";
 
 const COLOR_FIELDS = ["cor_primaria", "cor_secundaria", "cor_terciaria", "cor_quarta"] as const;
+const NUMERIC = new Set(["fundado", "estadio_capacidade"]);
 
 interface CacheRow {
   id: number;
   nome: string;
+  escudo_url?: string | null;
   cor_primaria: string | null;
   cor_secundaria: string | null;
   cor_terciaria: string | null;
@@ -43,6 +47,24 @@ interface CacheRow {
   rivais: string[] | null;
 }
 
+type TextField = "mascote" | "fundado" | "cidade" | "pais" | "estadio_nome" | "estadio_cidade" | "estadio_capacidade" | "nome_curto" | "division";
+const TEXT_FIELDS: TextField[] = ["mascote", "fundado", "cidade", "pais", "estadio_nome", "estadio_cidade", "estadio_capacidade", "nome_curto", "division"];
+
+/** Valor do campo como texto (o que aparece no campo). O país aparece em português ("Brazil" → "Brasil"); só vira correção se
+ * o torcedor escrever outro país. */
+const asText = (v: unknown, k?: string) => {
+  const s = v === null || v === undefined ? "" : String(v);
+  return k === "pais" && s ? countryDisplayName(s) : s;
+};
+/** Compara como o servidor: sem diferença de maiúscula/espaço; números só pelos dígitos. */
+export function fieldChanged(field: string, typed: string, original: string): boolean {
+  const a = NUMERIC.has(field) ? typed.replace(/\D/g, "") : typed.trim();
+  const b = NUMERIC.has(field) ? original.replace(/\D/g, "") : original.trim();
+  if (!a) return false; // campo vazio não é enviado (o servidor ignora vazio)
+  return a.toLowerCase() !== b.toLowerCase();
+}
+const sameList = (a: string[], b: string[]) => a.length === b.length && a.every((x, i) => x === b[i]);
+
 export default function Correcao() {
   const navigate = useNavigate();
   const { user, isLoading } = useUser();
@@ -52,12 +74,29 @@ export default function Correcao() {
   const [clubName, setClubName] = useState<string | null>(null);
   const [cache, setCache] = useState<CacheRow | null>(null);
   const [form, setForm] = useState<Record<string, string>>({});
+  const [colors, setColors] = useState<string[]>(["", "", "", ""]);
+  const [colorSlots, setColorSlots] = useState(2);
+  const [editColor, setEditColor] = useState<number | null>(null);
   const [rivais, setRivais] = useState<string[]>([]);
   const [feminino, setFeminino] = useState<boolean>(false);
   const [loading, setLoading] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const [results, setResults] = useState<any[] | null>(null);
-  const [colorErrors, setColorErrors] = useState<Record<string, string>>({});
+  const [active, setActive] = useState("sec-colors");
+
+  /** Põe na tela os valores atuais do cadastro. */
+  const fill = (row: CacheRow | null) => {
+    setCache(row);
+    const f: Record<string, string> = {};
+    TEXT_FIELDS.forEach((k) => (f[k] = asText(row?.[k], k)));
+    setForm(f);
+    const cs = COLOR_FIELDS.map((k) => asText(row?.[k]).toUpperCase());
+    setColors(cs);
+    setColorSlots(Math.max(1, cs.reduce((last, c, i) => (c ? i + 1 : last), 0)));
+    setEditColor(null);
+    setFeminino(Boolean(row?.tem_feminino));
+    setRivais(Array.isArray(row?.rivais) ? (row!.rivais as string[]) : []);
+  };
 
   useEffect(() => {
     if (isLoading) return;
@@ -66,108 +105,63 @@ export default function Correcao() {
       return;
     }
     (async () => {
-      const { data: vote } = await supabase
-        .from("votos")
-        .select("clube_nome")
-        .eq("user_id", user.id)
-        .eq("is_original_vote", true)
-        .maybeSingle();
-
+      const { data: vote } = await supabase.from("votos").select("clube_nome").eq("user_id", user.id).eq("is_original_vote", true).maybeSingle();
       if (!vote?.clube_nome) {
         toast({ title: t("correction.no_vote_title"), description: t("correction.no_vote_desc") });
         navigate("/voting");
         return;
       }
       setClubName(vote.clube_nome);
-
-      const { data } = await supabase
-        .from("clubes_cache")
-        .select("*")
-        .ilike("nome", vote.clube_nome)
-        .maybeSingle();
-
-      setCache((data as CacheRow) || null);
-      setFeminino(Boolean(data?.tem_feminino));
-      setRivais(Array.isArray(data?.rivais) ? (data!.rivais as string[]) : []);
+      const { data } = await supabase.from("clubes_cache").select("*").ilike("nome", vote.clube_nome).maybeSingle();
+      fill((data as CacheRow) || null);
       setLoading(false);
     })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [user, isLoading, navigate, toast]);
 
-  const set = (k: string, v: string) => setForm((p) => ({ ...p, [k]: v }));
+  // ── o que mudou ──────────────────────────────────────────
+  const orig = useMemo(() => {
+    const o: Record<string, string> = {};
+    TEXT_FIELDS.forEach((k) => (o[k] = asText(cache?.[k], k)));
+    COLOR_FIELDS.forEach((k) => (o[k] = asText(cache?.[k]).toUpperCase()));
+    return o;
+  }, [cache]);
+  const origRivais = useMemo(() => (Array.isArray(cache?.rivais) ? (cache!.rivais as string[]) : []), [cache]);
+
+  const colorState = COLOR_FIELDS.map((k, i) => {
+    const typed = colors[i] ?? "";
+    const hex = typed.trim() ? resolveColorToHex(typed) : null;
+    const invalid = !!typed.trim() && !hex;
+    const changed = !!hex && hex.toUpperCase() !== (orig[k] || "").toUpperCase();
+    return { field: k, typed, hex, invalid, changed };
+  });
+  const changedText = TEXT_FIELDS.filter((k) => fieldChanged(k, form[k] ?? "", orig[k] ?? ""));
+  const rivaisChanged = !sameList(rivais, origRivais);
+  const femChanged = feminino !== Boolean(cache?.tem_feminino);
+  const count = changedText.length + colorState.filter((c) => c.changed).length + (rivaisChanged ? 1 : 0) + (femChanged ? 1 : 0);
+  const hasInvalid = colorState.some((c) => c.invalid);
 
   const handleSubmit = async () => {
-    if (!cache) return;
+    if (!cache || count === 0) return;
+    if (hasInvalid) {
+      toast({ title: t("correction.color_invalid_title"), description: t("correction.color_invalid_desc"), variant: "destructive" });
+      return;
+    }
     const corrections: Array<{ field: string; value: string }> = [];
-    const newColorErrors: Record<string, string> = {};
-
-    for (const [k, v] of Object.entries(form)) {
-      const val = (v ?? "").trim();
-      if (!val) continue;
-
-      // Cores: aceita HEX OU nome ("preto", "azul marinho", "verde bandeira"...).
-      if ((COLOR_FIELDS as readonly string[]).includes(k)) {
-        const hex = resolveColorToHex(val);
-        if (!hex) {
-          newColorErrors[k] = t("correction.color_invalid", { val });
-          continue;
-        }
-        corrections.push({ field: k, value: hex });
-        continue;
-      }
-
-      corrections.push({ field: k, value: val });
-    }
-
-    setColorErrors(newColorErrors);
-    if (Object.keys(newColorErrors).length > 0) {
-      toast({
-        title: t("correction.color_invalid_title"),
-        description: t("correction.color_invalid_desc"),
-        variant: "destructive",
-      });
-      return;
-    }
-
-    // Rivais (multi-select) — só envia se a lista mudou em relação ao cache
-    const rivaisAtuais = Array.isArray(cache.rivais) ? cache.rivais : [];
-    const rivaisChanged =
-      rivais.length !== rivaisAtuais.length ||
-      rivais.some((r, i) => r !== rivaisAtuais[i]);
-    if (rivaisChanged) {
-      corrections.push({ field: "rivais", value: rivais.join(", ") });
-    }
-
-    // Campo booleano (tem_feminino) — sempre envia se mudou
-    if (feminino !== Boolean(cache.tem_feminino)) {
-      corrections.push({ field: "tem_feminino", value: feminino ? "true" : "false" });
-    }
-
-    if (corrections.length === 0) {
-      toast({ title: t("correction.nothing_title"), description: t("correction.nothing_desc") });
-      return;
-    }
+    colorState.forEach((c) => c.changed && corrections.push({ field: c.field, value: c.hex! }));
+    changedText.forEach((k) => corrections.push({ field: k, value: NUMERIC.has(k) ? (form[k] ?? "").replace(/\D/g, "") : (form[k] ?? "").trim() }));
+    if (rivaisChanged) corrections.push({ field: "rivais", value: rivais.join(", ") });
+    if (femChanged) corrections.push({ field: "tem_feminino", value: feminino ? "true" : "false" });
 
     setSubmitting(true);
     setResults(null);
     try {
-      const { data, error } = await supabase.functions.invoke("apply-club-correction", {
-        body: { corrections },
-      });
+      const { data, error } = await supabase.functions.invoke("apply-club-correction", { body: { corrections } });
       if (error) throw error;
       setResults(data?.results || []);
-      toast({
-        title: t("correction.analyzed_title"),
-        description: t("correction.analyzed_desc", { count: (data?.results || []).length }),
-      });
-      // recarrega cache atualizado
-      const { data: fresh } = await supabase
-        .from("clubes_cache")
-        .select("*")
-        .ilike("nome", cache.nome)
-        .maybeSingle();
-      setCache((fresh as CacheRow) || null);
-      setRivais(Array.isArray(fresh?.rivais) ? (fresh!.rivais as string[]) : []);
-      setForm({});
+      toast({ title: t("correction.sent_title"), description: t("correction.sent_note") });
+      const { data: fresh } = await supabase.from("clubes_cache").select("*").ilike("nome", cache.nome).maybeSingle();
+      fill((fresh as CacheRow) || null);
     } catch (e: any) {
       toast({ title: t("correction.send_fail"), description: e?.message || t("common.try_again"), variant: "destructive" });
     } finally {
@@ -175,197 +169,324 @@ export default function Correcao() {
     }
   };
 
+  const undoAll = () => fill(cache);
+  const cancel = () => (count > 0 ? undoAll() : navigate("/dashboard"));
+
+  // ── menu de seções (computador): acompanha a rolagem ─────
+  const sections = [
+    { id: "sec-colors", label: t("correction.sec_colors") },
+    { id: "sec-club", label: t("correction.sec_club") },
+    { id: "sec-stadium", label: t("correction.sec_stadium") },
+    { id: "sec-comp", label: t("correction.sec_comp") },
+    { id: "sec-rivals", label: t("correction.sec_rivals") },
+  ];
+  const clickedAt = useRef(0);
+  useEffect(() => {
+    if (loading) return;
+    const els = sections.map((s) => document.getElementById(s.id)).filter(Boolean) as HTMLElement[];
+    if (!els.length || typeof IntersectionObserver === "undefined") return;
+    const io = new IntersectionObserver(
+      (entries) => {
+        if (Date.now() - clickedAt.current < 900) return; // durante a rolagem do clique, fica o item clicado
+        const vis = entries.filter((e) => e.isIntersecting).sort((a, b) => a.boundingClientRect.top - b.boundingClientRect.top);
+        if (vis[0]) setActive(vis[0].target.id);
+      },
+      { rootMargin: "-20% 0px -60% 0px" },
+    );
+    els.forEach((el) => io.observe(el));
+    return () => io.disconnect();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [loading]);
+  const goSection = (id: string) => {
+    clickedAt.current = Date.now();
+    setActive(id);
+    document.getElementById(id)?.scrollIntoView({ behavior: "smooth", block: "start" });
+  };
+
   if (loading) {
     return (
-      <div className="min-h-screen bg-black flex items-center justify-center">
-        <Loader2 className="w-8 h-8 animate-spin text-[#ff6200]" />
+      <div className="flex min-h-screen items-center justify-center bg-hc-bg" data-testid="correcao-loading">
+        <Loader2 className="h-8 w-8 animate-spin text-hc-orange" />
       </div>
     );
   }
 
+  const shownName = clubDisplayName(clubName || "");
+  const colorLabels = [t("correction.color_primary"), t("correction.color_secondary"), t("correction.color_tertiary"), t("correction.color_quarta")];
+  const card = "scroll-mt-24 rounded-card-lg border border-white/[.07] bg-hc-surface p-[22px] lg:p-7";
+  const h2 = "font-display text-[24px] font-bold uppercase leading-tight";
+
+  const field = (k: TextField, label: string, opts: { placeholder?: string; numeric?: boolean; wide?: boolean } = {}) => {
+    const changed = changedText.includes(k);
+    const old = orig[k];
+    const oldShown = NUMERIC.has(k) && old ? Number(old).toLocaleString("pt-BR") : old;
+    return (
+      <div className={cn("min-w-0", opts.wide && "lg:col-span-2")} key={k}>
+        <div className="mb-2 flex items-baseline justify-between gap-3">
+          <label htmlFor={`f-${k}`} className="text-[15px] font-semibold text-hc-text-2">
+            {label}
+          </label>
+          {changed && (
+            <span className="truncate text-[13px] font-semibold text-hc-orange-text" data-testid={`changed-${k}`}>
+              {old ? t("correction.changed_before", { old: oldShown }) : t("correction.changed_empty")}
+            </span>
+          )}
+        </div>
+        <input
+          id={`f-${k}`}
+          value={form[k] ?? ""}
+          inputMode={opts.numeric ? "numeric" : undefined}
+          placeholder={opts.placeholder}
+          onChange={(e) => setForm((p) => ({ ...p, [k]: e.target.value }))}
+          className={cn(
+            "h-[56px] w-full rounded-input-lg border bg-hc-bg px-5 text-[17px] outline-none transition-colors duration-hc-fast placeholder:text-hc-off",
+            changed ? "border-hc-orange" : "border-white/[.12] focus:border-white/30",
+          )}
+          data-testid={`field-${k}`}
+        />
+      </div>
+    );
+  };
+
   return (
-    <div className="min-h-screen bg-black text-white">
-      <header className="h-16 border-b border-white/5 bg-black/80 backdrop-blur-xl sticky top-0 z-50">
-        <div className="max-w-4xl mx-auto px-4 h-full flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <img src={logo} alt="Logo" className="h-8 w-auto" />
-            <span className="font-black italic text-base uppercase tracking-tight">{t("correction.header")}</span>
+    <div className="min-h-screen overflow-x-clip bg-hc-bg pb-36 text-hc-text lg:pb-16" data-testid="correcao-page">
+      <main className="mx-auto max-w-container px-5 pt-5 lg:px-8 lg:pt-10">
+        {/* CABEÇALHO — celular: voltar · título · escudo; computador: "Voltar ao início" + escudo · título */}
+        <Link to="/dashboard" className="mb-6 hidden items-center gap-2 text-[17px] font-semibold text-hc-text-2 hover:text-hc-text lg:inline-flex" data-testid="back-home">
+          <ArrowLeft className="h-5 w-5" aria-hidden /> {t("correction.back_home")}
+        </Link>
+        <div className="flex items-center gap-4 lg:gap-5">
+          <button
+            type="button"
+            onClick={() => navigate("/dashboard")}
+            className="hc-press-icon grid h-12 w-12 flex-none place-items-center rounded-full bg-hc-surface-2 lg:hidden"
+            aria-label={t("correction.back")}
+            data-testid="back-btn"
+          >
+            <ArrowLeft className="h-5 w-5" aria-hidden />
+          </button>
+          <span className="order-last ml-auto grid h-14 w-14 flex-none place-items-center rounded-full bg-hc-surface-2 lg:order-none lg:ml-0 lg:h-20 lg:w-20" data-testid="correcao-crest">
+            <ClubLogo src={cache?.escudo_url ?? undefined} alt={shownName} clubName={clubName} size="lg" className="!h-[70%] !w-[70%] object-contain" />
+          </span>
+          <div className="min-w-0">
+            <h1 className="font-display text-[32px] font-extrabold uppercase leading-[.95] min-[400px]:text-[36px] lg:text-[64px]">{t("correction.page_title")}</h1>
+            <p className="mt-1 truncate text-[17px] text-hc-muted lg:text-[19px]">{shownName}</p>
           </div>
-          <Button variant="ghost" size="sm" onClick={() => navigate("/dashboard")}>
-            <ArrowLeft className="w-4 h-4 mr-1" /> {t("correction.dashboard")}
-          </Button>
-        </div>
-      </header>
-
-      <main className="max-w-4xl mx-auto px-4 py-8">
-        <div className="mb-6">
-          <h1 className="text-2xl md:text-3xl font-black italic uppercase tracking-tight">
-            {t("correction.title_prefix")} <span className="text-[#ff6200]">{clubName}</span>
-          </h1>
-          <p className="text-sm text-white/60 italic mt-2">
-            {t("correction.intro")}
-          </p>
         </div>
 
-        <div className="rounded-2xl border border-white/5 bg-white/[0.02] p-5 md:p-6 space-y-5">
-          {/* CORES */}
-          <section>
-            <h2 className="text-xs font-black uppercase tracking-widest text-white/70 mb-1">{t("correction.colors_title")}</h2>
-            <p className="text-[11px] italic text-white/50 mb-3">
-              {t("correction.colors_hint_prefix")}<span className="font-mono text-white/70">#RRGGBB</span>{t("correction.colors_hint_mid")}<span className="text-white/70">{t("correction.colors_examples")}</span>{t("correction.colors_hint_suffix")}
-            </p>
-            <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-              {COLOR_FIELDS.map((f, i) => {
-                const labels = [
-                  t("correction.color_primary"),
-                  t("correction.color_secondary"),
-                  t("correction.color_tertiary"),
-                  t("correction.color_quarta"),
-                ];
-                const current = (cache as any)?.[f] || "";
-                const typed = form[f] || "";
-                const previewHex = resolveColorToHex(typed) || (typed ? null : current || null);
-                const err = colorErrors[f];
-                return (
-                  <div key={f}>
-                    <Label className="text-[10px] uppercase tracking-wider text-white/50">
-                      {labels[i]} <span className="text-white/30">({t("correction.current_short")} {current || "—"})</span>
-                    </Label>
-                    <div className="flex items-center gap-2 mt-1">
-                      <div
-                        className="w-10 h-10 rounded-md border border-white/10 shrink-0"
-                        style={{ background: previewHex || "transparent" }}
-                        title={previewHex || ""}
-                      />
-                      <Input
-                        placeholder={t("correction.color_placeholder")}
-                        value={typed}
-                        onChange={(e) => {
-                          set(f, e.target.value);
-                          if (colorErrors[f]) {
-                            setColorErrors((p) => {
-                              const n = { ...p };
-                              delete n[f];
-                              return n;
-                            });
-                          }
-                        }}
-                        className={`bg-white/5 text-white ${err ? "border-red-500" : "border-white/10"}`}
-                      />
-                    </div>
-                    {err && (
-                      <p className="text-[10px] text-red-400 mt-1 flex items-start gap-1">
-                        <AlertTriangle className="w-3 h-3 mt-0.5 shrink-0" />
-                        <span>{err}</span>
-                      </p>
+        <div className="mt-6 lg:mt-8 lg:grid lg:grid-cols-[250px_1fr] lg:gap-8">
+          {/* MENU DE SEÇÕES (computador) */}
+          <nav className="hidden lg:block" aria-label={t("correction.sections")}>
+            <ul className="sticky top-24 space-y-1" data-testid="section-menu">
+              {sections.map((s) => (
+                <li key={s.id}>
+                  <button
+                    type="button"
+                    onClick={() => goSection(s.id)}
+                    aria-current={active === s.id ? "true" : undefined}
+                    className={cn(
+                      "h-[52px] w-full rounded-field px-5 text-left text-[17px] font-semibold transition-colors duration-hc-fast",
+                      active === s.id ? "bg-hc-surface-2 text-hc-text" : "text-hc-muted hover:text-hc-text",
                     )}
-                  </div>
-                );
-              })}
-            </div>
-          </section>
-
-          {/* DADOS GERAIS */}
-          <section className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            <Field label={t("correction.mascot")} placeholder={cache?.mascote || t("correction.mascot_ph")} value={form.mascote} onChange={(v) => set("mascote", v)} currentPrefix={t("correction.current_prefix")} />
-            <Field label={t("correction.founded")} placeholder={cache?.fundado ? String(cache.fundado) : t("correction.founded_ph")} value={form.fundado} onChange={(v) => set("fundado", v)} currentPrefix={t("correction.current_prefix")} />
-            <Field label={t("correction.home_city")} placeholder={cache?.cidade || ""} value={form.cidade} onChange={(v) => set("cidade", v)} currentPrefix={t("correction.current_prefix")} />
-            <Field label={t("correction.country")} placeholder={cache?.pais || ""} value={form.pais} onChange={(v) => set("pais", v)} currentPrefix={t("correction.current_prefix")} />
-            <Field label={t("correction.stadium_name")} placeholder={cache?.estadio_nome || ""} value={form.estadio_nome} onChange={(v) => set("estadio_nome", v)} currentPrefix={t("correction.current_prefix")} />
-            <Field label={t("correction.stadium_city")} placeholder={cache?.estadio_cidade || ""} value={form.estadio_cidade} onChange={(v) => set("estadio_cidade", v)} currentPrefix={t("correction.current_prefix")} />
-            <Field label={t("correction.stadium_capacity")} placeholder={cache?.estadio_capacidade ? String(cache.estadio_capacidade) : ""} value={form.estadio_capacidade} onChange={(v) => set("estadio_capacidade", v)} currentPrefix={t("correction.current_prefix")} />
-            <Field label={t("correction.short_name")} placeholder={cache?.nome_curto || ""} value={form.nome_curto} onChange={(v) => set("nome_curto", v)} currentPrefix={t("correction.current_prefix")} />
-            <Field label={t("correction.division")} placeholder={cache?.division || t("correction.division_ph")} value={form.division} onChange={(v) => set("division", v)} currentPrefix={t("correction.current_prefix")} />
-
-            <div className="md:col-span-2">
-              <Label className="text-[10px] uppercase tracking-wider text-white/50 mb-2 block">
-                {t("correction.rivals_label")}{" "}
-                <span className="text-[#ff6200] font-bold not-italic">{t("correction.rivals_note")}</span>
-              </Label>
-              <RivalsCombobox
-                value={rivais}
-                onChange={setRivais}
-                excludeName={clubName || undefined}
-                placeholder={t("correction.rivals_placeholder")}
-              />
-              <p className="text-[10px] italic text-white/40 mt-1">
-                {t("correction.rivals_disclaimer")}
-              </p>
-            </div>
-
-            <div className="flex items-center justify-between bg-white/5 border border-white/10 rounded-lg px-3 py-2">
-              <div>
-                <Label className="text-[10px] uppercase tracking-wider text-white/50">{t("correction.has_women")}</Label>
-                <div className="text-sm font-bold mt-0.5">{feminino ? t("identity.yes") : t("identity.no")}</div>
-              </div>
-              <Switch checked={feminino} onCheckedChange={setFeminino} />
-            </div>
-          </section>
-
-          <div className="pt-2">
-            <Button
-              onClick={handleSubmit}
-              disabled={submitting}
-              className="w-full md:w-auto bg-[#ff6200] hover:bg-orange-600 text-white font-black italic uppercase tracking-wider"
-            >
-              {submitting ? (
-                <>
-                  <Loader2 className="w-4 h-4 mr-2 animate-spin" /> {t("correction.validating")}
-                </>
-              ) : (
-                <>
-                  <Send className="w-4 h-4 mr-2" /> {t("correction.send")}
-                </>
-              )}
-            </Button>
-          </div>
-        </div>
-
-        {/* RESULTADOS */}
-        {results && results.length > 0 && (
-          <div className="mt-6 rounded-2xl border border-white/5 bg-white/[0.02] p-5">
-            <div className="flex items-center gap-2 mb-3">
-              <Sparkles className="w-4 h-4 text-[#ff6200]" />
-              <h3 className="text-xs font-black uppercase tracking-widest text-white/80">{t("correction.ai_verdict")}</h3>
-            </div>
-            <ul className="space-y-2">
-              {results.map((r, i) => (
-                <li key={i} className="flex items-start gap-3 text-sm bg-white/5 rounded-lg p-3">
-                  {r.verdict === "rejected" ? (
-                    <XCircle className="w-4 h-4 text-red-400 mt-0.5 shrink-0" />
-                  ) : (
-                    <CheckCircle2 className="w-4 h-4 text-emerald-400 mt-0.5 shrink-0" />
-                  )}
-                  <div className="min-w-0">
-                    <div className="font-bold uppercase text-xs text-white/80">{r.field}</div>
-                    <div className="text-white/70 text-xs">
-                      {t("correction.you_suggested")} <span className="font-mono text-white">{r.suggested}</span> →{" "}
-                      <span className="font-mono text-[#ff6200]">{r.applied ?? t("correction.rejected")}</span>
-                    </div>
-                    <div className="text-[11px] italic text-white/50 mt-1">{r.reasoning}</div>
-                  </div>
+                  >
+                    {s.label}
+                  </button>
                 </li>
               ))}
             </ul>
-          </div>
-        )}
-      </main>
-    </div>
-  );
-}
+          </nav>
 
-function Field({
-  label, placeholder, value, onChange, currentPrefix,
-}: { label: string; placeholder?: string; value?: string; onChange: (v: string) => void; currentPrefix: string }) {
-  return (
-    <div>
-      <Label className="text-[10px] uppercase tracking-wider text-white/50">{label}</Label>
-      <Input
-        placeholder={placeholder ? `${currentPrefix} ${placeholder}` : ""}
-        value={value || ""}
-        onChange={(e) => onChange(e.target.value)}
-        className="bg-white/5 border-white/10 text-white mt-1"
-      />
+          <div className="flex min-w-0 flex-col gap-4">
+            {/* AVISO (texto fiel ao que o código faz) */}
+            <p className="flex items-start gap-3 rounded-card bg-hc-surface px-5 py-4 text-[15px] leading-normal text-hc-text-2 lg:items-center lg:text-[16px]" data-testid="correcao-notice">
+              <Info className="mt-0.5 h-5 w-5 flex-none text-hc-orange lg:mt-0" aria-hidden />
+              {t("correction.notice")}
+            </p>
+
+            {/* CORES OFICIAIS */}
+            <section id="sec-colors" className={card} aria-labelledby="h-colors">
+              <h2 id="h-colors" className={h2}>{t("correction.sec_colors")}</h2>
+              <p className="mt-1.5 text-[15px] text-hc-muted">{t("correction.colors_hint")}</p>
+              <div className="mt-4 flex flex-wrap gap-x-4 gap-y-3" data-testid="color-swatches">
+                {colorState.slice(0, colorSlots).map((c, i) => (
+                  <button
+                    key={c.field}
+                    type="button"
+                    onClick={() => setEditColor(editColor === i ? null : i)}
+                    aria-pressed={editColor === i}
+                    className="group flex w-[76px] flex-col items-center gap-2"
+                    data-testid={`swatch-${c.field}`}
+                  >
+                    <span
+                      className={cn(
+                        "grid h-[68px] w-[68px] place-items-center rounded-tile border transition-shadow duration-hc-fast",
+                        c.hex || orig[c.field] ? "border-white/10" : "border-dashed border-hc-dashed",
+                        editColor === i && "ring-2 ring-hc-orange ring-offset-2 ring-offset-hc-surface",
+                        c.changed && editColor !== i && "ring-2 ring-hc-orange/60 ring-offset-2 ring-offset-hc-surface",
+                      )}
+                      style={{ background: c.hex || (c.typed ? "transparent" : orig[c.field] || "transparent") }}
+                    >
+                      {c.invalid && <AlertTriangle className="h-5 w-5 text-red-400" aria-hidden />}
+                    </span>
+                    <span className={cn("text-[14px]", c.changed ? "font-semibold text-hc-orange-text" : "text-hc-muted")}>{colorLabels[i]}</span>
+                  </button>
+                ))}
+                {colorSlots < 4 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setColorSlots((n) => n + 1);
+                      setEditColor(colorSlots);
+                    }}
+                    className="flex w-[76px] flex-col items-center gap-2"
+                    data-testid="color-add"
+                  >
+                    <span className="grid h-[68px] w-[68px] place-items-center rounded-tile border border-dashed border-hc-dashed text-hc-text-2 transition-colors hover:border-hc-faint">
+                      <Plus className="h-6 w-6" strokeWidth={1.6} aria-hidden />
+                    </span>
+                    <span className="text-[14px] text-hc-muted">{t("correction.color_add")}</span>
+                  </button>
+                )}
+              </div>
+
+              {editColor !== null && colorState[editColor] && (
+                <div className="mt-4 rounded-card bg-hc-surface-2 p-4" data-testid="color-editor">
+                  <label htmlFor="f-color" className="mb-2 block text-[14px] font-semibold text-hc-text-2">
+                    {t("correction.color_edit_label", { name: colorLabels[editColor] })}
+                  </label>
+                  <div className="flex gap-2">
+                    <input
+                      id="f-color"
+                      autoFocus
+                      value={colorState[editColor].typed}
+                      placeholder={t("correction.color_placeholder")}
+                      onChange={(e) => setColors((p) => p.map((v, i) => (i === editColor ? e.target.value : v)))}
+                      className={cn(
+                        "h-[52px] min-w-0 flex-1 rounded-field border bg-hc-bg px-4 text-[16px] uppercase outline-none placeholder:normal-case placeholder:text-hc-off",
+                        colorState[editColor].invalid ? "border-red-500" : "border-white/[.12] focus:border-white/30",
+                      )}
+                      data-testid="color-input"
+                    />
+                    <label className="relative grid h-[52px] w-[52px] flex-none cursor-pointer place-items-center overflow-hidden rounded-field border border-white/[.12]" title={t("correction.color_pick")}>
+                      <span className="absolute inset-1.5 rounded-[10px]" style={{ background: colorState[editColor].hex || "#000" }} />
+                      <input
+                        type="color"
+                        aria-label={t("correction.color_pick")}
+                        value={(colorState[editColor].hex || "#000000").toLowerCase()}
+                        onChange={(e) => setColors((p) => p.map((v, i) => (i === editColor ? e.target.value.toUpperCase() : v)))}
+                        className="absolute inset-0 h-full w-full cursor-pointer opacity-0"
+                      />
+                    </label>
+                  </div>
+                  {colorState[editColor].invalid && (
+                    <p className="mt-2 flex items-start gap-1.5 text-[13px] text-red-400">
+                      <AlertTriangle className="mt-0.5 h-3.5 w-3.5 flex-none" aria-hidden /> {t("correction.color_invalid", { val: colorState[editColor].typed })}
+                    </p>
+                  )}
+                  {colorState[editColor].changed && orig[COLOR_FIELDS[editColor]] && (
+                    <p className="mt-2 text-[13px] font-semibold text-hc-orange-text">{t("correction.changed_before", { old: orig[COLOR_FIELDS[editColor]] })}</p>
+                  )}
+                </div>
+              )}
+            </section>
+
+            {/* CLUBE */}
+            <section id="sec-club" className={card} aria-labelledby="h-club">
+              <h2 id="h-club" className={h2}>{t("correction.sec_club")}</h2>
+              <div className="mt-4 grid gap-x-5 gap-y-5 lg:grid-cols-2">
+                {field("mascote", t("correction.nickname"), { placeholder: t("correction.mascot_ph") })}
+                {field("fundado", t("correction.founded_short"), { placeholder: t("correction.founded_ph"), numeric: true })}
+                {field("cidade", t("correction.home_city"))}
+                {field("pais", t("correction.country"))}
+              </div>
+            </section>
+
+            {/* ESTÁDIO */}
+            <section id="sec-stadium" className={card} aria-labelledby="h-stadium">
+              <h2 id="h-stadium" className={h2}>{t("correction.sec_stadium")}</h2>
+              <div className="mt-4 grid gap-x-5 gap-y-5 lg:grid-cols-2">
+                {field("estadio_nome", t("correction.stadium_name"), { wide: true })}
+                {field("estadio_cidade", t("correction.stadium_city_short"))}
+                {field("estadio_capacidade", t("correction.capacity"), { numeric: true })}
+              </div>
+            </section>
+
+            {/* COMPETIÇÃO */}
+            <section id="sec-comp" className={card} aria-labelledby="h-comp">
+              <h2 id="h-comp" className={h2}>{t("correction.sec_comp")}</h2>
+              <div className="mt-4 grid gap-x-5 gap-y-5 lg:grid-cols-2">
+                {field("nome_curto", t("correction.short_name"))}
+                {field("division", t("correction.division"), { placeholder: t("correction.division_ph") })}
+              </div>
+              <div className="mt-5 flex items-center justify-between gap-4">
+                <label htmlFor="f-fem" className="text-[16px] font-semibold">
+                  {t("correction.has_women_short")}
+                  {femChanged && <span className="ml-2 text-[13px] font-semibold text-hc-orange-text">{t("correction.changed_before", { old: feminino ? t("correction.no") : t("correction.yes") })}</span>}
+                </label>
+                <Switch id="f-fem" checked={feminino} onCheckedChange={setFeminino} tone="hc" data-testid="field-feminino" />
+              </div>
+            </section>
+
+            {/* RIVAIS */}
+            <section id="sec-rivals" className={card} aria-labelledby="h-rivals">
+              <h2 id="h-rivals" className={h2}>
+                {t("correction.sec_rivals")}
+                {rivaisChanged && <span className="ml-3 align-middle font-sans text-[13px] font-semibold normal-case text-hc-orange-text">{t("correction.changed")}</span>}
+              </h2>
+              <div className="mt-4">
+                <RivalsCombobox value={rivais} onChange={setRivais} excludeName={clubName || undefined} placeholder={t("correction.rivals_placeholder")} addLabel={t("correction.add_rival")} />
+              </div>
+              <p className="mt-3 text-[14px] text-hc-muted">{t("correction.rivals_note2")}</p>
+            </section>
+
+            {/* RESULTADO DO ENVIO */}
+            {results && results.length > 0 && (
+              <section className="rounded-card-lg border border-hc-success/30 bg-hc-success-bg p-[22px]" data-testid="correcao-results">
+                <h2 className="flex items-center gap-2 font-display text-[22px] font-bold uppercase">
+                  <Check className="h-5 w-5 text-hc-success" aria-hidden /> {t("correction.sent_title")}
+                </h2>
+                <p className="mt-1 text-[14px] text-hc-success-text">{t("correction.sent_note")}</p>
+                <ul className="mt-3 space-y-2">
+                  {results.map((r, i) => (
+                    <li key={i} className="rounded-row bg-black/25 px-4 py-3 text-[14px]">
+                      <p className="font-semibold">
+                        {r.field}: <span className="text-hc-text-2">{String(r.applied ?? r.suggested ?? "")}</span>
+                      </p>
+                      {r.reasoning && r.verdict !== "confirmed" && r.verdict !== "user_override" && (
+                        <p className="mt-1 flex items-start gap-1.5 text-[13px] text-hc-muted">
+                          <Sparkles className="mt-0.5 h-3.5 w-3.5 flex-none text-hc-orange" aria-hidden /> {t("correction.ai_note", { text: r.reasoning })}
+                        </p>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )}
+
+            {/* BARRA: Cancelar + Enviar N correções (fixa no celular, no fim do formulário no computador) */}
+            <div
+              className="fixed inset-x-0 bottom-0 z-40 border-t border-white/[.07] bg-hc-bg/95 px-5 pb-[max(16px,env(safe-area-inset-bottom))] pt-4 backdrop-blur-md lg:static lg:mt-2 lg:border-0 lg:bg-transparent lg:p-0 lg:backdrop-blur-none"
+              data-testid="correcao-bar"
+            >
+              <div className="mx-auto flex max-w-container gap-3 lg:justify-end">
+                <button type="button" onClick={cancel} className="hc-press h-[60px] flex-none rounded-full border border-white/[.16] px-7 text-[17px] font-semibold" data-testid="correcao-cancel">
+                  {t("correction.cancel")}
+                </button>
+                <button
+                  type="button"
+                  onClick={handleSubmit}
+                  disabled={submitting || count === 0}
+                  className="hc-press flex h-[60px] min-w-0 flex-1 items-center justify-center gap-2 rounded-full bg-hc-orange px-7 text-[17px] font-bold text-hc-bg transition-opacity disabled:opacity-40 lg:flex-none"
+                  data-testid="correcao-send"
+                >
+                  {submitting && <Loader2 className="h-5 w-5 animate-spin" aria-hidden />}
+                  <span className="truncate">{submitting ? t("correction.sending") : count === 0 ? t("correction.send_zero") : t("correction.send_n", { count })}</span>
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </main>
     </div>
   );
 }

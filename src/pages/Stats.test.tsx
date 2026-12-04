@@ -42,6 +42,7 @@ vi.mock("@/components/notifications/NotificationBell", () => ({ NotificationBell
 vi.mock("@/components/dashboard/ShareTropaModal", () => ({ default: () => null }));
 vi.mock("@/components/dashboard/RivalsColumn", () => ({ default: () => null }));
 vi.mock("@/components/stats/RaioXTorcida", () => ({ default: () => null }));
+vi.mock("@/components/hc/ClubSearchSheet", () => ({ ClubSearchSheet: () => null, roundBtn: "" }));
 vi.mock("@/components/SocioEconomicGate", () => ({ default: ({ children }: any) => <>{children}</> }));
 vi.mock("@/lib/search-clubs", () => ({ searchClubsWithFallback: () => Promise.resolve([]) }));
 
@@ -63,7 +64,7 @@ describe("Ranking: porcentagem dos votos do Heart Club", () => {
     state.rows = [row("Vila Nova", 10), row("Goias", 9), row("Atletico Goianiense", 9), row("Flamengo", 9), row("Outros", 30)];
   });
 
-  it("cada clube mostra a fatia dos votos do recorte (67 votos: Vila Nova 10 = 15%), no pódio e na lista", async () => {
+  it("cada clube mostra a fatia dos votos do recorte (67 votos: Vila Nova 10 = 15%), na lista", async () => {
     renderIt();
     await waitFor(() => expect(screen.getAllByTestId("row-share").length).toBe(5));
     const shares = screen.getAllByTestId("row-share").map((e) => e.textContent);
@@ -101,89 +102,109 @@ describe("Ranking: visual novo", () => {
 
   it("números de votos ESCONDIDOS até o censo passar de 10.000 (só porcentagem e posição)", async () => {
     renderIt();
-    await screen.findByTestId("leaders-podium");
-    expect(screen.queryByText(/ranking\.table\.votes_label/)).toBeNull();
-    expect(screen.queryByText(/ranking\.position\.votes/)).toBeNull();
+    await screen.findByTestId("rank-list");
+    expect(screen.queryAllByTestId("row-votes").length).toBe(0);
+    expect(screen.queryByText(/ranking\.new\.votes/)).toBeNull();
+    expect(screen.queryByText(/ranking\.new\.grow_/)).toBeNull(); // "+8 na semana" também é número de votos
     expect(screen.getAllByTestId("row-share")[0].textContent).toBe("28%"); // 30 de 106
-    expect(screen.getByTestId("my-share").textContent).toBe("14%"); // posição e fatia do Vila Nova
+    expect(screen.getByTestId("my-share").textContent).toBe("14%"); // fatia do Vila Nova
+    expect(screen.getByTestId("hero-line").textContent).not.toMatch(/votes/);
   });
 
-  it("com permissão (admin/master ou censo > 10.000) os números aparecem", async () => {
+  it("com permissão (admin/master ou censo > 10.000) os números aparecem: votos na lista, no topo e o crescimento", async () => {
     state.numbers = true;
     renderIt();
-    await screen.findByTestId("leaders-podium");
-    expect(screen.getAllByText(/ranking\.table\.votes_label/).length).toBeGreaterThan(0);
+    await screen.findByTestId("rank-list");
+    expect(screen.getAllByTestId("row-votes")[0].textContent).toBe("30");
+    expect(screen.getByTestId("hero-line").textContent).toContain('ranking.new.votes:{"count":15}');
+    expect(screen.getByTestId("rank-hero").textContent).toContain('ranking.new.grow_week:{"n":8}');
   });
 
-  it("pódio: os 3 primeiros de verdade, 1º no meio (ordem visual 2º-1º-3º)", async () => {
-    renderIt();
-    const slots = await screen.findAllByTestId("podium-slot");
-    expect(slots.map((s) => s.getAttribute("data-place"))).toEqual(["1", "2", "3"]);
-    expect(slots.map((s) => (s as HTMLElement).style.order)).toEqual(["2", "1", "3"]);
-    expect(within(slots[0]).getByText(/Flamengo/)).toBeTruthy();
-    expect(within(slots[1]).getByText(/Corinthians/)).toBeTruthy();
-    expect(within(slots[2]).getByText(/Palmeiras/)).toBeTruthy();
-  });
-
-  it("a lista começa no 4º e o time do torcedor fica destacado ('seu time')", async () => {
+  it("lista única desde o 1º (sem pódio), com o time do torcedor destacado", async () => {
     renderIt();
     const mine = await screen.findByTestId("my-row");
     expect(mine.textContent).toContain("Vila Nova");
     expect(mine.textContent).toContain("ranking.new.your_team");
-    expect(mine.textContent).toContain("4º");
-    expect(screen.getAllByTestId("rank-row").map((r) => r.textContent)).toEqual([expect.stringContaining("Goias"), expect.stringContaining("Vasco")]);
+    expect(mine.textContent).toMatch(/^4/);
+    expect(screen.getAllByTestId("rank-row").map((r) => r.textContent)).toEqual([
+      expect.stringMatching(/^1Flamengo/),
+      expect.stringMatching(/^2Corinthians/),
+      expect.stringMatching(/^3Palmeiras/),
+      expect.stringContaining("Goiás"), // nome com acento
+      expect.stringContaining("Vasco"),
+    ]);
+    expect(screen.queryByTestId("leaders-podium")).toBeNull();
   });
 
-  it("banner do time: posição, subida na semana e a fatia; 'Falta pouco para passar o' o clube logo acima", async () => {
+  it("empate: mesma posição e 'empate' (nunca 2, 3, 4 para quem tem os mesmos votos)", async () => {
+    state.rows = [row("Vila Nova", 23), row("Rio Verde", 12), row("Flamengo", 12), row("Goias", 12), row("Atletico Goianiense", 11)];
     renderIt();
-    const banner = await screen.findByTestId("team-hero-banner");
-    expect(within(banner).getByTestId("team-hero-title").textContent).toBe("Vila Nova");
-    const stats = within(banner).getAllByTestId("team-hero-stat").map((s) => s.textContent);
-    expect(stats[0]).toContain("4º");
-    expect(stats.join(" ")).toContain("▲");
+    await screen.findByTestId("my-row");
+    const rows = screen.getAllByTestId("rank-row").map((r) => r.textContent || "");
+    expect(rows.slice(0, 3).every((r) => r.startsWith("2") && r.includes("ranking.new.tie"))).toBe(true);
+    expect(rows[3]).toMatch(/^5/);
+    expect(rows[3]).not.toContain("ranking.new.tie");
+  });
+
+  it("topo na cor do clube com as 3 listras: '#4', o recorte e 'subiu na semana'; metas: passar o clube logo acima", async () => {
+    renderIt();
+    const hero = await screen.findByTestId("rank-hero");
+    expect(within(hero).getByTestId("hero-pos").textContent).toBe("#4");
+    expect(within(hero).getByTestId("rank-hero-stripes")).toBeTruthy();
+    expect(within(hero).getByTestId("hero-week").textContent).toContain("ranking.new.pos_week_up");
+    expect(within(hero).getByTestId("hero-pill").textContent).toBe("ranking.new.hero_fight");
     expect(screen.getByTestId("goal-line").textContent).toContain("ranking.new.close_to");
     expect(screen.getByTestId("goal-line").textContent).toContain("Palmeiras");
-    expect(within(banner).getByTestId("team-hero-stripes")).toBeTruthy(); // as 3 listras
   });
 
-  it("líder do ranking: mensagem de quem lidera", async () => {
+  it("líder do ranking: 'Domínio absoluto' e a meta de defender a liderança", async () => {
     state.rows = [row("Vila Nova", 30), row("Goias", 10)];
     renderIt();
     await waitFor(() => expect(screen.getByTestId("goal-line").textContent).toContain("ranking.new.leader_msg"));
+    expect(screen.getByTestId("hero-pill").textContent).toBe("ranking.new.hero_lead");
+    expect(screen.getByTestId("hero-pos").textContent).toBe("#1");
   });
 
-  it("abas Coração | Simpatia: Simpatia mostra os clubes mais escolhidos como simpatia", async () => {
-    state.symp = [{ club: "Goias", votes: 8 }, { club: "Vasco", votes: 5 }, { club: "Santos", votes: 2 }];
+  it("1º empatado não é 'Domínio absoluto'", async () => {
+    state.rows = [row("Goias", 30), row("Vila Nova", 30), row("Vasco", 10)];
     renderIt();
-    await screen.findByTestId("leaders-podium");
+    await waitFor(() => expect(screen.getByTestId("hero-pos").textContent).toBe("#1"));
+    expect(screen.getByTestId("hero-pill").textContent).toBe("ranking.new.hero_podium");
+  });
+
+  it("Coração | Simpatia: Simpatia mostra os clubes mais escolhidos como simpatia", async () => {
+    state.symp = [{ club: "Santos", votes: 8 }, { club: "Vasco", votes: 5 }, { club: "Bahia", votes: 2 }];
+    renderIt();
+    await screen.findByTestId("rank-list");
     fireEvent.click(screen.getByTestId("tab-sympathy"));
-    await waitFor(() => expect(within(screen.getAllByTestId("podium-slot")[0]).getByText(/Goias/)).toBeTruthy());
+    await waitFor(() => expect(screen.getAllByTestId("rank-row")[0].textContent).toContain("Santos"));
     expect(screen.queryByTestId("region-pills")).toBeNull(); // simpatia é mundial
     fireEvent.click(screen.getByTestId("tab-heart"));
-    await waitFor(() => expect(within(screen.getAllByTestId("podium-slot")[0]).getByText(/Flamengo/)).toBeTruthy());
+    await waitFor(() => expect(screen.getAllByTestId("rank-row")[0].textContent).toContain("Flamengo"));
   });
 
-  it("regiões: Mundo e o país do torcedor; trocar a região recarrega o ranking", async () => {
+  it("recortes Global e País; trocar o recorte recarrega o ranking", async () => {
     renderIt();
     expect(await screen.findByTestId("pill-global")).toBeTruthy();
-    expect(screen.getByTestId("pill-country")).toBeTruthy();
+    expect(screen.getByTestId("pill-country").textContent).toBe("ranking.scope.country");
     fireEvent.click(screen.getByTestId("pill-global"));
-    await screen.findByTestId("leaders-podium");
+    await screen.findByTestId("rank-list");
   });
 
-  it("'Ver todos os clubes' abre a lista inteira e 'Ver menos' recolhe", async () => {
+  it("'Ver os N clubes' abre a lista inteira e 'Ver menos' recolhe", async () => {
     state.rows = Array.from({ length: 20 }, (_, i) => row(`Clube ${i + 1}`, 100 - i));
     renderIt();
-    await waitFor(() => expect(screen.getAllByTestId("rank-row").length).toBe(6));
+    await waitFor(() => expect(screen.getAllByTestId("rank-row").length).toBe(9));
+    expect(screen.getByTestId("see-all").textContent).toBe('ranking.new.see_n:{"n":20}');
     fireEvent.click(screen.getByTestId("see-all"));
-    await waitFor(() => expect(screen.getAllByTestId("rank-row").length).toBe(17));
+    await waitFor(() => expect(screen.getAllByTestId("rank-row").length).toBe(20));
     fireEvent.click(screen.getByTestId("see-all"));
-    await waitFor(() => expect(screen.getAllByTestId("rank-row").length).toBe(6));
+    await waitFor(() => expect(screen.getAllByTestId("rank-row").length).toBe(9));
   });
 
   it("o ranking é aberto a todos: não pede profissão antes", async () => {
     renderIt();
-    await screen.findByTestId("leaders-podium");
+    await screen.findByTestId("rank-list");
     expect(screen.queryByText(/profiss/i)).toBeNull();
   });
 });

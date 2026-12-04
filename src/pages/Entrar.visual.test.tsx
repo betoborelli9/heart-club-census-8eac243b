@@ -6,10 +6,12 @@ import pt from "@/locales/pt.json";
 import en from "@/locales/en.json";
 import es from "@/locales/es.json";
 
-// Visual novo da Entrada: tudo na mesma tela (busca + "Mais votados" + cartão "Seu voto"), cor do time, Google só no botão.
+// Design novo (mockup aprovado, telas 01 e 02): tocar no time só MARCA; o botão "Votar no <Time>" leva a "Confirme que é você",
+// com o cartão "Seu voto" na cor do clube, o Google e o link por e-mail.
 const rows = [
   { id: 2, nome: "Vila Nova", nome_curto: "VIL", api_id: "144", cidade: "Goiânia, Goiás", pais: "Brazil", escudo_url: "https://x/144.png", cor_primaria: "#FF0000", cor_secundaria: "#FFFFFF" },
   { id: 53, nome: "Goias", nome_curto: "GOI", api_id: "151", cidade: "Goiânia, Goiás", pais: "Brazil", escudo_url: "https://x/151.png", cor_primaria: "#006633", cor_secundaria: "#FFFFFF" },
+  { id: 70, nome: "Fluminense", nome_curto: "FLU", api_id: "124", cidade: "Rio de Janeiro", pais: "Brazil", escudo_url: "https://x/124.png", cor_primaria: "#7A1D37", cor_secundaria: "#00613C", cor_terciaria: "#FFFFFF" },
   { id: 50, nome: "Atletico Goianiense", nome_curto: "ACG", api_id: "131", cidade: "Goiânia, Goiás", pais: "Brazil", escudo_url: "https://x/131.png", cor_primaria: "#FF0000", cor_secundaria: "#000000" },
 ];
 const topNamesAnswer = { value: ["Goias", "Vila Nova", "Atletico Goianiense"] as any };
@@ -52,9 +54,12 @@ const renderEntrar = (url = "/entrar") =>
     </MemoryRouter>,
   );
 const tiles = async () => await screen.findAllByTestId("entrar-popular-club");
-const stripColors = () => [...screen.getByTestId("entrar-strip").children].map((c) => (c as HTMLElement).style.backgroundColor);
+const pick = async (team: string) => fireEvent.click((await tiles()).find((x) => x.textContent === team)!);
+const vote = () => fireEvent.click(screen.getByTestId("entrar-vote-button"));
+const cardBg = () => (screen.getByTestId("entrar-vote-card") as HTMLElement).style.backgroundColor;
+const stripeColors = () => [...screen.getByTestId("entrar-vote-stripes").querySelectorAll("polygon")].map((p) => p.getAttribute("fill"));
 
-describe("Entrar — visual novo", () => {
+describe("Entrar — visual novo (mockup)", () => {
   beforeEach(() => {
     localStorage.clear();
     sessionStorage.clear();
@@ -64,17 +69,22 @@ describe("Entrar — visual novo", () => {
     topNamesAnswer.value = ["Goias", "Vila Nova", "Atletico Goianiense"];
   });
 
-  it("antes de escolher: selo do censo, título, busca, 'Mais votados' e o aviso 'Toque no seu time' (sem cartão de voto)", async () => {
+  it("tela 01: passo 1 de 3, título, busca, 'Mais votados', idioma e botão desativado 'Escolha um time'", async () => {
     renderEntrar();
     await tiles();
-    expect(screen.getByText("entrar.census_pill")).toBeTruthy();
+    expect(screen.getAllByTestId("step-indicator")[0].textContent).toContain("entrar.step");
     expect(screen.getByText("entrar.pick_title")).toBeTruthy();
     expect(screen.getByPlaceholderText("entrar.search_placeholder")).toBeTruthy();
     expect(screen.getByText("entrar.popular_title")).toBeTruthy();
-    expect(screen.getByTestId("entrar-pick-hint")).toBeTruthy();
+    expect(screen.getByTestId("entrar-lang")).toBeTruthy();
+    const btn = screen.getByTestId("entrar-vote-button") as HTMLButtonElement;
+    expect(btn.disabled).toBe(true);
+    expect(btn.textContent).toBe("entrar.choose_team");
     expect(screen.queryByTestId("entrar-vote-card")).toBeNull();
-    expect(screen.queryByTestId("entrar-already-voted")).toBeNull(); // "Já votei · Entrar" saiu
-    expect(screen.getByTestId("entrar-lang")).toBeTruthy(); // idioma no cabeçalho
+    expect(screen.queryByText("entrar.google")).toBeNull();
+    // "Já votou? Entrar na sua conta" (mockup) leva ao modo entrar
+    fireEvent.click(screen.getByText("entrar.signin_link"));
+    expect(await screen.findByTestId("entrar-signin")).toBeTruthy();
   });
 
   it("os escudos vêm da lista do censo, na ordem dela (e sem nenhum número)", async () => {
@@ -85,74 +95,110 @@ describe("Entrar — visual novo", () => {
     expect(inSpy.mock.calls.at(-1)![1]).toEqual(["Goias", "Vila Nova", "Atletico Goianiense"]);
   });
 
-  it("tocar no time só MARCA: o cartão 'Seu voto' aparece na mesma tela e o Google NÃO abre sozinho", async () => {
+  it("tocar no time só MARCA (borda laranja + check) e o botão vira 'Votar no <Time>'; o Google não abre", async () => {
     renderEntrar();
-    const vila = (await tiles()).find((x) => x.textContent === "Vila Nova")!;
-    fireEvent.click(vila);
+    await pick("Vila Nova");
+    expect(screen.getAllByTestId("entrar-popular-check")).toHaveLength(1);
+    const tile = (await tiles()).find((x) => x.textContent === "Vila Nova")!;
+    expect(tile.getAttribute("aria-pressed")).toBe("true");
+    expect(tile.className).toContain("border-hc-orange");
+    const btn = screen.getByTestId("entrar-vote-button") as HTMLButtonElement;
+    expect(btn.disabled).toBe(false);
+    expect(btn.textContent).toBe("entrar.vote_for");
+    expect(screen.queryByTestId("entrar-vote-card")).toBeNull(); // ainda na tela 01
+    expect(signInWithOAuth).not.toHaveBeenCalled();
+  });
+
+  it("trocar de time direto nos escudos muda a marca (só um marcado)", async () => {
+    renderEntrar();
+    await pick("Vila Nova");
+    await pick("Goiás");
+    expect(screen.getAllByTestId("entrar-popular-check")).toHaveLength(1);
+    expect((await tiles()).find((x) => x.textContent === "Goiás")!.getAttribute("aria-pressed")).toBe("true");
+  });
+
+  it("tela 02: 'Votar' abre Confirme que é você, com passo 2, cartão do clube, Google, e-mail e Termos", async () => {
+    renderEntrar();
+    await pick("Vila Nova");
+    vote();
     const card = await screen.findByTestId("entrar-vote-card");
     expect(card.textContent).toContain("Vila Nova");
-    expect(screen.getByTestId("entrar-chosen-club")).toBeTruthy();
+    expect(screen.getByText("entrar.confirm_title")).toBeTruthy();
     expect(screen.getByText("entrar.google")).toBeTruthy();
-    expect(screen.getByText("entrar.send_link")).toBeTruthy();
     expect(screen.getByText("entrar.email_label")).toBeTruthy();
-    // continua tudo na mesma tela: título, busca e os escudos seguem visíveis
-    expect(screen.getByText("entrar.pick_title")).toBeTruthy();
-    expect(screen.getByPlaceholderText("entrar.search_placeholder")).toBeTruthy();
-    expect((await tiles()).length).toBe(3);
-    // o escudo escolhido fica marcado
-    expect(screen.getAllByTestId("entrar-popular-check")).toHaveLength(1);
-    expect((await tiles()).find((x) => x.textContent === "Vila Nova")!.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByText("entrar.email_help")).toBeTruthy();
+    expect(screen.getByText("entrar.send_link")).toBeTruthy();
+    expect(screen.getByTestId("entrar-terms-notice")).toBeTruthy();
+    expect(screen.getByTestId("step-indicator")).toBeTruthy();
+    expect(screen.queryByText("entrar.pick_title")).toBeNull(); // saiu da tela 01
     expect(signInWithOAuth).not.toHaveBeenCalled();
-    expect(screen.getByTestId("entrar-terms-notice")).toBeTruthy(); // Termos logo abaixo
   });
 
-  it("a página assume a cor do time escolhido (faixa do topo, borda do cartão) e volta ao laranja ao trocar", async () => {
+  it("cartão 'Seu voto' na cor do clube: Vila Nova vermelho, Goiás verde (nunca vermelho)", async () => {
     renderEntrar();
-    expect(stripColors().every((c) => c === "rgb(255, 85, 0)")).toBe(true); // laranja do Heart Club
-    fireEvent.click((await tiles()).find((x) => x.textContent === "Vila Nova")!);
+    await pick("Vila Nova");
+    vote();
     await screen.findByTestId("entrar-vote-card");
-    expect(stripColors()).toEqual(["rgb(255, 0, 0)", "rgb(255, 255, 255)", "rgb(255, 0, 0)", "rgb(255, 255, 255)"]); // vermelho e branco, nunca verde
-    expect((screen.getByTestId("entrar-vote-card") as HTMLElement).style.borderColor).not.toBe("");
+    expect(cardBg()).toContain("rgb(255, 0, 0)");
     fireEvent.click(screen.getByText("entrar.change_club"));
     await waitFor(() => expect(screen.queryByTestId("entrar-vote-card")).toBeNull());
-    expect(stripColors().every((c) => c === "rgb(255, 85, 0)")).toBe(true);
-  });
-
-  it("cada clube com a sua cor: Goiás verde (nunca vermelho)", async () => {
-    renderEntrar();
-    fireEvent.click((await tiles()).find((x) => x.textContent === "Goiás")!);
+    await pick("Goiás");
+    vote();
     await screen.findByTestId("entrar-vote-card");
-    expect(stripColors()[0]).toBe("rgb(0, 102, 51)");
-    expect(stripColors()).not.toContain("rgb(255, 0, 0)");
+    expect(cardBg()).toContain("rgb(0, 102, 51)");
+    expect(cardBg()).not.toContain("rgb(255, 0, 0)");
   });
 
-  it("trocar de time direto nos escudos atualiza o cartão", async () => {
+  it("regra do dono: o cartão leva as 3 listras nas cores do time — bicolor repete a secundária, tricolor uma cor por listra", async () => {
+    topNamesAnswer.value = ["Fluminense", "Vila Nova", "Goias"];
     renderEntrar();
-    fireEvent.click((await tiles()).find((x) => x.textContent === "Vila Nova")!);
+    await pick("Vila Nova"); // vermelho e branco
+    vote();
     await screen.findByTestId("entrar-vote-card");
-    fireEvent.click((await tiles()).find((x) => x.textContent === "Goiás")!);
-    await waitFor(() => expect(screen.getByTestId("entrar-chosen-club").textContent).toContain("Goias"));
-    expect(screen.getAllByTestId("entrar-popular-check")).toHaveLength(1);
+    expect(stripeColors()).toEqual(["#FFFFFF", "#FFFFFF", "#FFFFFF"]);
+    fireEvent.click(screen.getByText("entrar.change_club"));
+    await pick("Fluminense"); // grená, verde e branco
+    vote();
+    await screen.findByTestId("entrar-vote-card");
+    expect(cardBg()).toBe("rgb(122, 29, 55)");
+    expect(stripeColors()).toEqual(["#00613C", "#FFFFFF", "#00613C"]);
   });
 
-  it("se a lista do censo não responder, entra a lista de reserva", async () => {
+  it("'Trocar time' volta para a tela 01 sem time marcado; o voltar mantém a escolha", async () => {
+    renderEntrar();
+    await pick("Vila Nova");
+    vote();
+    await screen.findByTestId("entrar-vote-card");
+    fireEvent.click(screen.getByLabelText("entrar.back_aria"));
+    expect(await screen.findByText("entrar.pick_title")).toBeTruthy();
+    expect((screen.getByTestId("entrar-vote-button") as HTMLButtonElement).disabled).toBe(false);
+    vote();
+    fireEvent.click(await screen.findByText("entrar.change_club"));
+    expect(await screen.findByText("entrar.pick_title")).toBeTruthy();
+    expect((screen.getByTestId("entrar-vote-button") as HTMLButtonElement).disabled).toBe(true);
+  });
+
+  it("se a lista do censo não responder, entra a lista de reserva (grade 3 × 3)", async () => {
     topNamesAnswer.value = 0;
     renderEntrar();
     await tiles();
-    expect(inSpy.mock.calls.at(-1)![1]).toHaveLength(6);
+    expect(inSpy.mock.calls.at(-1)![1]).toHaveLength(9);
   });
 
-  it("nenhum texto da entrada fala em 'link' (português, inglês e espanhol)", () => {
+  it("textos do mockup nos 3 idiomas", () => {
     for (const [lang, loc] of [["pt", pt], ["en", en], ["es", es]] as const) {
       const e = (loc as any).entrar;
-      for (const k of ["google", "or_email", "send_link", "link_sent", "pick_sub", "search_placeholder", "popular_title", "pick_hint", "your_vote", "email_label", "census_pill", "privacy_line", "change_club"]) {
+      for (const k of ["step", "pick_sub", "pick_sub_desktop", "search_placeholder", "popular_title", "vote_for", "choose_team", "confirm_title", "confirm_sub", "google", "or_email", "email_help", "send_link", "change_club", "after_title", "after_1_t", "after_2_t", "after_3_t", "link_sent_to"]) {
         expect(typeof e[k], `${lang}.${k}`).toBe("string");
-        expect(e[k], `${lang}.${k}`).not.toMatch(/\blink\b|enlace/i);
       }
     }
-    expect((pt as any).entrar.google).toBe("Votar com Google");
-    expect((pt as any).entrar.send_link).toBe("Votar com meu e-mail");
-    expect((pt as any).entrar.or_email).toBe("ou vote com seu e-mail");
+    const e = (pt as any).entrar;
+    expect(e.pick_title).toBe("Qual é o time do seu coração?");
+    expect(e.google).toBe("Continuar com Google");
+    expect(e.send_link).toBe("Enviar link de acesso");
+    expect(e.or_email).toBe("ou receba um link por e-mail");
+    expect(e.confirm_title).toBe("Quase lá. Confirme que é você");
+    expect(e.search_placeholder).toBe("Nome, apelido ou sigla do clube");
   });
 });
 describe("Entrar — e-mail digitado fica guardado (lembrete único), mesmo que a pessoa desista", () => {
@@ -165,7 +211,8 @@ describe("Entrar — e-mail digitado fica guardado (lembrete único), mesmo que 
   });
   const typeEmail = async (value: string, team = "Vila Nova") => {
     renderEntrar();
-    fireEvent.click((await tiles()).find((x) => x.textContent === team)!);
+    await pick(team);
+    vote();
     const input = (await screen.findByLabelText("entrar.email_label")) as HTMLInputElement;
     fireEvent.change(input, { target: { value } });
     fireEvent.blur(input);
@@ -200,8 +247,12 @@ describe("Entrar — e-mail digitado fica guardado (lembrete único), mesmo que 
     fireEvent.blur(input);
     fireEvent.blur(input);
     expect(saved()).toHaveLength(1);
-    fireEvent.click((await tiles()).find((x) => x.textContent === "Goiás")!);
-    fireEvent.blur(input);
+    fireEvent.click(screen.getByText("entrar.change_club"));
+    await pick("Goiás");
+    vote();
+    const input2 = (await screen.findByLabelText("entrar.email_label")) as HTMLInputElement;
+    expect(input2.value).toBe("fan@exemplo.com"); // o e-mail digitado continua no campo
+    fireEvent.blur(input2);
     expect(saved()).toHaveLength(2);
     expect(saved()[1].args.p_club).toBe("Goias");
   });

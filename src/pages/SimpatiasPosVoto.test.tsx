@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 
-// Visual novo da tela pós-voto (/simpatias): banner na cor do time, 4 vagas, "Mais escolhidos", busca e "Ir para o meu painel".
+// Design novo (mockup aprovado, tela 03): card verde "Voto registrado!", 4 vagas iguais, busca, "Sugestões" com "+ Adicionar"
+// (com confirmação, porque a escolha é definitiva) e "Ir para o meu painel".
 const state = { simActive: false, saved: [] as string[], ranking: [] as any[] };
 const saveSympathy = vi.fn(async (_uid: string, club: any) => {
   state.saved = [...state.saved, club.name];
@@ -70,8 +71,15 @@ const renderPage = () =>
       </Routes>
     </MemoryRouter>,
   );
-const sugestoes = async () => await screen.findAllByTestId("simpatias-sugestao");
-const stripColors = () => [...screen.getByTestId("simpatias-strip").children].map((c) => (c as HTMLElement).style.backgroundColor);
+/** nomes das sugestões, na ordem */
+const sugestoes = async () => (await screen.findAllByTestId("simpatias-sugestao-nome")).map((n) => n.textContent);
+/** toca em "+ Adicionar" na linha do clube e confirma no aviso "Não dá para desfazer" */
+const adicionar = async (name: string, confirm = true) => {
+  const row = (await screen.findAllByTestId("simpatias-sugestao-row")).find((r) => r.textContent?.includes(name))!;
+  fireEvent.click(row.querySelector("[data-testid='simpatias-sugestao']")!);
+  await screen.findByTestId("simpatias-confirm");
+  fireEvent.click(screen.getByText(confirm ? "sympathy_page.confirm_ok" : "sympathy_page.confirm_cancel"));
+};
 
 describe("SimpatiasPosVoto — visual novo", () => {
   beforeEach(() => {
@@ -88,13 +96,14 @@ describe("SimpatiasPosVoto — visual novo", () => {
     setSimSympathies.mockClear();
   });
 
-  it("banner 'Voto registrado!' com o apelido do time e as cores dele (vermelho e branco, nunca verde)", async () => {
+  it("card 'Voto registrado!' (verde, como no mockup) com o apelido do time; passo 3 de 3; botão laranja", async () => {
     renderPage();
     const banner = await screen.findByTestId("heart-vote-ok");
     expect(banner.textContent).toContain("sympathy_page.registered_title");
     expect(banner.textContent).toContain("Tigrão"); // apelido (mascote) do time
-    await waitFor(() => expect(stripColors()).toEqual(["rgb(255, 0, 0)", "rgb(255, 255, 255)", "rgb(255, 0, 0)", "rgb(255, 255, 255)"]));
-    expect(screen.getByTestId("go-dashboard").getAttribute("style")).toContain("rgb(255, 0, 0)");
+    expect(banner.className).toContain("bg-hc-success-bg");
+    expect(screen.getByTestId("step-indicator")).toBeTruthy();
+    expect(screen.getByTestId("go-dashboard").className).toContain("bg-hc-orange");
   });
 
   it("4 vagas livres lado a lado e o aviso 'ainda restam 4 vagas'", async () => {
@@ -104,30 +113,37 @@ describe("SimpatiasPosVoto — visual novo", () => {
     expect(screen.getByTestId("simpatias-aviso").textContent).toBe("sympathy_page.warn_many:4");
   });
 
-  it("'Mais escolhidos': os 4 mais escolhidos do censo, sem o time do coração e sem números", async () => {
+  it("'Sugestões': os 4 mais escolhidos do censo, sem o time do coração e sem números", async () => {
     renderPage();
-    const tiles = await sugestoes();
-    expect(tiles.map((t) => t.textContent)).toEqual(["Goias", "Corinthians", "Palmeiras", "Vasco DA Gama"]);
+    expect(await sugestoes()).toEqual(["Goiás", "Corinthians", "Palmeiras", "Vasco da Gama"]); // nome com acento só na tela (bug #23)
     expect(screen.getByTestId("simpatias-mais-escolhidos").textContent).not.toMatch(/\d/);
-    expect(tiles.some((t) => t.textContent === "Vila Nova")).toBe(false);
   });
 
   it("se o censo ainda tem poucas simpatias, a lista de reserva completa as 4", async () => {
     state.ranking = [{ club: "Goias", votes: 1 }];
     renderPage();
-    const tiles = await sugestoes();
-    expect(tiles).toHaveLength(4);
-    expect(tiles[0].textContent).toBe("Goias");
+    const names = await sugestoes();
+    expect(names).toHaveLength(4);
+    expect(names[0]).toBe("Goiás");
   });
 
-  it("um toque adiciona na primeira vaga livre, a vaga é preenchida, o aviso muda e o time some dos 'Mais escolhidos'", async () => {
+  it("'Adicionar' pede confirmação (a escolha é definitiva): cancelar NÃO grava nada", async () => {
     renderPage();
-    fireEvent.click((await sugestoes()).find((t) => t.textContent === "Goias")!);
+    await adicionar("Goiás", false);
+    await waitFor(() => expect(screen.queryByTestId("simpatias-confirm")).toBeNull());
+    expect(saveSympathy).not.toHaveBeenCalled();
+    expect(screen.getAllByTestId("sympathy-slot-free")).toHaveLength(4);
+  });
+
+  it("confirmou: grava na primeira vaga livre, o aviso muda e o time some das sugestões", async () => {
+    renderPage();
+    await adicionar("Goiás");
     await waitFor(() => expect(screen.getAllByTestId("sympathy-slot-filled")).toHaveLength(1));
     expect(saveSympathy).toHaveBeenCalledTimes(1);
+    expect((saveSympathy.mock.calls[0] as any[])[1].name).toBe("Goias"); // grava o nome do cadastro, igual a antes
     expect(screen.getAllByTestId("sympathy-slot-free")).toHaveLength(3);
     expect(screen.getByTestId("simpatias-aviso").textContent).toBe("sympathy_page.warn_many:3");
-    expect((await sugestoes()).some((t) => t.textContent === "Goias")).toBe(false);
+    expect(await sugestoes()).not.toContain("Goiás");
   });
 
   it("com 1 vaga sobrando: 'ainda resta 1 vaga'", async () => {
@@ -160,7 +176,7 @@ describe("SimpatiasPosVoto — visual novo", () => {
   it("teste do Master (simulação): escolhe sem gravar nada no banco", async () => {
     state.simActive = true;
     renderPage();
-    fireEvent.click((await sugestoes()).find((t) => t.textContent === "Goias")!);
+    await adicionar("Goiás");
     await waitFor(() => expect(setSimSympathies).toHaveBeenCalledWith(["Goias"]));
     expect(saveSympathy).not.toHaveBeenCalled();
   });

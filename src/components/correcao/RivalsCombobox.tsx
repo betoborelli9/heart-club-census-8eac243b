@@ -2,11 +2,11 @@
  * [CAMINHO]: src/components/correcao/RivalsCombobox.tsx
  * [MÓDULO]: Autocomplete multi-select de rivais (busca em clubes_cache).
  *  - Sugere clubes existentes no banco para garantir nome canônico + escudo.
- *  - Exibe rivais selecionados como tags/chips removíveis.
+ *  - Exibe rivais selecionados como chips com escudo e X (mockup tela 10); "+ Adicionar rival" abre a busca.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Search, Loader2, X, Plus } from "lucide-react";
-import { Input } from "@/components/ui/input";
+import { clubDisplayName } from "@/lib/display-names";
 import { ClubLogo } from "@/components/ClubLogo";
 import { searchClubsWithFallback, persistClubsIfMissing, type ClubSearchResult } from "@/lib/search-clubs";
 import { useTranslationApp } from "@/hooks/useTranslationApp";
@@ -25,17 +25,20 @@ interface Props {
   onChange: (rivals: string[]) => void;
   excludeName?: string;
   placeholder?: string;
+  /** texto do botão "+ Adicionar rival" */
+  addLabel?: string;
 }
 
 const norm = (s: string) =>
   s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 
-export default function RivalsCombobox({ value, onChange, excludeName, placeholder }: Props) {
+export default function RivalsCombobox({ value, onChange, excludeName, placeholder, addLabel = "Adicionar rival" }: Props) {
   const { t } = useTranslationApp();
   const [query, setQuery] = useState("");
   const [results, setResults] = useState<ClubRow[]>([]);
   const [loading, setLoading] = useState(false);
   const [open, setOpen] = useState(false);
+  const [adding, setAdding] = useState(false);
   const wrapRef = useRef<HTMLDivElement>(null);
   const debounceRef = useRef<ReturnType<typeof setTimeout>>();
 
@@ -84,6 +87,7 @@ export default function RivalsCombobox({ value, onChange, excludeName, placehold
     onChange([...value, club?.nome || clean]);
     setQuery("");
     setResults([]);
+    setAdding(false);
     // Se veio da API-Football, persiste no clubes_cache em background
     // para que o escudo apareça na coluna de Rivais do Dashboard.
     if (club?.source === "api") {
@@ -114,102 +118,112 @@ export default function RivalsCombobox({ value, onChange, excludeName, placehold
     return true;
   }, [query, value, results]);
 
+  const full = value.length >= 6;
+
   return (
     <div className="relative" ref={wrapRef}>
-      {/* CHIPS */}
-      {value.length > 0 && (
-        <div className="flex flex-wrap gap-2 mb-2">
-          {value.map((rival) => (
-            <span
-              key={rival}
-              className="inline-flex items-center gap-1.5 bg-[#ff6200]/10 border border-[#ff6200]/40 text-white rounded-full pl-3 pr-1 py-1 text-xs font-bold italic"
-            >
-              {rival}
-              <button
-                type="button"
-                onClick={() => remove(rival)}
-                className="w-5 h-5 rounded-full hover:bg-[#ff6200]/30 inline-flex items-center justify-center"
-                aria-label={t("components.rivals_combobox.remove_aria", { name: rival })}
-              >
-                <X className="w-3 h-3" />
-              </button>
+      {/* CHIPS (escudo + nome + X) e "Adicionar rival" */}
+      <div className="flex flex-wrap gap-2" data-testid="rival-chips">
+        {value.map((rival) => (
+          <span key={rival} className="inline-flex h-12 items-center gap-2.5 rounded-full border border-white/[.08] bg-hc-surface-2 pl-1.5 pr-2" data-testid="rival-chip">
+            <span className="grid h-9 w-9 flex-none place-items-center rounded-full bg-white">
+              <ClubLogo src={undefined} alt={rival} clubName={rival} size="xs" className="!h-[72%] !w-[72%] object-contain" />
             </span>
-          ))}
-        </div>
-      )}
-
-      {/* INPUT */}
-      <div className="relative">
-        <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-white/40" />
-        <Input
-          value={query}
-          onChange={(e) => {
-            setQuery(e.target.value);
-            setOpen(true);
-          }}
-          onFocus={() => setOpen(true)}
-          onKeyDown={(e) => {
-            if (e.key === "Enter" && canAddFreeText) {
-              e.preventDefault();
-              addByName(query);
-            }
-          }}
-          placeholder={placeholder || t("components.rivals_combobox.placeholder")}
-          disabled={value.length >= 6}
-          className="bg-white/5 border-[#ff6200]/40 text-white pl-10 focus-visible:ring-[#ff6200]"
-        />
-        {loading && (
-          <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-4 h-4 animate-spin text-[#ff6200]" />
+            <span className="text-[15px] font-semibold">{clubDisplayName(rival)}</span>
+            <button
+              type="button"
+              onClick={() => remove(rival)}
+              className="hc-press-icon grid h-8 w-8 place-items-center rounded-full text-hc-text-2 hover:bg-white/10"
+              aria-label={t("components.rivals_combobox.remove_aria", { name: rival })}
+            >
+              <X className="h-4 w-4" aria-hidden />
+            </button>
+          </span>
+        ))}
+        {!full && !adding && (
+          <button
+            type="button"
+            onClick={() => {
+              setAdding(true);
+              setOpen(true);
+            }}
+            className="hc-press inline-flex h-12 items-center gap-2 rounded-full border border-dashed border-hc-dashed px-5 text-[15px] font-semibold text-hc-text hover:border-hc-faint"
+            data-testid="add-rival"
+          >
+            <Plus className="h-[18px] w-[18px]" aria-hidden /> {addLabel}
+          </button>
         )}
       </div>
 
-      {/* DROPDOWN */}
-      {open && (results.length > 0 || canAddFreeText) && (
-        <div className="absolute z-50 left-0 right-0 mt-1 bg-black border border-white/10 rounded-xl overflow-hidden shadow-2xl max-h-72 overflow-y-auto">
-          {results.map((club) => (
-            <button
-              key={club.id}
-              type="button"
-              onMouseDown={(e) => {
-                e.preventDefault();
-                addByName(club.nome, club);
-              }}
-              className="w-full flex items-center gap-3 p-2.5 hover:bg-white/5 border-b border-white/5 text-left"
-            >
-              <div className="w-8 h-8 bg-white/5 rounded-full flex items-center justify-center p-1 shrink-0">
-                <ClubLogo src={club.escudo_url || undefined} alt={club.nome} size="sm" />
-              </div>
-              <div className="flex flex-col flex-1 min-w-0">
-                <span className="text-sm font-bold text-white italic uppercase truncate">
-                  {club.nome}
-                </span>
-                <span className="text-[10px] text-white/40 uppercase tracking-wider truncate">
-                  {[club.cidade, club.pais].filter(Boolean).join(" • ")}
-                </span>
-              </div>
-            </button>
-          ))}
-          {canAddFreeText && (
-            <button
-              type="button"
-              onMouseDown={(e) => {
+      {/* BUSCA (abre ao tocar em "Adicionar rival") */}
+      {adding && !full && (
+        <div className="relative mt-3">
+          <Search className="pointer-events-none absolute left-4 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-hc-muted" aria-hidden />
+          <input
+            autoFocus
+            value={query}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setOpen(true);
+            }}
+            onFocus={() => setOpen(true)}
+            onKeyDown={(e) => {
+              if (e.key === "Escape") {
+                setAdding(false);
+                setQuery("");
+              }
+              if (e.key === "Enter" && canAddFreeText) {
                 e.preventDefault();
                 addByName(query);
-              }}
-              className="w-full flex items-center gap-2 p-2.5 hover:bg-[#ff6200]/10 text-left"
-            >
-              <Plus className="w-4 h-4 text-[#ff6200]" />
-              <span className="text-xs italic text-white/80">
-                {t("components.rivals_combobox.add_manual_prefix")} <span className="font-bold text-[#ff6200]">"{query.trim()}"</span> {t("components.rivals_combobox.add_manual_suffix")}
-              </span>
-            </button>
+              }
+            }}
+            placeholder={placeholder || t("components.rivals_combobox.placeholder")}
+            className="h-[52px] w-full rounded-field border border-white/[.12] bg-hc-bg pl-11 pr-11 text-[16px] outline-none placeholder:text-hc-off focus:border-hc-orange"
+            data-testid="rival-search"
+          />
+          {loading && <Loader2 className="absolute right-4 top-1/2 h-4 w-4 -translate-y-1/2 animate-spin text-hc-orange" aria-hidden />}
+
+          {open && (results.length > 0 || canAddFreeText) && (
+            <div className="absolute left-0 right-0 z-50 mt-1.5 max-h-72 overflow-y-auto rounded-card border border-white/[.1] bg-hc-surface-2 shadow-2xl">
+              {results.map((club) => (
+                <button
+                  key={club.id}
+                  type="button"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    addByName(club.nome, club);
+                  }}
+                  className="flex w-full items-center gap-3 border-b border-white/[.05] px-3 py-2.5 text-left hover:bg-white/5"
+                >
+                  <span className="grid h-9 w-9 flex-none place-items-center rounded-full bg-white">
+                    <ClubLogo src={club.escudo_url || undefined} alt={club.nome} size="xs" className="!h-[72%] !w-[72%] object-contain" />
+                  </span>
+                  <span className="flex min-w-0 flex-1 flex-col">
+                    <span className="truncate text-[15px] font-semibold">{clubDisplayName(club.nome)}</span>
+                    <span className="truncate text-[13px] text-hc-muted">{[club.cidade, club.pais].filter(Boolean).join(" · ")}</span>
+                  </span>
+                </button>
+              ))}
+              {canAddFreeText && (
+                <button
+                  type="button"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    addByName(query);
+                  }}
+                  className="flex w-full items-center gap-2 px-3 py-3 text-left hover:bg-white/5"
+                >
+                  <Plus className="h-4 w-4 flex-none text-hc-orange" aria-hidden />
+                  <span className="text-[14px] text-hc-text-2">
+                    {t("components.rivals_combobox.add_manual_prefix")} <span className="font-bold text-hc-orange-text">"{query.trim()}"</span>{" "}
+                    {t("components.rivals_combobox.add_manual_suffix")}
+                  </span>
+                </button>
+              )}
+            </div>
           )}
         </div>
       )}
-
-      <p className="text-[10px] italic text-white/40 mt-1.5">
-        {t("components.rivals_combobox.hint")}
-      </p>
     </div>
   );
 }

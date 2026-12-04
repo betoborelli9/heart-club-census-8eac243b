@@ -22,6 +22,29 @@ export function TeamStrip({ palette, className = "" }: { palette: TeamPalette; c
   );
 }
 
+/**
+ * As 3 listras diagonais do time (regra do dono: TODO cartão/banner de clube leva as 3 listras — time bicolor, tricolor ou
+ * de 4 cores mostra as suas cores secundárias, uma por listra). Ficam no canto de baixo à direita, atrás do texto.
+ * O pai precisa ser `relative overflow-hidden` e o conteúdo, `relative z-10`.
+ */
+export function TeamStripes({ palette, testId = "team-stripes", className = "" }: { palette: TeamPalette; testId?: string; className?: string }) {
+  return (
+    <svg
+      viewBox="0 0 280 200"
+      width={280}
+      height={200}
+      preserveAspectRatio="none"
+      aria-hidden="true"
+      className={`pointer-events-none absolute bottom-0 right-0 ${className}`}
+      data-testid={testId}
+    >
+      {POLYS.map((pts, i) => (
+        <polygon key={i} points={pts} fill={palette.stripes[i]} />
+      ))}
+    </svg>
+  );
+}
+
 export type BannerStat = { label: string; value: string };
 
 export function TeamHeroBanner({
@@ -56,18 +79,7 @@ export function TeamHeroBanner({
       data-testid="team-hero-banner"
     >
       {/* 3 listras diagonais, atrás do texto */}
-      <svg
-        viewBox="0 0 280 200"
-        width={280}
-        height={200}
-        aria-hidden="true"
-        className="pointer-events-none absolute bottom-0 right-0"
-        data-testid="team-hero-stripes"
-      >
-        {POLYS.map((pts, i) => (
-          <polygon key={i} points={pts} fill={palette.stripes[i]} />
-        ))}
-      </svg>
+      <TeamStripes palette={palette} testId="team-hero-stripes" />
 
       <div className="relative z-10 flex items-center gap-4">
         <span className="flex h-[88px] w-[88px] shrink-0 items-center justify-center rounded-full bg-white shadow-xl">

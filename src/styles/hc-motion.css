@@ -1,0 +1,259 @@
+/* =====================================================================
+   HEART CLUB · MOVIMENTO (animações e microinterações)
+   Fonte única de tempos, curvas e efeitos. Não invente animação fora daqui.
+   Regras de uso: DESIGN-SYSTEM.md, seção 9. Catálogo ao vivo:
+   referencia/html/11-movimento.html
+   ===================================================================== */
+
+:root {
+  /* ---------- Curvas ---------- */
+  --ease-out:      cubic-bezier(.16, 1, .3, 1);     /* entradas, barras, números: começa rápido, pousa macio */
+  --ease-standard: cubic-bezier(.2, 0, 0, 1);       /* mudança de estado (cor, aba, troca) */
+  --ease-spring:   cubic-bezier(.34, 1.56, .64, 1); /* soltar botão, escudo encaixando: passa 3% e volta */
+  --ease-in:       cubic-bezier(.4, 0, 1, 1);       /* saídas: some rápido, sem chamar atenção */
+
+  /* ---------- Tempos ---------- */
+  --dur-press:  90ms;   /* afundar no toque */
+  --dur-fast:   160ms;  /* hover, cor, borda, saída */
+  --dur-base:   240ms;  /* soltar botão, aba, aviso */
+  --dur-slow:   420ms;  /* celebração curta, entrada de barra de navegação */
+  --dur-enter:  560ms;  /* entrada de bloco na tela */
+  --dur-bar:    800ms;  /* barra crescendo */
+  --dur-count:  900ms;  /* número subindo */
+  --stagger:    50ms;   /* atraso entre itens de uma lista (máx. 8 itens) */
+
+  /* ---------- Intensidades ---------- */
+  --press-scale:      .97;   /* botão e card */
+  --press-scale-icon: .90;   /* botão redondo de ícone */
+  --rise:             14px;  /* quanto o bloco sobe ao entrar */
+  --lift:             -2px;  /* card subindo no hover (computador) */
+  --glow-orange: 0 10px 28px rgba(255, 107, 0, .30);
+  --glow-club:   0 10px 28px color-mix(in srgb, var(--club-primary, #D7141A) 42%, transparent);
+}
+
+/* =====================================================================
+   1. TOQUE (todo elemento clicável)
+   ===================================================================== */
+.hc-press {
+  -webkit-tap-highlight-color: transparent;
+  transition:
+    transform var(--dur-base) var(--ease-spring),
+    box-shadow var(--dur-fast) var(--ease-standard),
+    background-color var(--dur-fast) var(--ease-standard),
+    border-color var(--dur-fast) var(--ease-standard),
+    color var(--dur-fast) var(--ease-standard),
+    filter var(--dur-fast) var(--ease-standard);
+}
+.hc-press:active {
+  transform: scale(var(--press-scale));
+  transition-duration: var(--dur-press);
+  transition-timing-function: var(--ease-standard);
+}
+.hc-press-icon:active { transform: scale(var(--press-scale-icon)); }
+.hc-press svg { transition: transform var(--dur-base) var(--ease-out); }
+
+/* Foco por teclado: sempre visível, sem animação */
+:focus-visible { outline: 2px solid var(--hc-orange, #FF6B00); outline-offset: 2px; }
+
+/* =====================================================================
+   2. HOVER (só onde existe mouse; no celular não roda)
+   ===================================================================== */
+@media (hover: hover) and (pointer: fine) {
+  .hc-btn-primary:hover { box-shadow: var(--glow-orange); filter: brightness(1.06); transform: translateY(-1px); }
+  .hc-btn-primary:hover svg:last-child { transform: translateX(3px); }   /* seta anda 3px */
+  .hc-btn-club:hover { box-shadow: var(--glow-club); filter: brightness(1.08); transform: translateY(-1px); }
+  .hc-btn-secondary:hover { border-color: rgba(255,255,255,.28) !important; background-color: rgba(255,255,255,.04); }
+  .hc-card-link { transition: transform var(--dur-base) var(--ease-out), border-color var(--dur-fast) var(--ease-standard), box-shadow var(--dur-base) var(--ease-out); }
+  .hc-card-link:hover { transform: translateY(var(--lift)); border-color: rgba(255,255,255,.14) !important; box-shadow: 0 14px 34px rgba(0,0,0,.35); }
+  .hc-row-link:hover { background-color: rgba(255,255,255,.035); }
+  .hc-nav-link:hover { color: #F5F5F5; }
+}
+
+/* =====================================================================
+   3. ENTRADA DA TELA (blocos sobem 14px e aparecem, em cascata)
+   O JS coloca .hc-motion no <html>; sem JS, nada fica escondido.
+   ===================================================================== */
+.hc-motion .hc-reveal:not(.hc-in) { opacity: 0; }
+.hc-reveal.hc-in {
+  animation: hc-rise var(--dur-enter) var(--ease-out) both;
+  animation-delay: calc(min(var(--i, 0), 8) * var(--stagger));
+}
+@keyframes hc-rise {
+  from { opacity: 0; transform: translateY(var(--rise)); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* Barra de navegação de baixo: chega uma vez, deslizando */
+.hc-nav-enter { animation: hc-nav-in var(--dur-slow) var(--ease-out) 120ms both; }
+@keyframes hc-nav-in {
+  from { opacity: 0; transform: translateY(24px); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* =====================================================================
+   4. BARRAS E NÚMEROS
+   ===================================================================== */
+.hc-bar   { transform-origin: left center; }
+.hc-bar-y { transform-origin: center bottom; }
+.hc-motion .hc-bar:not(.hc-in)   { transform: scaleX(0); }
+.hc-motion .hc-bar-y:not(.hc-in) { transform: scaleY(0); }
+.hc-bar.hc-in   { animation: hc-grow-x var(--dur-bar) var(--ease-out) both; animation-delay: calc(min(var(--i, 0), 8) * 60ms + 120ms); }
+.hc-bar-y.hc-in { animation: hc-grow-y var(--dur-bar) var(--ease-out) both; animation-delay: calc(min(var(--i, 0), 8) * 60ms + 120ms); }
+@keyframes hc-grow-x { from { transform: scaleX(0); } to { transform: none; } }
+@keyframes hc-grow-y { from { transform: scaleY(0); } to { transform: none; } }
+
+/* Número que sobe: largura fixa só enquanto conta (evita tremer); no fim volta ao desenho original */
+[data-hc-counting] { font-variant-numeric: tabular-nums; }
+
+/* Valor que mudou em tempo real (voto novo chegou): brilha laranja e volta */
+.hc-flash { animation: hc-flash 900ms var(--ease-standard); }
+@keyframes hc-flash {
+  0%   { color: inherit; }
+  18%  { color: #FF8A3D; text-shadow: 0 0 18px rgba(255,107,0,.45); }
+  100% { color: inherit; text-shadow: none; }
+}
+
+/* =====================================================================
+   5. MOMENTOS DE PERTENCIMENTO (usar com parcimônia)
+   ===================================================================== */
+/* Coração batendo duas vezes (voto registrado, logo na entrada) */
+.hc-beat { animation: hc-beat 1s var(--ease-standard) both; transform-origin: center; }
+@keyframes hc-beat {
+  0% { transform: scale(1); } 14% { transform: scale(1.18); } 28% { transform: scale(1); }
+  42% { transform: scale(1.12); } 70%, 100% { transform: scale(1); }
+}
+
+/* Anel que se espalha a partir do ícone (voto registrado) */
+.hc-burst { position: relative; }
+.hc-burst::after {
+  content: ""; position: absolute; inset: 0; border-radius: 50%;
+  border: 2px solid var(--burst-color, currentColor); pointer-events: none;
+  animation: hc-burst 900ms var(--ease-out) 150ms both;
+}
+@keyframes hc-burst {
+  from { opacity: .7; transform: scale(.7); }
+  to   { opacity: 0;  transform: scale(2.1); }
+}
+
+/* Traço do "check" se desenhando (precisa de pathLength="1" no path) */
+.hc-check-draw path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: hc-draw 520ms var(--ease-out) 260ms forwards; }
+@keyframes hc-draw { to { stroke-dashoffset: 0; } }
+
+/* Escudo encaixando na vaga (time de simpatia, voto) */
+.hc-pop { animation: hc-pop var(--dur-slow) var(--ease-spring) both; animation-delay: calc(min(var(--i, 0), 8) * 70ms + 150ms); }
+@keyframes hc-pop {
+  from { opacity: 0; transform: scale(.6); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* Escudo grande do topo assentando (uma vez, na entrada da tela) */
+.hc-settle { animation: hc-settle 700ms var(--ease-out) 100ms both; }
+@keyframes hc-settle {
+  from { opacity: 0; transform: scale(1.08) rotate(-4deg); }
+  to   { opacity: 1; transform: none; }
+}
+
+/* =====================================================================
+   6. ESTADOS DO SISTEMA
+   ===================================================================== */
+/* Sino com notificação nova: balança uma vez; a bolinha "estala" */
+.hc-bell-ring svg { animation: hc-bell 800ms var(--ease-standard) both; transform-origin: 50% 15%; }
+@keyframes hc-bell {
+  0%, 100% { transform: none; } 15% { transform: rotate(14deg); } 30% { transform: rotate(-12deg); }
+  45% { transform: rotate(8deg); } 60% { transform: rotate(-5deg); } 75% { transform: rotate(2deg); }
+}
+.hc-badge { position: absolute; top: 9px; right: 10px; width: 9px; height: 9px; border-radius: 50%;
+  background: var(--hc-orange, #FF6B00); box-shadow: 0 0 0 2px var(--hc-surface-2, #1A1A1D);
+  animation: hc-pop var(--dur-slow) var(--ease-spring) both; }
+
+/* "Ao vivo": ponto com onda contínua e lenta (só quando é ao vivo de verdade) */
+.hc-live { position: relative; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #EF4444; }
+.hc-live::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: inherit; animation: hc-live 1.8s var(--ease-out) infinite; }
+@keyframes hc-live { from { opacity: .6; transform: scale(1); } to { opacity: 0; transform: scale(2.8); } }
+
+/* Carregando: esqueleto com brilho passando (no lugar de rodinha girando) */
+.hc-skeleton { position: relative; overflow: hidden; background: #1A1A1D; border-radius: 12px; }
+.hc-skeleton::after { content: ""; position: absolute; inset: 0; transform: translateX(-100%);
+  background: linear-gradient(90deg, transparent, rgba(255,255,255,.06), transparent);
+  animation: hc-shimmer 1.4s linear infinite; }
+@keyframes hc-shimmer { to { transform: translateX(100%); } }
+
+/* Aviso rápido (toast): sobe e aparece; sai mais rápido do que entrou */
+.hc-toast { animation: hc-toast-in var(--dur-base) var(--ease-out) both; }
+.hc-toast.hc-out { animation: hc-toast-out var(--dur-fast) var(--ease-in) both; }
+@keyframes hc-toast-in  { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: none; } }
+@keyframes hc-toast-out { to { opacity: 0; transform: translateY(8px); } }
+
+/* Painel que sobe de baixo (escolher idioma, confirmar ação) + fundo escurecendo */
+.hc-sheet    { animation: hc-sheet-in 360ms var(--ease-out) both; }
+.hc-backdrop { animation: hc-fade-in var(--dur-base) var(--ease-standard) both; }
+@keyframes hc-sheet-in { from { transform: translateY(100%); } to { transform: none; } }
+@keyframes hc-fade-in  { from { opacity: 0; } to { opacity: 1; } }
+
+/* Abas: o fundo da aba ativa desliza até a aba tocada */
+.hc-tab-indicator { position: absolute; top: 4px; bottom: 4px; left: 0; border-radius: 999px; pointer-events: none;
+  transition: transform var(--dur-base) var(--ease-standard), width var(--dur-base) var(--ease-standard); }
+[role="tab"] { transition: color var(--dur-fast) var(--ease-standard); }
+
+/* Mapa de calor: estados acendem em onda, a partir do estado do torcedor */
+.hc-motion .hc-map:not(.hc-in) path { opacity: 0; }
+.hc-map.hc-in path { animation: hc-fade-in 520ms var(--ease-out) both; animation-delay: calc(var(--d, 0) * 1ms + 100ms); }
+@media (hover: hover) and (pointer: fine) {
+  .hc-map path { transition: filter var(--dur-fast) var(--ease-standard); }
+  .hc-map path:hover { filter: brightness(1.25); }
+}
+
+/* Troca de tela (View Transitions API; navegadores sem suporte trocam direto).
+   A barra de navegação recebe view-transition-name para ficar parada. */
+::view-transition-old(root) { animation: hc-page-out var(--dur-fast) var(--ease-in) both; }
+::view-transition-new(root) { animation: hc-page-in 320ms var(--ease-out) both; }
+.hc-vt-nav { view-transition-name: hc-nav; }
+@keyframes hc-page-out { to { opacity: 0; transform: translateX(-12px); } }
+@keyframes hc-page-in  { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
+
+/* =====================================================================
+   7. MENOS MOVIMENTO (obrigatório)
+   Quem ativou "reduzir movimento" no celular vê tudo pronto, sem animar.
+   ===================================================================== */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 1ms !important; animation-delay: 0ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 1ms !important; scroll-behavior: auto !important;
+  }
+  .hc-motion .hc-reveal:not(.hc-in), .hc-motion .hc-map:not(.hc-in) path { opacity: 1; }
+  .hc-motion .hc-bar:not(.hc-in), .hc-motion .hc-bar-y:not(.hc-in) { transform: none; }
+  .hc-live::after, .hc-skeleton::after { display: none; }
+}
+/* Chave manual para comparar (protótipo): <html class="hc-no-motion"> */
+.hc-no-motion *, .hc-no-motion *::before, .hc-no-motion *::after { animation: none !important; transition: none !important; }
+
+/* Faixas roláveis na horizontal (chips, dias) sem barra de rolagem visível */
+.no-scrollbar { scrollbar-width: none; -ms-overflow-style: none; }
+.no-scrollbar::-webkit-scrollbar { display: none; }
+
+/* =====================================================================
+   8. BARRA DE BAIXO DO CELULAR (pílula que desliza)
+   A pílula e a largura dos itens usam o mesmo tempo e a mesma curva: chegam juntas.
+   ===================================================================== */
+.hc-nav-item { -webkit-tap-highlight-color: transparent; }
+.hc-nav-item-anim { transition: width 380ms var(--ease-out), color var(--dur-base) var(--ease-standard), transform var(--dur-base) var(--ease-spring); }
+.hc-nav-pill-anim { transition: transform 380ms var(--ease-out), width 380ms var(--ease-out); }
+.hc-nav-pill { box-shadow: 0 6px 18px rgba(255, 107, 0, .28); will-change: transform, width; }
+.hc-nav-item:active { transform: scale(var(--press-scale-icon)); transition-duration: var(--dur-press); }
+.hc-nav-item[data-active="true"] .hc-nav-label { animation: hc-nav-label 320ms var(--ease-out) 60ms both; }
+.hc-nav-item[data-active="true"] .hc-nav-icon { animation: hc-nav-icon 460ms var(--ease-spring) both; }
+@keyframes hc-nav-label { from { opacity: 0; transform: translateX(-6px); } to { opacity: 1; transform: none; } }
+@keyframes hc-nav-icon { 0% { transform: scale(.82); } 55% { transform: scale(1.12); } 100% { transform: none; } }
+
+/* =====================================================================
+   9. TROCA DE PÁGINA (sem recriar a página): o conteúdo novo aparece suave (só opacidade)
+   ===================================================================== */
+.hc-page-enter { animation: hc-page-enter 320ms var(--ease-out) both; }
+@keyframes hc-page-enter { from { opacity: 0; } to { opacity: 1; } }
+
+/* Indicador que desliza entre abas/links (useSlidingIndicator) */
+.hc-slide-ind { position: absolute; left: 0; pointer-events: none; will-change: transform, width; }
+.hc-slide-ind-anim { transition: transform 340ms var(--ease-out), width 340ms var(--ease-out), opacity var(--dur-fast) var(--ease-standard); }
+/* o ícone/nome só fica preto quando a pílula já está chegando por baixo */
+.hc-nav-item-anim[data-active="true"] { transition-delay: 0ms, 150ms, 0ms; }

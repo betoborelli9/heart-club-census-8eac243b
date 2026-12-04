@@ -45,6 +45,27 @@ const COMP_TTL = 5 * 60 * 1000;
 /** Só para testes: limpa o cache em memória dos campeonatos por clube. */
 export const clearCompetitionsCache = () => COMP_CACHE.clear();
 
+type ClubComps = { team: ClubTeam | null; competitions: Competition[] };
+
+/** Campeonatos de um clube (função league-standings, só leitura), com cache de 5 min em memória. */
+export async function fetchClubCompetitions(clubName: string, teamId?: number | null): Promise<ClubComps> {
+  const cacheKey = `${clubName}|${teamId ?? ""}`;
+  const hit = COMP_CACHE.get(cacheKey);
+  if (hit && Date.now() - hit.at < COMP_TTL) return { team: hit.team, competitions: hit.competitions };
+  const { data, error } = await supabase.functions.invoke("league-standings", { body: teamId ? { clubName, teamId } : { clubName } });
+  if (error || !data) throw error || new Error("sem dados");
+  const t: ClubTeam | null = (data as any).team ? { id: (data as any).team.id, name: (data as any).team.name, logo: (data as any).team.logo ?? null } : null;
+  const comps: Competition[] = (((data as any).competitions || []) as any[]).map((c) => ({
+    leagueId: c.leagueId,
+    leagueName: c.leagueName,
+    leagueLogo: c.leagueLogo ?? null,
+    country: c.country ?? null,
+    season: c.season,
+  }));
+  COMP_CACHE.set(cacheKey, { at: Date.now(), team: t, competitions: comps });
+  return { team: t, competitions: comps };
+}
+
 export function useClubCompetitions(clubName: string | null, teamId?: number | null) {
   const [team, setTeam] = useState<ClubTeam | null>(null);
   const [competitions, setCompetitions] = useState<Competition[]>([]);
@@ -60,38 +81,21 @@ export function useClubCompetitions(clubName: string | null, teamId?: number | n
       setFailed(false);
       return;
     }
-    const cacheKey = `${clubName}|${teamId ?? ""}`;
-    const hit = COMP_CACHE.get(cacheKey);
-    if (hit && Date.now() - hit.at < COMP_TTL) {
-      setTeam(hit.team);
-      setCompetitions(hit.competitions);
-      setLoading(false);
-      setFailed(false);
-      return;
-    }
     setLoading(true);
     setFailed(false);
-    (async () => {
-      const { data, error } = await supabase.functions.invoke("league-standings", { body: teamId ? { clubName, teamId } : { clubName } });
-      if (!alive) return;
-      if (error || !data) {
+    fetchClubCompetitions(clubName, teamId).then(
+      (r) => {
+        if (!alive) return;
+        setTeam(r.team);
+        setCompetitions(r.competitions);
+        setLoading(false);
+      },
+      () => {
+        if (!alive) return;
         setFailed(true);
         setLoading(false);
-        return;
-      }
-      const t: ClubTeam | null = (data as any).team ? { id: (data as any).team.id, name: (data as any).team.name, logo: (data as any).team.logo ?? null } : null;
-      const comps: Competition[] = (((data as any).competitions || []) as any[]).map((c) => ({
-        leagueId: c.leagueId,
-        leagueName: c.leagueName,
-        leagueLogo: c.leagueLogo ?? null,
-        country: c.country ?? null,
-        season: c.season,
-      }));
-      COMP_CACHE.set(cacheKey, { at: Date.now(), team: t, competitions: comps });
-      setTeam(t);
-      setCompetitions(comps);
-      setLoading(false);
-    })();
+      },
+    );
     return () => {
       alive = false;
     };
@@ -100,13 +104,38 @@ export function useClubCompetitions(clubName: string | null, teamId?: number | n
   return { team, competitions, loading, failed };
 }
 
-/** Janela de jogos dos campeonatos do clube: de 4 dias atrás a 9 dias à frente (a troca de dia é só filtro, instantânea). */
-export function useCompetitionGames(leagueIds: number[]) {
+/** Campeonatos de vários clubes de uma vez (as simpatias do torcedor). Clube que falhar fica de fora, sem travar a tela. */
+export function useClubsCompetitions(names: string[]) {
+  const [byName, setByName] = useState<Record<string, ClubComps>>({});
+  const key = names.join("|");
+  useEffect(() => {
+    let alive = true;
+    if (!key) {
+      setByName({});
+      return;
+    }
+    void Promise.all(key.split("|").map((n) => fetchClubCompetitions(n).then((r) => [n, r] as const, () => null))).then((list) => {
+      if (!alive) return;
+      const m: Record<string, ClubComps> = {};
+      for (const it of list) if (it) m[it[0]] = it[1];
+      setByName(m);
+    });
+    return () => {
+      alive = false;
+    };
+  }, [key]);
+  return byName;
+}
+
+/** Jogos dos campeonatos do clube numa janela [from, to) — padrão: de 4 dias atrás a 9 dias à frente (a troca de dia é só filtro). */
+export function useCompetitionGames(leagueIds: number[], range?: { from: number; to: number }) {
   const [games, setGames] = useState<DayGame[]>([]);
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
   const seq = useRef(0);
   const key = [...leagueIds].sort((a, b) => a - b).join(",");
+  const rFrom = range?.from ?? null;
+  const rTo = range?.to ?? null;
 
   const load = useCallback(
     async (silent = false) => {
@@ -118,8 +147,8 @@ export function useCompetitionGames(leagueIds: number[]) {
       }
       if (!silent) setLoading(true);
       try {
-        const from = new Date(Date.now() - 4 * 24 * 3600 * 1000).toISOString();
-        const to = new Date(Date.now() + 9 * 24 * 3600 * 1000).toISOString();
+        const from = new Date(rFrom ?? Date.now() - 4 * 24 * 3600 * 1000).toISOString();
+        const to = new Date(rTo ?? Date.now() + 9 * 24 * 3600 * 1000).toISOString();
         const { data, error } = await (supabase as any)
           .from("league_fixtures")
           .select(COLS)
@@ -138,7 +167,7 @@ export function useCompetitionGames(leagueIds: number[]) {
         if (my === seq.current) setLoading(false);
       }
     },
-    [key],
+    [key, rFrom, rTo],
   );
 
   useEffect(() => {
@@ -146,4 +175,104 @@ export function useCompetitionGames(leagueIds: number[]) {
   }, [load]);
 
   return { games, loading, failed, reload: () => load(true), reloadLoud: () => load(false) };
+}
+
+/** Jogos futuros guardados na agenda do time (team_fixtures_cache.payload.next), no formato da aba Jogos. */
+export function teamCacheGames(payload: any, now: number): DayGame[] {
+  const live = payload?.live_state || {};
+  return ((payload?.next || []) as any[])
+    .filter((f) => f?.id && f.date && !live[f.id]?.finished && (new Date(f.date).getTime() > now || LIVE_STATUSES.has(live[f.id]?.status || f.status)))
+    .map((f) => ({
+      fixture_id: f.id,
+      league_id: f.league?.id ?? 0,
+      league_name: f.league?.name ?? null,
+      league_logo: f.league?.logo ?? null,
+      country: null,
+      season: f.league?.season ?? new Date(f.date).getFullYear(),
+      round: f.league?.round ?? null,
+      kickoff: f.date,
+      status: live[f.id]?.status || f.status || "NS",
+      elapsed: live[f.id]?.elapsed ?? null,
+      extra: null,
+      home_id: f.home?.id ?? null,
+      home_name: f.home?.name ?? null,
+      home_logo: f.home?.logo ?? null,
+      away_id: f.away?.id ?? null,
+      away_name: f.away?.name ?? null,
+      away_logo: f.away?.logo ?? null,
+      goals_home: live[f.id]?.goalsHome ?? null,
+      goals_away: live[f.id]?.goalsAway ?? null,
+      updated_at: new Date(now).toISOString(),
+    }));
+}
+
+const DONE_STATUSES = new Set(["FT", "AET", "PEN", "CANC", "ABD", "AWD", "WO"]);
+
+/**
+ * Agenda dos times escolhidos (coração e/ou simpatias) nos campeonatos deles: os próximos jogos (de hoje em diante,
+ * sem os encerrados) e, para o time do coração, quantos jogos ele tem na temporada ("Ver os N jogos").
+ */
+export function useTeamsSchedule(teamIds: number[], leagueIds: number[], countTeamId?: number | null, seasons: number[] = []) {
+  const [upcoming, setUpcoming] = useState<DayGame[]>([]);
+  const [total, setTotal] = useState<number | null>(null);
+  const [loading, setLoading] = useState(false);
+  const ids = [...new Set(teamIds)].sort((a, b) => a - b).join(",");
+  const leagues = [...new Set(leagueIds)].sort((a, b) => a - b).join(",");
+  const seasonKey = [...new Set(seasons)].join(",");
+
+  useEffect(() => {
+    let alive = true;
+    if (!ids || !leagues) {
+      setUpcoming([]);
+      setTotal(null);
+      return;
+    }
+    setLoading(true);
+    const today = new Date();
+    today.setHours(0, 0, 0, 0);
+    const leagueList = leagues.split(",").map(Number);
+    void (async () => {
+      try {
+        const { data } = await (supabase as any)
+          .from("league_fixtures")
+          .select(COLS)
+          .in("league_id", leagueList)
+          .or(`home_id.in.(${ids}),away_id.in.(${ids})`)
+          .gte("kickoff", today.toISOString())
+          .order("kickoff", { ascending: true })
+          .limit(40);
+        let list = ((data || []) as DayGame[]).filter((g) => !DONE_STATUSES.has(g.status));
+        // Agenda do próprio time (a mesma do "Próximo jogo" do Início): traz jogos que o calendário do campeonato ainda não tem
+        if (countTeamId) {
+          const { data: row } = await (supabase as any).from("team_fixtures_cache").select("payload").eq("team_id", countTeamId).maybeSingle();
+          const extra = teamCacheGames(row?.payload, Date.now());
+          const seen = new Set(list.map((g) => g.fixture_id));
+          list = [...list, ...extra.filter((g) => !seen.has(g.fixture_id))].sort((a, b) => new Date(a.kickoff).getTime() - new Date(b.kickoff).getTime());
+        }
+        if (alive) setUpcoming(list);
+      } catch {
+        if (alive) setUpcoming([]);
+      }
+      if (countTeamId) {
+        try {
+          let q = (supabase as any)
+            .from("league_fixtures")
+            .select("fixture_id", { count: "exact", head: true })
+            .in("league_id", leagueList)
+            .or(`home_id.eq.${countTeamId},away_id.eq.${countTeamId}`);
+          if (seasonKey) q = q.in("season", seasonKey.split(",").map(Number));
+          const { count } = await q;
+          if (alive) setTotal(typeof count === "number" ? count : null);
+        } catch {
+          if (alive) setTotal(null);
+        }
+      }
+      if (alive) setLoading(false);
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [ids, leagues, countTeamId, seasonKey]);
+
+  return { upcoming, total, loading };
 }

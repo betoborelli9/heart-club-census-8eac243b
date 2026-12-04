@@ -12,7 +12,7 @@
 /* ═══════════════════════════════════════════════════════════
     MÓDULO: IMPORTS (CORE & UI)
    ═══════════════════════════════════════════════════════════ */
-import { Suspense, lazy } from "react";
+import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -32,6 +32,7 @@ import TermsGuard from "@/components/TermsGuard";
 import VotedDeviceMarker from "@/components/VotedDeviceMarker";
 import UsersTableSync from "@/integrations/users-table/UsersTableSync";
 import AccessTracker from "@/components/AccessTracker";
+import { AppHeader } from "@/components/hc/AppHeader";
 import { useLocation } from "react-router-dom";
 import { Loader2 } from "lucide-react";
 
@@ -40,11 +41,51 @@ import { Loader2 } from "lucide-react";
 // verify) e em /debug — visível em todo o resto, inclusive /admin/*, que é
 // onde estava faltando o acesso ao painel de embaixador.
 const HIDE_NAV_ROUTES = ["/", "/splash", "/login", "/profile-setup", "/voting", "/convite", "/verify", "/entrar", "/confirmar-voto", "/simpatias"];
+// Telas de formulário com barra própria no pé (Cancelar + Enviar): sem a barra de baixo no celular (mockup tela 10)
+const HIDE_BOTTOM_NAV_ROUTES = ["/correcao"];
+/**
+ * Troca de página: o conteúdo novo aparece suave (só opacidade: mover a página inteira faria barras fixas pularem).
+ * Não recria a página: só reinicia a animação quando o caminho muda.
+ */
+const PageTransition = ({ children }: { children: ReactNode }) => {
+  const { pathname } = useLocation();
+  const ref = useRef<HTMLDivElement>(null);
+  useLayoutEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    el.classList.remove("hc-page-enter");
+    void el.offsetWidth; // reinicia a animação
+    el.classList.add("hc-page-enter");
+  }, [pathname]);
+  return <div ref={ref}>{children}</div>;
+};
+
+/** Enquanto a tela carrega: fundo do app; a rodinha só aparece se demorar (evita piscar em carregamento rápido). */
+const RouteFallback = () => {
+  const [slow, setSlow] = useState(false);
+  useEffect(() => {
+    const id = window.setTimeout(() => setSlow(true), 450);
+    return () => window.clearTimeout(id);
+  }, []);
+  return (
+    <div className="flex min-h-screen items-center justify-center bg-hc-bg">
+      {slow && <Loader2 className="h-8 w-8 animate-spin text-hc-orange" aria-label="Carregando" />}
+    </div>
+  );
+};
+
 const GlobalNav = () => {
+  const { pathname } = useLocation();
+  if (HIDE_NAV_ROUTES.includes(pathname) || HIDE_BOTTOM_NAV_ROUTES.includes(pathname)) return null;
+  if (pathname.startsWith("/debug")) return null;
+  return <AppNavBar />;
+};
+// Cabeçalho do computador (design novo): mesmas regras da barra de baixo
+const GlobalHeader = () => {
   const { pathname } = useLocation();
   if (HIDE_NAV_ROUTES.includes(pathname)) return null;
   if (pathname.startsWith("/debug")) return null;
-  return <AppNavBar />;
+  return <AppHeader />;
 };
 
 /* ═══════════════════════════════════════════════════════════
@@ -108,13 +149,9 @@ const App = () => (
         <BrowserRouter>
           <ScrollToTop />
           <AccessTracker />
-          <Suspense
-            fallback={
-              <div className="min-h-screen bg-background flex items-center justify-center">
-                <Loader2 className="w-10 h-10 animate-spin text-primary" />
-              </div>
-            }
-          >
+          <GlobalHeader />
+          <Suspense fallback={<RouteFallback />}>
+          <PageTransition>
           <Routes>
             {/* Fluxo Inicial e Auth */}
             <Route path="/" element={<Landing />} />
@@ -165,6 +202,7 @@ const App = () => (
             {/* Tratamento de Erros */}
             <Route path="*" element={<NotFound />} />
           </Routes>
+          </PageTransition>
           </Suspense>
           <FeedbackWidget />
           <UpdateBanner />

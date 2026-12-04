@@ -60,6 +60,7 @@ let uaSpy: ReturnType<typeof vi.spyOn>;
 
 const chooseClub = async () => {
   fireEvent.click(await screen.findByText("escolher-vila-nova"));
+  fireEvent.click(screen.getByTestId("entrar-vote-button")); // design novo: tocar só marca, o botão "Votar no <Time>" segue
   await screen.findByTestId("entrar-chosen-club");
 };
 
@@ -120,16 +121,16 @@ describe("Entrar — fluxo direto (logo parado, busca, opções de entrar)", () 
       expect(screen.queryByPlaceholderText("entrar.sympathy_placeholder_n")).toBeNull();
     });
 
-    it("mostra o aviso dos Termos logo abaixo do campo de e-mail (antes do botão), com links para Termos e Privacidade", async () => {
+    it("mostra o aviso dos Termos abaixo do campo de e-mail e do botão de enviar (mockup), com links para Termos e Privacidade", async () => {
       renderAt();
       await chooseClub();
       const notice = screen.getByTestId("entrar-terms-notice");
       expect(notice.textContent).toContain("entrar.terms_notice_pre");
       const hrefs = Array.from(notice.querySelectorAll("a")).map((a) => a.getAttribute("href"));
       expect(hrefs).toEqual(["/termos", "/privacidade"]);
-      // visual novo v2: o aviso fica logo ABAIXO do campo de e-mail e ANTES do botão "Votar com meu e-mail"
+      // design novo (mockup aprovado, tela 02): o aviso fica ABAIXO do campo de e-mail e do botão "Enviar link de acesso"
       const sendLink = screen.getByText("entrar.send_link");
-      expect(sendLink.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_PRECEDING).toBeTruthy();
+      expect(sendLink.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
       const emailInput = document.getElementById("entrar-email")!;
       expect(emailInput.compareDocumentPosition(notice) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
     });
@@ -186,6 +187,7 @@ describe("Entrar — fluxo direto (logo parado, busca, opções de entrar)", () 
       state.authed = true;
       renderAt();
       fireEvent.click(await screen.findByText("escolher-vila-nova"));
+      fireEvent.click(screen.getByTestId("entrar-vote-button")); // design novo: tocar só marca, o botão "Votar no <Time>" segue
       await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/confirmar-voto"));
       expect(loadPendingVote()?.terms).toBe(false);
     });

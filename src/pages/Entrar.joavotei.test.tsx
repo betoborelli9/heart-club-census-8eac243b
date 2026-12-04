@@ -83,12 +83,12 @@ describe("Entrar — 'Já votei — Entrar' e 'Bem-vindo de volta, torcedor do <
   });
   afterEach(() => uaSpy.mockRestore());
 
-  it("(a) nunca votou: busca de clube normal e SEM botão 'Já votei — Entrar' (o visual novo tirou; quem votou entra direto no painel)", async () => {
+  it("(a) nunca votou: busca de clube normal e, no rodapé, 'Já votou? Entrar na sua conta' (mockup aprovado, tela 01)", async () => {
     renderAt();
     expect(await screen.findByText("entrar.pick_title")).toBeTruthy();
     expect(screen.getByPlaceholderText("entrar.search_placeholder")).toBeTruthy();
-    expect(screen.queryByTestId("entrar-already-voted")).toBeNull();
-    expect(screen.queryByText("entrar.already_voted")).toBeNull();
+    expect(screen.getByText("entrar.signin_link")).toBeTruthy();
+    expect(screen.getByText("entrar.header_signin")).toBeTruthy(); // computador: "Já votei · Entrar" no topo
     expect(screen.queryByTestId("entrar-welcome-back")).toBeNull();
     expect(screen.queryByTestId("entrar-signin")).toBeNull();
   });
@@ -156,7 +156,7 @@ describe("Entrar — 'Já votei — Entrar' e 'Bem-vindo de volta, torcedor do <
 
   it("(c) 'Voltar' do modo entrar volta à busca de clube", async () => {
     renderAt("/entrar?ja-votei=1"); // o modo "Já votei" segue disponível por este endereço
-    fireEvent.click(await screen.findByText("entrar.back"));
+    fireEvent.click(await screen.findByLabelText("entrar.back_aria")); // botão voltar redondo do design novo
     expect(await screen.findByText("entrar.pick_title")).toBeTruthy();
   });
 

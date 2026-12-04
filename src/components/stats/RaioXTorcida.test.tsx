@@ -40,28 +40,28 @@ describe("RaioXTorcida", () => {
     answer = () => poucas;
   });
 
-  it("clube com poucos torcedores: 4 quadros bloqueados com esqueleto borrado, meta única e UM só botão", async () => {
+  it("clube com poucos torcedores: progresso '10 de 30' com 'Faltam 20', 4 quadros travados 'Libera com 30' e UM só botão 'Convidar 20'", async () => {
     const onRally = vi.fn();
     render(<RaioXTorcida clubName="Clube Pequeno" onRally={onRally} />);
-    await waitFor(() => expect(screen.getAllByText("raiox.building").length).toBe(4));
+    await waitFor(() => expect(screen.getAllByTestId("raiox-locked").length).toBe(4));
     expect(screen.getAllByTestId("raiox-skeleton").length).toBe(4);
-    // mesma meta nos 4 quadros: torcedores do clube (10) / 30
-    expect(screen.getAllByText("10/30").length).toBe(4);
-    expect(screen.getAllByText("raiox.missing:20").length).toBe(4);
-    // um único botão, fora dos cards
-    const botoes = screen.getAllByText("raiox.rally_unlock");
+    expect(screen.getAllByText("raiox.unlock_at:30").length).toBe(4);
+    // meta única, mostrada uma vez só, em cima dos quadros
+    expect(screen.getByTestId("raiox-progress").textContent).toContain("raiox.progress:10");
+    expect(screen.getByTestId("raiox-progress").textContent).toContain("raiox.missing_short:20");
+    const botoes = screen.getAllByText("raiox.invite_n");
     expect(botoes.length).toBe(1);
-    expect(screen.queryByText("raiox.rally")).toBeNull();
     fireEvent.click(botoes[0]);
     expect(onRally).toHaveBeenCalledTimes(1);
     expect(screen.queryByText("raiox.men")).toBeNull();
   });
 
-  it("já há 30+ torcedores mas faltam respostas do perfil: barra cheia e aviso certo", async () => {
+  it("já há 30+ torcedores mas faltam respostas do perfil: barra cheia, sem 'Faltam', e aviso certo", async () => {
     answer = () => ({ ...poucas, total_votos: 45, genero: { resp: 12 }, idade: { resp: 12 }, profissoes: { resp: 1 }, cidades: { resp: 45, top: [], outras: 0 } });
     render(<RaioXTorcida clubName="Clube Médio" onRally={vi.fn()} />);
-    await waitFor(() => expect(screen.getAllByText("30/30").length).toBe(3));
-    expect(screen.getAllByText("raiox.need_answers").length).toBe(3);
+    await waitFor(() => expect(screen.getAllByText("raiox.need_answers_short").length).toBe(3));
+    expect(screen.getByTestId("raiox-progress").textContent).toContain("raiox.progress:30");
+    expect(screen.getByTestId("raiox-progress").textContent).not.toContain("missing_short");
     expect(screen.getAllByText("raiox.rally_unlock").length).toBe(1);
   });
 

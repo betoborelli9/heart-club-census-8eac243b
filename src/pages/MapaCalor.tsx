@@ -19,11 +19,12 @@
  * ===================================================================== */
 
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
-import { motion } from "framer-motion";
-import { ChevronRight, MapPin, Trophy, Flame, Search, Loader2, LogOut, X, Home, ArrowLeft } from "lucide-react";
+import { ChevronRight, MapPin, Search, Loader2, X, Plus, Minus, Crown, Megaphone, LocateFixed } from "lucide-react";
+import { clubDisplayName, countryDisplayName } from "@/lib/display-names";
+import { cn } from "@/lib/utils";
+import { useSlidingIndicator } from "@/hooks/useSlidingIndicator";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import { MapContainer, TileLayer, GeoJSON, Tooltip as LTooltip, useMap } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
@@ -38,10 +39,8 @@ import { searchClubsLocal, ClubSearchResult } from "@/lib/search-clubs";
 import { CLUBS_DATA } from "@/clubes-data";
 import { fetchOfficialGoianiaNeighborhoodGeoJson, hasPreciseOverride } from "@/lib/official-neighborhoods";
 import AddressModal from "@/components/AddressModal";
-import logo from "@/assets/logo.png";
 import { useTranslationApp } from "@/hooks/useTranslationApp";
 import { countryNameToIso2, countryNameToIso3 } from "@/lib/country-iso";
-import WhyWeAsk from "@/components/WhyWeAsk";
 import QuemManda from "@/components/mapa/QuemManda";
 
 /* ---------- Helpers ---------- */
@@ -123,15 +122,8 @@ function countryIso2FromName(country: string): string | null {
 /* Paleta War Room (laranja imediato → laranja profundo) */
 
 // Escala laranja aprovada (visual novo): #F7A35C (pouco voto) -> #6E2A0B (muito voto). Sem brilho; com 1 voto o lugar já é pintado.
-const HEAT_PALETTE = [
-  "#f7a35c",
-  "#e08f4f",
-  "#c97b41",
-  "#b36734",
-  "#9c5226",
-  "#853e19",
-  "#6e2a0b",
-];
+// Escala do mockup aprovado (tela 08, tokens --heat-1 a --heat-7): escuro = poucos votos, laranja claro = muitos. Com 1 voto o lugar já é pintado.
+const HEAT_PALETTE = ["#2E1E14", "#3A2414", "#6B3210", "#8A3F0D", "#E85F00", "#FF6B00", "#FFB37A"];
 
 // Escala invasora (Time Consultado): Lilás → Roxo
 const INVADER_PALETTE = [
@@ -640,8 +632,30 @@ function getFeatureScope(props: any): TerritoryScope {
   };
 }
 
+/** Área aproximada (graus²) do contorno externo de um polígono — só para comparar tamanhos. */
+function ringArea(ring: number[][]): number {
+  let a = 0;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) a += (ring[j][0] + ring[i][0]) * (ring[j][1] - ring[i][1]);
+  return Math.abs(a / 2);
+}
+
+/**
+ * Enquadramento de um lugar. Países com territórios longe (França + Guiana Francesa, EUA + Alasca/Havaí) enquadram a parte
+ * principal e o que está perto dela — antes o mapa voava para o meio do oceano.
+ */
 function getFeatureBounds(feature: any): GeoBbox | null {
   try {
+    const g = feature?.geometry;
+    if (g?.type === "MultiPolygon" && Array.isArray(g.coordinates) && g.coordinates.length > 1) {
+      const polys = g.coordinates
+        .map((poly: number[][][]) => ({ poly, area: ringArea(poly[0] || []), b: L.geoJSON({ type: "Polygon", coordinates: poly } as any).getBounds() }))
+        .sort((x: any, y: any) => y.area - x.area);
+      const main = polys[0].b as L.LatLngBounds;
+      const near = main.pad(0.12);
+      const out = L.latLngBounds(main.getSouthWest(), main.getNorthEast());
+      for (const p of polys.slice(1)) if (near.intersects(p.b)) out.extend(p.b);
+      return leafletBoundsToBbox(out);
+    }
     return leafletBoundsToBbox(L.geoJSON(feature).getBounds());
   } catch {
     return null;
@@ -741,6 +755,12 @@ interface ClubCompareData {
 
 /* ---------- Map controllers ---------- */
 
+/**
+ * Câmera do mapa: a ÚNICA peça que move o mapa ao trocar de nível (mundo → país → estado → cidade e a volta).
+ * 1) solta a trava da região anterior (senão o voo fica preso nela e dá zooms sem sentido);
+ * 2) voa suave até o lugar novo (só quando o lugar muda de verdade; destinos em sequência viram um voo só);
+ * 3) quando o voo chega, trava o arraste na região com folga de 2 níveis de zoom para afastar.
+ */
 function FlyController({
   center,
   zoom,
@@ -753,28 +773,60 @@ function FlyController({
   lockBounds?: boolean;
 }) {
   const map = useMap();
+  const lastKey = useRef<string>("");
+  const key = bbox ? `b:${bbox.map((v) => v.toFixed(3)).join(",")}:${lockBounds ? 1 : 0}` : `c:${center[0].toFixed(2)},${center[1].toFixed(2)},${zoom}`;
   useEffect(() => {
-    if (bbox) {
-      const [s, n, w, e] = bbox;
-      const fitZoom = zoom > 0 ? Math.max(2, Math.min(zoom, 13)) : 13;
-      const bounds = L.latLngBounds([s, w], [n, e]);
-      map.flyToBounds(bounds, { duration: 1.2, maxZoom: fitZoom });
-      if (lockBounds) {
-        const padded = bounds.pad(0.15);
-        map.setMaxBounds(padded);
-        map.options.maxBoundsViscosity = 1.0;
-        const minZ = Math.max(2, map.getBoundsZoom(bounds) - 1);
-        map.setMinZoom(minZ);
-      } else {
-        map.setMaxBounds(undefined as any);
-        map.setMinZoom(2);
-      }
-    } else {
+    if (key === lastKey.current) return;
+    const first = lastKey.current === "";
+    lastKey.current = key;
+    const target = bbox ? L.latLngBounds([bbox[0], bbox[2]], [bbox[1], bbox[3]]) : null;
+    const onEnd = () => {
+      if (!target || !lockBounds) return;
+      // só trava quando o mapa chegou mesmo ao lugar (um voo interrompido no meio não pode puxar o zoom no lugar errado)
+      const arrived = map.getBounds().contains(target.getCenter()) && map.getZoom() >= map.getBoundsZoom(target) - 1.5;
+      if (!arrived) return;
+      map.off("moveend", onEnd);
+      map.setMinZoom(Math.max(2, Math.min(map.getZoom(), map.getBoundsZoom(target)) - 2));
+      map.setMaxBounds(target.pad(0.8));
+      map.options.maxBoundsViscosity = 0.8;
+    };
+    const fly = () => {
+      // 1) solta a trava da região anterior
       map.setMaxBounds(undefined as any);
       map.setMinZoom(2);
-      map.flyTo(center, zoom, { duration: 1.2 });
-    }
-  }, [center, zoom, bbox, lockBounds, map]);
+      map.stop();
+      map.on("moveend", onEnd);
+      // 2) voa até o lugar novo
+      if (target) {
+        const maxZ = Math.min(Math.max(zoom, map.getBoundsZoom(target, false, L.point(24, 24))), 14);
+        if (first) map.fitBounds(target, { padding: [24, 24], maxZoom: maxZ, animate: false });
+        else map.flyToBounds(target, { padding: [24, 24], maxZoom: maxZ, duration: 0.9, easeLinearity: 0.35 });
+      } else if (first) map.setView(center, zoom, { animate: false });
+      else map.flyTo(center, zoom, { duration: 0.9, easeLinearity: 0.35 });
+    };
+    const timer = first ? null : window.setTimeout(fly, 180);
+    if (first) fly();
+    return () => {
+      if (timer) window.clearTimeout(timer);
+      map.off("moveend", onEnd);
+    };
+  }, [key, map]); // eslint-disable-line react-hooks/exhaustive-deps
+  return null;
+}
+
+/** Centro do mapa-múndi: no celular (tela estreita) puxa para as Américas, para o Brasil não ficar cortado na borda. */
+function worldCenter(): [number, number] {
+  return typeof window !== "undefined" && window.innerWidth < 1024 ? [0, -38] : [10, 0];
+}
+
+/** Guarda o mapa do Leaflet para os botões + e − (que ficam fora do mapa, no design novo). */
+function MapGrab({ mapRef }: { mapRef: React.MutableRefObject<L.Map | null> }) {
+  const map = useMap();
+  useEffect(() => {
+    mapRef.current = map;
+    // só no ambiente local (npm run dev): deixa o QA medir os movimentos da câmera pelo console
+    if (import.meta.env.DEV) (window as any).__hcMap = map;
+  }, [map, mapRef]);
   return null;
 }
 
@@ -846,7 +898,7 @@ const MapaCalor = () => {
   const [stateScope, setStateScope] = useState<TerritoryScope>({});
   const [cityScope, setCityScope] = useState<TerritoryScope>({});
   const [breadcrumbs, setBreadcrumbs] = useState<Crumb[]>([{ label: "Mundo", level: "world" }]);
-  const [mapCenter, setMapCenter] = useState<[number, number]>([10, 0]);
+  const [mapCenter, setMapCenter] = useState<[number, number]>(worldCenter());
   const [mapZoom, setMapZoom] = useState<number>(2);
   const [mapBbox, setMapBbox] = useState<GeoBbox | null>(null);
   const [heatData, setHeatData] = useState<HeatEntry[]>([]);
@@ -1026,12 +1078,15 @@ const MapaCalor = () => {
       if (error || !data) return [];
       return data as unknown as HeatEntry[];
     };
+    // resposta de um nível antigo (ex.: os números do estado chegando depois que já se desceu para a cidade) é descartada
+    let stale = false;
     const fetchHeat = async () => {
       setLoading(true);
       const [primary, compare] = await Promise.all([
         fetchOne(activeClubName),
         compareClubName ? fetchOne(compareClubName) : Promise.resolve([] as HeatEntry[]),
       ]);
+      if (stale) return;
       setHeatData(primary);
       setCompareHeatData(compare);
       setLoading(false);
@@ -1046,6 +1101,9 @@ const MapaCalor = () => {
       return;
     }
     fetchHeat();
+    return () => {
+      stale = true;
+    };
   }, [activeClubName, compareClubName, viewMode, activeCountry, activeState, activeCity, explicitGeneral, viewedClubReady]);
 
   const totalVotes = useMemo(() => heatData.reduce((s, e) => s + Number(e.votes), 0), [heatData]);
@@ -1182,9 +1240,13 @@ const MapaCalor = () => {
         p_value: activeCity,
         p_limit: 10,
       });
-      if (data) setCityClubs(data as unknown as ClubVote[]);
+      if (data && !stale) setCityClubs(data as unknown as ClubVote[]);
     };
+    let stale = false;
     run();
+    return () => {
+      stale = true;
+    };
   }, [viewMode, activeCity]);
 
   useEffect(() => {
@@ -1328,7 +1390,11 @@ const MapaCalor = () => {
     [heatData],
   );
 
+  // Cada ida a um lugar ganha um número; respostas atrasadas (busca do contorno na internet) de uma ida antiga são ignoradas,
+  // senão o mapa já em Goiás era puxado de volta para o Brasil quando a resposta do país chegava.
+  const navSeq = useRef(0);
   const goWorld = useCallback(() => {
+    navSeq.current++;
     setCurrentGeo(null);
     setParentFeature(null);
     setViewMode("world");
@@ -1339,13 +1405,14 @@ const MapaCalor = () => {
     setStateScope({});
     setCityScope({});
     setBreadcrumbs([{ label: "Mundo", level: "world" }]);
-    setMapCenter([10, 0]);
+    setMapCenter(worldCenter());
     setMapZoom(2);
     setMapBbox(null);
   }, []);
 
   const goCountry = useCallback(
     async (country: string, bboxOverride?: GeoBbox | null, scopeOverride?: TerritoryScope) => {
+      const seq = ++navSeq.current;
       setCurrentGeo(null);
       setParentFeature(null);
       const enrichedScope = {
@@ -1372,6 +1439,7 @@ const MapaCalor = () => {
       }
       const q = COUNTRY_DB_TO_GEO[resolvedCountry] || resolvedCountry;
       const r = await geocodeBounds(q);
+      if (seq !== navSeq.current) return;
       if (r) {
         setMapCenter(r.center);
         setMapZoom(5);
@@ -1399,6 +1467,7 @@ const MapaCalor = () => {
 
   const goState = useCallback(
     async (state: string, bboxOverride?: GeoBbox | null, scopeOverride?: TerritoryScope) => {
+      const seq = ++navSeq.current;
       setCurrentGeo(null);
       setParentFeature(null);
       const resolvedState = isBrazilCountry(activeCountry) ? resolveBrazilStateName(state) : state;
@@ -1414,6 +1483,7 @@ const MapaCalor = () => {
       ]);
       if (uf && isBrazilCountry(activeCountry)) {
         const brStates = await fetchGeo(GEO_URLS.brStates);
+        if (seq !== navSeq.current) return;
         const stateFeature = brStates?.features?.find((f: any) =>
           matchesBrazilStateFeature(f.properties, resolvedState),
         );
@@ -1433,6 +1503,7 @@ const MapaCalor = () => {
       }
       const country = COUNTRY_DB_TO_GEO[activeCountry || "Brazil"] || activeCountry || "Brasil";
       const r = await geocodeBounds(`${resolvedState}, ${country}`);
+      if (seq !== navSeq.current) return;
       if (r) {
         setMapCenter(r.center);
         setMapZoom(7);
@@ -1444,6 +1515,7 @@ const MapaCalor = () => {
 
   const goCity = useCallback(
     async (city: string, stateOverride?: string, bboxOverride?: GeoBbox | null, scopeOverride?: TerritoryScope) => {
+      const seq = ++navSeq.current;
       setCurrentGeo(null);
       setParentFeature(null);
       setViewMode("city");
@@ -1463,6 +1535,7 @@ const MapaCalor = () => {
       const st = stateOverride || activeState || "";
       const country = COUNTRY_DB_TO_GEO[activeCountry || "Brazil"] || activeCountry || "Brasil";
       const r = await geocodeBounds(`${city}, ${st}, ${country}`);
+      if (seq !== navSeq.current) return;
       if (r) {
         setMapCenter(r.center);
         setMapZoom(13);
@@ -1586,15 +1659,15 @@ const MapaCalor = () => {
       // [GUERRA DE CORES]: Invasor atropela Coração quando vence
       const invaderWins = invaderVotes > heartVotes && invaderVotes > 0;
       const fillColor = !hasVotes
-        ? "#0a0a0a"
+        ? "#1E1E22"
         : invaderWins
           ? getColorByVotes(invaderVotes, maxInvaderVotes || 1, INVADER_PALETTE)
           : getColorByVotes(heartVotes || votes, (maxHeartVotes || maxVotes) || 1, HEAT_PALETTE);
       return {
         fillColor,
-        fillOpacity: hasVotes ? 0.82 : 0.35,
-        color: "#A9A9A9",
-        weight: 0.5,
+        fillOpacity: hasVotes ? 0.95 : 0.9,
+        color: "#0B0B0C",
+        weight: 1.2,
         opacity: 1,
       };
     },
@@ -1619,7 +1692,7 @@ const MapaCalor = () => {
         },
         mouseout: (e: any) => {
           const l = e.target;
-          l.setStyle({ weight: 0.5, color: "#A9A9A9", opacity: 1 });
+          l.setStyle({ weight: 1.2, color: "#0B0B0C", opacity: 1 });
         },
         click: () => {
           const featureBbox = getFeatureBounds(feature);
@@ -1653,484 +1726,489 @@ const MapaCalor = () => {
   const activeClubLogo =
     (heartCompareData?.info?.logoUrl ? heartCompareData.info : activeClubInfo || heartCompareData?.info)?.logoUrl || "";
 
-  return (
-    <div className="isolate min-h-screen bg-background text-foreground" style={{ fontFamily: "Verdana, Geneva, sans-serif" }}>
-      <header className="h-14 border-b border-white/5 bg-black/80 backdrop-blur-xl sticky top-0 z-50">
-        <div className="max-w-[1600px] mx-auto px-4 h-full flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3 cursor-pointer" onClick={() => navigate("/dashboard")}>
-            <ArrowLeft className="w-4 h-4 text-muted-foreground" />
-            <img src={logo} alt="Heart Club" className="h-8 w-auto" />
-            <span className="font-black italic text-sm tracking-tighter hidden sm:block">{t("heatmap.title")}</span>
-          </div>
-          <Button variant="ghost" size="icon" onClick={() => signOut()}>
-            <LogOut className="w-4 h-4" />
-          </Button>
-        </div>
-      </header>
+  // ── Design novo (tela 08) ─────────────────────────────────────────────
+  const myCountry = ((simProfile as any)?.pais as string | undefined) || null;
+  const myState = ((simProfile as any)?.estado as string | undefined) || null;
+  const myCity = ((simProfile as any)?.cidade as string | undefined) || null;
+  const regionLabel = (name: string) => (viewMode === "world" ? countryDisplayName(name) : viewMode === "country" ? resolveBrazilStateName(name) || name : name);
+  const top = ranking[0] ?? null;
+  // nome inteiro do lugar (a sigla "GO" na fonte condensada parecia "60")
+  const topShort = !top ? "—" : regionLabel(top.region);
+  const lvlKey = viewMode === "world" ? "countries" : viewMode === "country" ? "states" : viewMode === "state" ? "cities" : "hoods";
+  const listTitle = t(`heatmap.list_${lvlKey}`);
+  const isHeart = !!heartClubName && activeClubName === heartClubName;
+  const otherClub = activeClubName && !isHeart ? activeClubName : null;
+  const [clubSearchOpen, setClubSearchOpen] = useState(false);
+  const mapRef = useRef<L.Map | null>(null);
 
-      <div className="max-w-[1600px] mx-auto p-4 lg:p-6">
+  // Mundo · <país> · Estado · Cidade: os 3 últimos levam ao lugar do torcedor (o país primeiro, depois desce)
+  const pendingRef = useRef<null | "state" | "city">(null);
+  useEffect(() => {
+    if (viewMode !== "country" || !pendingRef.current || !myState) return;
+    const next = pendingRef.current;
+    pendingRef.current = next === "city" ? "city" : null;
+    void goState(myState);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeCountry, viewMode]);
+  useEffect(() => {
+    if (viewMode !== "state" || pendingRef.current !== "city" || !myCity) return;
+    pendingRef.current = null;
+    void goCity(myCity, myState || undefined);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeState, viewMode]);
+  const jumpTo = (lv: ViewLevel) => {
+    if (lv === "world") return goWorld();
+    if (!myCountry) return;
+    const inMyCountry = !!activeCountry && (isBrazilCountry(activeCountry) ? isBrazilCountry(myCountry) : normalize(activeCountry) === normalize(myCountry));
+    if (lv === "country") return void goCountry(myCountry);
+    if (lv === "state" && myState) {
+      if (inMyCountry) return void goState(myState);
+      pendingRef.current = "state";
+      return void goCountry(myCountry);
+    }
+    if (lv === "city" && myCity) {
+      if (inMyCountry && activeState && normalize(activeState) === normalize(resolveBrazilStateName(myState || "") || myState || "")) return void goCity(myCity, myState || undefined);
+      pendingRef.current = "city";
+      if (inMyCountry && myState) return void goState(myState);
+      return void goCountry(myCountry);
+    }
+  };
+  const levelInd = useSlidingIndicator<HTMLDivElement>(viewMode);
+  const levels: { lv: ViewLevel; label: string; ok: boolean }[] = [
+    { lv: "world", label: t("heatmap.world"), ok: true },
+    { lv: "country", label: myCountry ? countryDisplayName(myCountry) : t("heatmap.lvl_country"), ok: !!myCountry },
+    { lv: "state", label: t("heatmap.lvl_state"), ok: !!myCountry && !!myState },
+    { lv: "city", label: t("heatmap.lvl_city"), ok: !!myCountry && !!myCity },
+  ];
+
+  const chip = (on: boolean) => cn("hc-press flex h-11 min-w-0 items-center gap-2 rounded-full border px-4 text-[15px] font-semibold lg:h-12 lg:gap-2.5 lg:px-5 lg:text-[17px]", on ? "border-hc-orange bg-hc-orange text-black" : "border-white/[.1] text-hc-text");
+  const card = "rounded-card-lg border border-white/[.07] bg-hc-surface";
+
+  const statsRow = (
+    <div className="grid grid-cols-3 gap-3" data-testid="heat-stats">
+      <div className="rounded-card border border-white/[.08] bg-hc-surface p-4">
+        <p className="font-display text-[34px] font-extrabold leading-none tabular-nums">{showNumbers ? fmt(totalVotes) : top ? percentText(Number(top.votes), totalVotes) ?? "—" : "—"}</p>
+        <p className="mt-1 text-[15px] text-hc-muted">{showNumbers ? t("heatmap.stat_votes", { count: totalVotes }) : t("heatmap.stat_top_share")}</p>
+      </div>
+      <div className="rounded-card border border-white/[.08] bg-hc-surface p-4">
+        <p className="font-display text-[34px] font-extrabold leading-none tabular-nums">{heatData.filter((e) => Number(e.votes) > 0).length}</p>
+        <p className="mt-1 text-[15px] text-hc-muted">{t(`heatmap.stat_${lvlKey}`)}</p>
+      </div>
+      <div className="min-w-0 rounded-card border border-white/[.08] bg-hc-surface p-4">
+        <p
+          className={cn(
+            "flex h-[34px] items-center overflow-hidden font-display font-extrabold uppercase",
+            topShort.length > 7 ? "text-[17px] leading-[17px] [overflow-wrap:anywhere]" : topShort.length > 4 ? "text-[26px] leading-[34px]" : "text-[34px] leading-[34px]",
+          )}
+          title={topShort}
+        >
+          <span className={topShort.length > 7 ? "line-clamp-2" : "truncate"}>{topShort}</span>
+        </p>
+        <p className="mt-1 text-[15px] text-hc-muted">{t(`heatmap.stat_top_${lvlKey}`)}</p>
+      </div>
+    </div>
+  );
+
+  const citySearch = activeClubName ? (
+    <div>
+      <label className="flex h-14 items-center gap-3 rounded-card border border-white/[.08] bg-hc-surface px-5 text-hc-muted">
+        <MapPin className="h-5 w-5 flex-none" strokeWidth={1.8} aria-hidden />
+        <input
+          value={citySearchQuery}
+          placeholder={t("heatmap.city_search")}
+          aria-label={t("heatmap.city_search")}
+          className="min-w-0 flex-1 bg-transparent text-[17px] text-hc-text outline-none placeholder:text-hc-muted"
+          onChange={(e) => handleCitySearch(e.target.value)}
+          data-testid="city-search"
+        />
+        {citySearchLoading && <Loader2 className="h-4 w-4 animate-spin text-hc-orange" />}
+      </label>
+      {citySearchResults.length > 0 && (
+        <ul className="mt-2 max-h-56 overflow-y-auto rounded-card border border-white/[.08] bg-hc-surface p-1.5">
+          {citySearchResults.map((c, i) => (
+            <li key={`${c.city}-${c.state}-${i}`}>
+              <button onClick={() => openCityResultTerritory(c)} className="flex w-full items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-left hover:bg-hc-surface-2">
+                <span className="min-w-0 truncate text-[16px] font-semibold">
+                  {c.city} <span className="font-normal text-hc-muted">· {c.state}</span>
+                </span>
+                <span className="flex-none text-[16px] font-bold text-hc-orange-text">{fmtV(Number(c.votes), totalVotes)}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  ) : null;
+
+  const listCard = (
+    <section className={cn(card, "p-5 lg:p-6")} data-testid="heat-list">
+      <h2 className="font-display text-[26px] font-extrabold uppercase leading-tight lg:text-[30px]">{listTitle}</h2>
+      {ranking.length === 0 ? (
+        <p className="py-4 text-[16px] text-hc-muted">{t("heatmap.no_votes_registered")}</p>
+      ) : (
+        <ul className="mt-2 max-h-[460px] overflow-y-auto pr-1">
+          {ranking.map((entry, i) => {
+            const v = Number(entry.votes);
+            const max = Number(ranking[0].votes) || 1;
+            const total = ranking.reduce((a, r) => a + Number(r.votes), 0);
+            const iso = viewMode === "world" ? countryIso2FromName(entry.region) : viewMode === "country" ? NAME_TO_UF[normalize(resolveBrazilStateName(entry.region) || entry.region)] : null;
+            return (
+              <li key={entry.region} className="border-b border-white/[.07] last:border-0">
+                <button
+                  onClick={() => {
+                    if (viewMode === "world") goCountry(entry.region);
+                    else if (viewMode === "country") goState(entry.region);
+                    else if (viewMode === "state") goCity(entry.region);
+                  }}
+                  className="w-full py-3.5 text-left"
+                  data-testid="heat-row"
+                >
+                  <span className="flex items-center gap-3">
+                    <span className="w-6 flex-none font-display text-[22px] font-extrabold text-hc-muted">{i + 1}</span>
+                    {iso && <span className="flex-none rounded-md bg-hc-surface-3 px-2 py-0.5 text-[13px] font-bold text-hc-text-2">{iso.toUpperCase()}</span>}
+                    <span className="min-w-0 flex-1 truncate text-[18px] font-semibold">{regionLabel(entry.region)}</span>
+                    <span className="flex-none font-display text-[24px] font-extrabold tabular-nums">{fmtV(v, total)}</span>
+                  </span>
+                  <span className="mt-2.5 block h-1.5 w-full overflow-hidden rounded-full bg-hc-surface-3 pl-9">
+                    <span className="block h-full rounded-full bg-hc-orange" style={{ width: `${Math.max(3, (v / max) * 100)}%` }} />
+                  </span>
+                </button>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
+
+  return (
+    <div className="isolate min-h-screen overflow-x-hidden bg-hc-bg pb-24 text-hc-text">
+      <main className="mx-auto max-w-container px-5 pt-5 lg:px-8 lg:pt-14">
         {bossMode ? (
           <QuemManda onClose={() => setBossMode(false)} onPickClub={pickClubFromBoss} heartClubName={heartClubName} />
         ) : (
         <>
-        <div className="flex items-center justify-between gap-3 mb-4 flex-wrap">
-          <div className="flex items-center gap-1 flex-wrap">
-            <button
-              onClick={goWorld}
-              className="flex items-center gap-1 text-[10px] font-black italic uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors"
-            >
-              <Home className="w-3 h-3" /> {t("heatmap.world")}
+        {/* Título + subtítulo fixo; no computador o clube / todos fica à direita */}
+        <div className="flex flex-col gap-4 lg:flex-row lg:items-end lg:justify-between">
+          <div className="relative pr-14 lg:pr-0">
+            <button onClick={() => setClubSearchOpen((v) => !v)} className="hc-press absolute right-0 top-0 grid h-11 w-11 place-items-center rounded-full bg-hc-surface-2 text-hc-text lg:hidden" aria-label={t("heatmap.search_club")} aria-expanded={clubSearchOpen} data-testid="club-search-toggle-mobile">
+              {clubSearchOpen ? <X className="h-5 w-5" aria-hidden /> : <Search className="h-5 w-5" strokeWidth={1.8} aria-hidden />}
             </button>
-            {breadcrumbs.slice(1).map((bc, i) => (
-              <span key={i} className="flex items-center gap-1">
-                <ChevronRight className="w-3 h-3 text-muted-foreground" />
-                <button
-                  onClick={() => handleCrumb(bc)}
-                  className="text-[10px] font-black italic uppercase tracking-widest text-muted-foreground hover:text-primary transition-colors"
-                >
-                  {bc.label}
-                </button>
-              </span>
-            ))}
+            <h1 className="font-display text-[44px] font-extrabold leading-none lg:text-[72px]">{t("heatmap.title")}</h1>
+            <p className="mt-1.5 max-w-[640px] text-[17px] leading-snug text-hc-muted lg:text-[20px]">{t("heatmap.subtitle")}</p>
           </div>
-          <button
-            onClick={() => navigate("/dashboard")}
-            className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-primary/10 border border-primary/30 hover:bg-primary/20 transition-colors text-[10px] font-black italic uppercase tracking-widest text-primary"
-          >
-            <ArrowLeft className="w-3 h-3" /> {t("heatmap.back_to_dashboard")}
-          </button>
+          <div className="flex flex-wrap items-center gap-2 lg:gap-2.5" data-testid="club-toggle">
+            {heartClubName && (
+              <button
+                onClick={() => {
+                  resetToHeart();
+                  pickedHereRef.current = true;
+                  setExplicitGeneral(false);
+                  setActiveClubName(heartClubName);
+                  setActiveClubInfo(CLUBS_DATA.find((c) => c.nome === heartClubName) || null);
+                }}
+                aria-pressed={isHeart}
+                className={cn(chip(isHeart), "pl-2")}
+                data-testid="toggle-heart"
+              >
+                <span className="grid h-8 w-8 flex-none place-items-center rounded-full bg-white/90 lg:h-9 lg:w-9">
+                  <ClubLogo src={(isHeart && activeClubLogo) || CLUBS_DATA.find((c) => c.nome === heartClubName)?.logoUrl || undefined} alt={heartClubName} clubName={heartClubName} className="!h-[72%] !w-[72%] object-contain" />
+                </span>
+                {clubDisplayName(heartClubName)}
+              </button>
+            )}
+            {otherClub && (
+              <button aria-pressed className={cn(chip(true), "pl-2")} data-testid="toggle-other">
+                <span className="grid h-8 w-8 flex-none place-items-center rounded-full bg-white/90 lg:h-9 lg:w-9">
+                  <ClubLogo src={activeClubLogo || undefined} alt={otherClub} clubName={otherClub} className="!h-[72%] !w-[72%] object-contain" />
+                </span>
+                {clubDisplayName(otherClub)}
+              </button>
+            )}
+            <button
+              onClick={() => {
+                setActiveClubName("");
+                setExplicitGeneral(true);
+                setActiveClubInfo(null);
+                setCompareClubName(null);
+              }}
+              aria-pressed={!activeClubName}
+              className={chip(!activeClubName)}
+              data-testid="toggle-all"
+            >
+              {t("heatmap.all_clubs")}
+            </button>
+            <button onClick={() => setClubSearchOpen((v) => !v)} className="hc-press hidden h-11 w-11 flex-none place-items-center lg:grid lg:h-12 lg:w-12 rounded-full border border-white/[.1] text-hc-text" aria-label={t("heatmap.search_club")} aria-expanded={clubSearchOpen} data-testid="club-search-toggle">
+              {clubSearchOpen ? <X className="h-5 w-5" aria-hidden /> : <Search className="h-5 w-5" strokeWidth={1.8} aria-hidden />}
+            </button>
+          </div>
         </div>
 
-        {/* Visual novo: "Quem manda no mundo?" — o time mais votado de cada lugar, com escudos */}
-        <button
-          onClick={() => setBossMode(true)}
-          className="group mb-4 flex w-full items-center gap-3 rounded-[24px] border border-[#FF5500]/50 p-4 text-left transition-transform active:scale-[0.99]"
-          style={{ background: "linear-gradient(120deg, rgba(255,85,0,0.28) 0%, rgba(20,16,13,0.92) 60%, #0a0a0a 100%)" }}
-          data-testid="open-quem-manda"
-        >
-          <span className="text-3xl" aria-hidden>👑</span>
-          <span className="min-w-0 flex-1">
-            <span className="block text-base font-black uppercase leading-tight text-white sm:text-lg">{t("quem_manda.cta")}</span>
-            <span className="block text-xs text-white/65 sm:text-sm">{t("quem_manda.cta_sub")}</span>
-          </span>
-          <ChevronRight className="h-5 w-5 shrink-0 text-[#FF5500] transition-transform group-hover:translate-x-0.5" />
-        </button>
-
-        {showWhyMap && (
-          <div className="relative mb-4">
-            <WhyWeAsk>
-              Cada voto marca país, estado, cidade e até bairro — por isso dá pra ver aqui onde sua
-              torcida é maior no mundo todo, rua por rua.
-            </WhyWeAsk>
-            <button
-              onClick={dismissWhyMap}
-              aria-label="Fechar"
-              className="absolute top-2.5 right-2.5 text-muted-foreground/50 hover:text-muted-foreground"
-            >
-              <X className="w-3.5 h-3.5" />
-            </button>
+        {/* Ver o mapa de outro clube */}
+        {clubSearchOpen && (
+          <div className="relative z-[5000] mt-4 lg:ml-auto lg:max-w-[420px]">
+            <label className="flex h-14 items-center gap-3 rounded-full border border-white/[.08] bg-hc-surface px-5 text-hc-muted">
+              <Search className="h-5 w-5 flex-none" strokeWidth={1.8} aria-hidden />
+              <input
+                autoFocus
+                value={searchQuery}
+                placeholder={t("heatmap.search_club")}
+                aria-label={t("heatmap.search_club")}
+                className="min-w-0 flex-1 bg-transparent text-[17px] text-hc-text outline-none placeholder:text-hc-muted"
+                onChange={(e) => handleSearch(e.target.value)}
+              />
+            </label>
+            {searchResults.length > 0 && (
+              <ul className="absolute left-0 right-0 top-16 max-h-72 overflow-y-auto rounded-card border border-white/[.08] bg-hc-surface p-1.5 shadow-2xl">
+                {searchResults.map((club) => (
+                  <li key={club.id}>
+                    <button
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        selectClub(club);
+                        setClubSearchOpen(false);
+                      }}
+                      className="flex w-full items-center gap-3 rounded-xl p-2.5 text-left hover:bg-hc-surface-2"
+                    >
+                      <span className="grid h-9 w-9 flex-none place-items-center rounded-full bg-hc-surface-3">
+                        <ClubLogo src={club.logo} alt={club.name} clubName={club.name} className="!h-[72%] !w-[72%] object-contain" />
+                      </span>
+                      <span className="min-w-0">
+                        <span className="block truncate text-[16px] font-semibold">{club.name}</span>
+                        <span className="block truncate text-[13px] text-hc-muted">{club.location}</span>
+                      </span>
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
           </div>
         )}
 
-        <div className="grid grid-cols-1 lg:grid-cols-5 gap-4">
-          <aside className="contents lg:block lg:col-span-2 lg:space-y-4">
-            <div className="order-1 lg:order-none relative z-[5000] rounded-[24px] bg-black/40 backdrop-blur-xl border border-white/5 p-4">
-              <div className="relative">
-                <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                <Input
-                  value={searchQuery}
-                  placeholder={t("heatmap.search_club")}
-                  className="pl-10 bg-secondary/50 border-white/5"
-                  onChange={(e) => handleSearch(e.target.value)}
-                />
-                {searchResults.length > 0 && (
-                  <div className="absolute top-12 left-0 right-0 bg-card border border-white/10 rounded-xl overflow-hidden z-[9999] shadow-2xl max-h-60 overflow-y-auto">
-                    {searchResults.map((club) => (
-                      <button
-                        key={club.id}
-                        onMouseDown={(e) => {
-                          e.preventDefault();
-                          selectClub(club);
-                        }}
-                        className="w-full flex items-center gap-3 p-3 hover:bg-secondary text-left"
-                      >
-                        <div className="w-7 h-7 bg-white rounded-full p-1 flex items-center justify-center shrink-0">
-                          <ClubLogo src={club.logo} alt={club.name} size="sm" />
-                        </div>
-                        <div>
-                          <span className="text-xs font-black italic uppercase">{club.name}</span>
-                          <span className="text-[9px] text-muted-foreground block">{club.location}</span>
-                        </div>
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-              {/* [VISÃO GERAL ↔ CORAÇÃO]: alternância entre mapa de todos os clubes e mapa filtrado */}
-              <div className="mt-3 flex items-center gap-2 flex-wrap">
+        <div className="mt-6 grid grid-cols-1 gap-5 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:gap-7">
+          <div className="space-y-4">
+            {/* Mundo · Brasil · Estado · Cidade */}
+            <div ref={levelInd.ref} className="relative flex gap-1 rounded-full border border-white/[.08] bg-hc-surface p-1.5" role="tablist" data-testid="level-tabs">
+              <span aria-hidden className={cn("hc-slide-ind rounded-full bg-white", levelInd.ready && "hc-slide-ind-anim")} style={levelInd.style} />
+              {levels.map((l) => (
                 <button
-                  onClick={() => {
-                    setActiveClubName("");
-                    setExplicitGeneral(true);
-                    setActiveClubInfo(null);
-                    setCompareClubName(null);
-                  }}
-                  className={`px-3 py-1.5 rounded-xl text-[10px] font-black italic uppercase tracking-widest transition-colors ${!activeClubName ? "bg-primary text-primary-foreground" : "bg-white/5 border border-white/10 text-muted-foreground hover:text-primary"}`}
+                  key={l.lv}
+                  role="tab"
+                  aria-selected={viewMode === l.lv}
+                  disabled={!l.ok}
+                  onClick={() => jumpTo(l.lv)}
+                  data-active={viewMode === l.lv ? "true" : "false"}
+                  className={cn("relative z-10 h-11 min-w-0 flex-1 truncate rounded-full px-2 text-[16px] font-semibold transition-colors duration-hc-base disabled:opacity-40 lg:h-12 lg:text-[18px]", viewMode === l.lv ? cn("text-black", !levelInd.measured && "bg-white") : "text-hc-text-2")}
+                  data-testid={`level-${l.lv}`}
                 >
-                  {t("heatmap.general_map")}
+                  {l.label}
                 </button>
-                {heartClubName && (
-                  <button
-                    onClick={() => {
-                      resetToHeart();
-                      pickedHereRef.current = true;
-                      setExplicitGeneral(false);
-                      setActiveClubName(heartClubName);
-                      setActiveClubInfo(CLUBS_DATA.find((c) => c.nome === heartClubName) || null);
-                    }}
-                    className={`px-3 py-1.5 rounded-xl text-[10px] font-black italic uppercase tracking-widest transition-colors ${activeClubName === heartClubName ? "bg-primary text-primary-foreground" : "bg-white/5 border border-primary/30 text-primary hover:bg-primary/10"}`}
-                  >
-                    ❤️ {heartClubName}
-                  </button>
-                )}
-              </div>
-              {activeClubName && (
-                <div className={`mt-3 grid gap-2 ${compareData ? "grid-cols-2" : "grid-cols-1"}`}>
-                  <div className="p-3 rounded-xl bg-white/5 border border-primary/30">
-                    <div className="flex items-center gap-2 mb-1">
-                      <div className="w-9 h-9 bg-white rounded-full p-1 flex items-center justify-center shrink-0">
-                        <ClubLogo src={activeClubLogo} alt={activeClubName} size="sm" />
-                      </div>
-                      <div className="min-w-0">
-                        <p className="text-[7px] text-primary font-black uppercase tracking-widest">{t("heatmap.heart_label")}</p>
-                        <h3 className="text-[10px] font-black italic uppercase truncate leading-tight">
-                          {activeClubName}
-                        </h3>
-                      </div>
-                    </div>
-                    {showNumbers && (
-                      <>
-                        <p className="text-[9px] text-muted-foreground font-black uppercase">{t("heatmap.total_visible")}</p>
-                        <p className="text-base text-primary font-black italic">
-                          {fmt(heartCompareData?.totalVotes ?? totalVotes)}
-                        </p>
-                      </>
-                    )}
-                    {heartCompareData?.topRegion && (
-                      <p className="text-[8px] text-muted-foreground mt-1 truncate">
-                        {t("heatmap.top")} <span className="font-black uppercase">{heartCompareData.topRegion.region}</span> (
-                        {fmtV(heartCompareData.topRegion.votes, heartCompareData.totalVotes)})
-                      </p>
-                    )}
-                  </div>
-                  {compareData && (
-                    <div className="p-3 rounded-xl bg-white/5 border border-white/10 relative">
-                      <button
-                        onClick={() => setCompareClubName(null)}
-                        className="absolute top-1 right-1 w-5 h-5 rounded-full bg-black/40 flex items-center justify-center hover:bg-primary/30"
-                      >
-                        <X className="w-3 h-3" />
-                      </button>
-                      <div className="flex items-center gap-2 mb-1">
-                        <div className="w-9 h-9 bg-white rounded-full p-1 flex items-center justify-center shrink-0">
-                          <ClubLogo src={compareData.info?.logoUrl} alt={compareData.name} size="sm" />
-                        </div>
-                        <div className="min-w-0">
-                          <p className="text-[7px] text-muted-foreground font-black uppercase tracking-widest">{t("heatmap.vs_label")}</p>
-                          <h3 className="text-[10px] font-black italic uppercase truncate leading-tight">
-                            {compareData.name}
-                          </h3>
-                        </div>
-                      </div>
-                      {compareData.totalVotes > 0 ? (
-                        <>
-                          {showNumbers && (
-                            <>
-                              <p className="text-[9px] text-muted-foreground font-black uppercase">{t("heatmap.total_visible")}</p>
-                              <p className="text-base font-black italic" style={{ color: HEAT_PALETTE[3] }}>
-                                {fmt(compareData.totalVotes)}
-                              </p>
-                            </>
-                          )}
-                          {compareData.topRegion && (
-                            <p className="text-[8px] text-muted-foreground mt-1 truncate">
-                              {t("heatmap.top")} <span className="font-black uppercase">{compareData.topRegion.region}</span> (
-                              {fmtV(compareData.topRegion.votes, compareData.totalVotes)})
-                            </p>
-                          )}
-                        </>
-                      ) : (
-                        <div className="mt-1 px-2 py-2 rounded-lg bg-primary/5 border border-primary/20">
-                          <p className="text-[9px] font-black italic uppercase tracking-wide text-primary leading-tight">
-                            {t("heatmap.no_votes_yet")}
-                          </p>
-                          <p className="text-[8px] text-muted-foreground mt-0.5 leading-snug">
-                            {t("heatmap.no_votes_yet_desc")}
-                          </p>
-                        </div>
-                      )}
-                    </div>
-                  )}
-                </div>
-              )}
-              {activeClubName && (
-                <div className="mt-3">
-                  <div className="relative">
-                    <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-                    <Input
-                      value={citySearchQuery}
-                      placeholder={t("heatmap.votes_of_in_city", { club: activeClubName })}
-                      className="pl-10 bg-secondary/50 border-white/5 text-xs"
-                      onChange={(e) => handleCitySearch(e.target.value)}
-                    />
-                    {citySearchLoading && (
-                      <Loader2 className="absolute right-3 top-1/2 -translate-y-1/2 w-3.5 h-3.5 text-primary animate-spin" />
-                    )}
-                  </div>
-                  {citySearchResults.length > 0 && (
-                    <div className="mt-2 space-y-1 max-h-48 overflow-y-auto pr-1">
-                      {citySearchResults.map((c, i) => (
-                        <button
-                          key={`${c.city}-${c.state}-${i}`}
-                          onClick={() => openCityResultTerritory(c)}
-                          className="w-full flex justify-between items-center text-[10px] p-2 rounded-lg bg-white/5 hover:bg-primary/20 transition-colors"
-                        >
-                          <span className="font-black italic uppercase truncate text-left">
-                            {c.city} <span className="text-muted-foreground font-normal">/ {c.state}</span>
-                          </span>
-                          <span className="font-black text-primary shrink-0">{fmtV(Number(c.votes), totalVotes)}</span>
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
+              ))}
             </div>
-
-            <div className="order-3 lg:order-none rounded-[24px] bg-black/40 backdrop-blur-xl border border-white/5 p-4">
-              <h3 className="text-[10px] font-black italic uppercase tracking-widest text-muted-foreground mb-3 flex items-center gap-2">
-                <Trophy className="w-3 h-3" />
-                {viewMode === "world" && t("heatmap.world_countries")}
-                {viewMode === "country" && t("heatmap.states_of", { name: activeCountry })}
-                {viewMode === "state" && t("heatmap.cities_of", { name: activeState })}
-                {viewMode === "city" && t("heatmap.neighborhoods_of", { name: activeCity })}
-              </h3>
-              {ranking.length === 0 ? (
-                <p className="text-[11px] italic text-muted-foreground text-center py-4">
-                  {t("heatmap.no_votes_registered")}
-                </p>
-              ) : (
-                <div className="space-y-2 max-h-[280px] overflow-y-auto pr-1">
-                  {ranking.map((entry, i) => {
-                    const v = Number(entry.votes);
-                    const max = Number(ranking[0].votes);
-                    const pct = (v / max) * 100;
-                    return (
-                      <button
-                        key={entry.region}
-                        onClick={() => {
-                          if (viewMode === "world") goCountry(entry.region);
-                          else if (viewMode === "country") goState(entry.region);
-                          else if (viewMode === "state") goCity(entry.region);
-                        }}
-                        className="w-full text-left group"
-                      >
-                        <div className="flex justify-between text-[10px] mb-1">
-                          <span className="font-black italic uppercase flex items-center gap-1.5 truncate">
-                            <span
-                              className="w-4 h-4 rounded-full flex items-center justify-center text-[8px] font-black shrink-0"
-                              style={{ backgroundColor: i < 3 ? HEAT_PALETTE[5] : "hsl(0 0% 18%)", color: "white" }}
-                            >
-                              {i + 1}
-                            </span>
-                            <span className="truncate group-hover:text-primary transition-colors">{entry.region}</span>
-                          </span>
-                          <span className="font-black text-primary shrink-0">{fmtV(v, ranking.reduce((a, r) => a + Number(r.votes), 0))}</span>
-                        </div>
-                        <div className="h-1 w-full bg-white/5 rounded-full overflow-hidden">
-                          <motion.div
-                            initial={{ width: 0 }}
-                            animate={{ width: `${pct}%` }}
-                            transition={{ duration: 0.6, delay: i * 0.04 }}
-                            className="h-full rounded-full"
-                            style={{ background: `linear-gradient(90deg, ${HEAT_PALETTE[3]}, ${HEAT_PALETTE[6]})` }}
-                          />
-                        </div>
-                      </button>
-                    );
-                  })}
-                </div>
-              )}
-            </div>
-
-            {/* Chamado para pintar o lugar (visual novo): usa a cidade do torcedor e chama a tropa */}
-            {activeClubName && (simProfile as any)?.cidade && (
-              <div className="order-3 lg:order-none rounded-[24px] border border-[#FF5500]/40 bg-[#FF5500]/10 p-4 text-center" data-testid="defend-city">
-                <p className="text-base font-black uppercase">{t("heatmap.defend_title", { city: (simProfile as any).cidade })}</p>
-                <p className="mt-1 text-sm text-white/70">{t("heatmap.defend_sub", { city: (simProfile as any).cidade })}</p>
-                <button onClick={() => setShareOpen(true)} className="mt-3 h-12 w-full rounded-2xl text-base font-extrabold text-white active:scale-[0.98]" style={{ backgroundColor: "#FF5500" }} data-testid="defend-city-btn">
-                  📣 {t("heatmap.defend_btn")}
-                </button>
-                <ShareTropaModal open={shareOpen} onOpenChange={setShareOpen} refCode={(simProfile as any)?.codigo_indicacao ?? user?.id} />
-              </div>
+            {/* onde está agora (Mundo › Brasil › Goiás › Goiânia) */}
+            {breadcrumbs.length > 1 && (
+              <nav className="flex flex-wrap items-center gap-1 text-[15px] text-hc-muted" aria-label={t("heatmap.where")} data-testid="heat-crumbs">
+                <button onClick={goWorld} className="font-semibold hover:text-hc-text">{t("heatmap.world")}</button>
+                {breadcrumbs.slice(1).map((bc, i) => (
+                  <span key={i} className="flex items-center gap-1">
+                    <ChevronRight className="h-4 w-4" aria-hidden />
+                    <button onClick={() => handleCrumb(bc)} className={cn("font-semibold hover:text-hc-text", i === breadcrumbs.length - 2 && "text-hc-text")}>
+                      {bc.level === "country" ? countryDisplayName(bc.label) : bc.label}
+                    </button>
+                  </span>
+                ))}
+              </nav>
             )}
 
-            {viewMode === "city" && activeCity && (
-              <div className="order-3 lg:order-none rounded-[24px] bg-black/40 backdrop-blur-xl border border-primary/20 p-4">
-                <h3 className="text-[10px] font-black italic uppercase tracking-widest text-primary mb-3 flex items-center gap-2">
-                  <Flame className="w-3 h-3" /> {t("heatmap.top_clubs_in", { city: activeCity })}
-                </h3>
-                {cityClubs.length === 0 ? (
-                  <p className="text-[11px] italic text-muted-foreground text-center py-3">{t("heatmap.loading")}</p>
-                ) : (
-                  <div className="space-y-2 max-h-[320px] overflow-y-auto pr-1">
-                    {cityClubs.map((c, i) => {
-                      const logoSrc = clubLogos[c.club] || CLUBS_DATA.find((cd) => cd.nome === c.club)?.logoUrl || null;
-                      return (
-                        <div
-                          key={c.club}
-                          className={`flex justify-between items-center text-[10px] p-2 rounded-lg ${c.club === heartClubName ? "bg-primary/15 border border-primary/40" : c.club === compareClubName ? "bg-white/10 border border-white/20" : "bg-white/5"}`}
-                        >
-                          <span className="font-black italic uppercase truncate flex items-center gap-2 min-w-0">
-                            <span className="text-muted-foreground w-4 shrink-0">{i + 1}.</span>
-                            <span className="w-6 h-6 bg-white rounded-full p-0.5 flex items-center justify-center shrink-0">
-                              <ClubLogo src={logoSrc} alt={c.club} size="sm" />
-                            </span>
-                            <span className="truncate">{c.club}</span>
-                            {c.club === heartClubName && <span className="text-primary text-[8px] shrink-0">❤️</span>}
-                            {c.club === compareClubName && <span className="text-[8px] shrink-0">⚔️</span>}
-                          </span>
-                          <span className="font-black text-primary shrink-0">{fmtV(Number(c.votes), cityClubs.reduce((a, r) => a + Number(r.votes), 0))}</span>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            )}
-          </aside>
-
-          <main className="order-2 lg:order-none lg:col-span-3">
-            <div className="relative rounded-[32px] bg-black border border-white/5 overflow-hidden h-[420px] sm:h-[520px] lg:h-[660px]">
-              {(loading || geoLoading) && (
-                <div className="absolute top-3 right-3 z-[500] px-3 py-1.5 rounded-xl bg-black/70 border border-primary/30 flex items-center gap-2">
-                  <Loader2 className="w-3 h-3 animate-spin text-primary" />
-                  <span className="text-[9px] font-black italic uppercase text-primary">
-                    {loading ? t("heatmap.loading_votes") : t("heatmap.loading_territory")}
-                  </span>
-                </div>
-              )}
-              {!loading && !geoLoading && !currentGeo?.features?.length && (
-                <div className="absolute top-3 right-3 z-[500] px-3 py-1.5 rounded-xl bg-black/70 border border-white/20 flex items-center gap-2 max-w-[220px]">
-                  <span className="text-[9px] font-bold italic text-white/60 leading-snug">
-                    Sem contorno detalhado disponível para este território (mapa mundial de referência continua abaixo).
-                  </span>
-                </div>
-              )}
-              {activeClubName && (
-                <div className="absolute top-3 left-3 z-[500] flex items-center gap-2">
-                  <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-black/75 backdrop-blur-md border border-primary/40">
-                    <div className="w-8 h-8 bg-white rounded-full flex items-center justify-center overflow-hidden shrink-0">
-                      <ClubLogo src={activeClubLogo || undefined} alt={activeClubName} size="sm" />
-                    </div>
-                    <div>
-                      <p className="text-[7px] text-primary font-black uppercase tracking-widest leading-none">
-                        {t("heatmap.heart_label")}
-                      </p>
-                      <p className="text-[10px] font-black italic uppercase text-white leading-tight max-w-[100px] truncate">
-                        {activeClubName}
-                      </p>
-                    </div>
-                  </div>
-                  {compareData && (
-                    <div className="flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-black/75 backdrop-blur-md border border-white/20">
-                      <div className="w-8 h-8 bg-white rounded-full flex items-center justify-center overflow-hidden shrink-0">
-                        <ClubLogo src={compareData.info?.logoUrl || undefined} alt={compareData.name} size="sm" />
-                      </div>
-                      <div>
-                        <p className="text-[7px] font-black uppercase tracking-widest leading-none text-white/80">
-                          {t("heatmap.vs_label")}
-                        </p>
-                        <p className="text-[10px] font-black italic uppercase text-white leading-tight max-w-[100px] truncate">
-                          {compareData.name}
-                        </p>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
+            {/* MAPA */}
+            <div className="relative h-[440px] overflow-hidden rounded-card-lg border border-white/[.07] bg-hc-surface sm:h-[520px] lg:h-[680px]" data-testid="heat-map">
+              <div className="pointer-events-none absolute inset-0 z-[400]" style={{ background: "radial-gradient(circle at 50% 55%, rgba(255,107,0,.10), transparent 60%)" }} aria-hidden />
               <MapContainer
-                key={mapHardResetKey}
+                /* o mapa é UM só e fica montado: trocar de nível voa até o lugar (antes era recriado a cada nível e dava pulos) */
                 center={mapCenter}
                 zoom={mapZoom}
                 minZoom={2}
                 maxZoom={19}
                 worldCopyJump={false}
-                style={{ width: "100%", height: "100%", background: "#000" }}
+                style={{ width: "100%", height: "100%", background: "transparent" }}
                 scrollWheelZoom={true}
                 zoomControl={false}
+                attributionControl={viewMode === "world"}
               >
+                <MapGrab mapRef={mapRef} />
                 {viewMode === "world" && (
-                  <>
-                    <TileLayer
-                      attribution="&copy; Esri &copy; OSM"
-                      url="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}"
-                      maxNativeZoom={16}
-                    />
-                    <TileLayer
-                      url="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Reference/MapServer/tile/{z}/{y}/{x}"
-                      maxNativeZoom={16}
-                      opacity={0.45}
-                    />
-                  </>
+                  <TileLayer
+                    attribution="&copy; Esri &copy; OSM"
+                    url="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}"
+                    maxNativeZoom={16}
+                    opacity={0.35}
+                  />
                 )}
                 <FlyController center={mapCenter} zoom={mapZoom} bbox={mapBbox} lockBounds={viewMode !== "world"} />
                 <ResizeFix />
-                {viewMode !== "world" && (
+                {viewMode !== "world" && !mapBbox && (
                   <FitToGeoJson
                     data={parentFeature ? { type: "FeatureCollection", features: [parentFeature] } : isolatedGeo}
                     deps={[mapHardResetKey, parentFeature, isolatedGeo]}
                   />
                 )}
-                {isolatedGeo && (
-                  <GeoJSON key={geoKey} data={isolatedGeo} style={geoStyle as any} onEachFeature={onEachFeature} />
-                )}
+                {isolatedGeo && <GeoJSON key={geoKey} data={isolatedGeo} style={geoStyle as any} onEachFeature={onEachFeature} />}
                 {parentFeature && viewMode !== "world" && (
-                  <GeoJSON
-                    key={`parent-outline-${geoKey}`}
-                    data={parentFeature}
-                    style={{ fill: false, color: "#A9A9A9", weight: 0.5, opacity: 1, interactive: false } as any}
-                  />
+                  <GeoJSON key={`parent-outline-${geoKey}`} data={parentFeature} style={{ fill: false, color: "#3A3A40", weight: 1, opacity: 1, interactive: false } as any} />
                 )}
               </MapContainer>
-              <div className="absolute bottom-3 right-3 p-2.5 rounded-xl bg-black/80 backdrop-blur-md border border-white/10 z-[500]">
-                <p className="text-[8px] font-black italic uppercase tracking-widest text-muted-foreground mb-1.5">
-                  {t("heatmap.density")}
-                </p>
-                <div className="flex items-center gap-0.5">
-                  {HEAT_PALETTE.slice(1).map((c, i) => (
-                    <div key={i} className="w-5 h-3 rounded-sm" style={{ backgroundColor: c }} />
-                  ))}
+
+              {/* MAIOR CONCENTRAÇÃO */}
+              {top && Number(top.votes) > 0 && (
+                <div className="absolute left-3 top-3 z-[500] max-w-[62%] rounded-card border border-white/[.08] bg-hc-bg/90 px-4 py-3 backdrop-blur lg:left-5 lg:top-5" data-testid="heat-top">
+                  <p className="text-[12px] font-semibold uppercase tracking-[.1em] text-hc-muted lg:text-[13px]">{t("heatmap.top_concentration")}</p>
+                  <p className="truncate font-display text-[26px] font-extrabold uppercase leading-tight lg:text-[30px]">{regionLabel(top.region)}</p>
+                  {ranking[1] && Number(ranking[1].votes) > 0 && (
+                    <p className="flex items-center gap-1.5 truncate text-[14px] text-hc-orange-text lg:text-[15px]">
+                      <MapPin className="h-4 w-4 flex-none" aria-hidden /> {t("heatmap.then", { name: regionLabel(ranking[1].region) })}
+                    </p>
+                  )}
                 </div>
-                <div className="flex justify-between text-[7px] text-muted-foreground mt-1">
-                  <span>{t("heatmap.low")}</span>
-                  <span>{t("heatmap.high")}</span>
-                </div>
+              )}
+
+              {/* + e − */}
+              <div className="absolute right-3 top-3 z-[500] flex flex-col gap-2 lg:right-5 lg:top-5">
+                <button onClick={() => mapRef.current?.zoomIn()} className="hc-press grid h-11 w-11 place-items-center rounded-[14px] border border-white/[.1] bg-hc-bg/90 text-hc-text" aria-label={t("heatmap.zoom_in")}>
+                  <Plus className="h-5 w-5" aria-hidden />
+                </button>
+                <button onClick={() => mapRef.current?.zoomOut()} className="hc-press grid h-11 w-11 place-items-center rounded-[14px] border border-white/[.1] bg-hc-bg/90 text-hc-text" aria-label={t("heatmap.zoom_out")}>
+                  <Minus className="h-5 w-5" aria-hidden />
+                </button>
+                {/* Centralizar de novo no lugar que está aberto (mundo, país, estado ou cidade) */}
+                <button
+                  onClick={() => {
+                    const m = mapRef.current;
+                    if (!m) return;
+                    if (viewMode !== "world" && mapBbox) {
+                      const [south, north, west, east] = mapBbox;
+                      m.flyToBounds([[south, west], [north, east]], { padding: [24, 24], duration: 0.6 });
+                    } else m.flyTo(viewMode === "world" ? worldCenter() : mapCenter, viewMode === "world" ? 2 : mapZoom, { duration: 0.6 });
+                  }}
+                  className="hc-press grid h-11 w-11 place-items-center rounded-[14px] border border-white/[.1] bg-hc-bg/90 text-hc-text"
+                  aria-label={t("heatmap.recenter")}
+                  title={t("heatmap.recenter")}
+                  data-testid="map-recenter"
+                >
+                  <LocateFixed className="h-5 w-5" aria-hidden />
+                </button>
               </div>
-              <div className="absolute bottom-3 left-3 px-3 py-1.5 rounded-xl bg-black/80 backdrop-blur-md border border-white/10 z-[500]">
-                <p className="text-[9px] font-black italic uppercase tracking-widest text-primary">
-                  {viewMode === "world" && t("heatmap.scope_world")}
-                  {viewMode === "country" && `🏳️ ${activeCountry}`}
-                  {viewMode === "state" && `📍 ${activeState}`}
-                  {viewMode === "city" && `🎯 ${activeCity}`}
-                </p>
+
+              {(loading || geoLoading) && (
+                <div className="absolute bottom-14 left-1/2 z-[500] flex -translate-x-1/2 items-center gap-2 rounded-full bg-hc-bg/90 px-4 py-2 text-[14px] text-hc-text-2">
+                  <Loader2 className="h-4 w-4 animate-spin text-hc-orange" /> {loading ? t("heatmap.loading_votes") : t("heatmap.loading_territory")}
+                </div>
+              )}
+              {!loading && !geoLoading && !currentGeo?.features?.length && viewMode !== "world" && (
+                <div className="absolute bottom-14 left-3 right-3 z-[500] rounded-xl bg-hc-bg/90 px-3 py-2 text-[13px] text-hc-muted">{t("heatmap.no_outline")}</div>
+              )}
+
+              {/* Menos ▬▬▬ Mais */}
+              <div className="absolute bottom-3 left-3 z-[500] flex items-center gap-3 rounded-full bg-hc-bg/70 px-3 py-1.5 text-[14px] text-hc-text-2 lg:bottom-5 lg:left-5" data-testid="heat-legend">
+                <span>{t("heatmap.less")}</span>
+                <span className="h-2 w-28 rounded-full sm:w-40" style={{ background: `linear-gradient(90deg, ${HEAT_PALETTE.join(",")})` }} />
+                <span>{t("heatmap.more")}</span>
               </div>
             </div>
-          </main>
+
+            {/* celular: números, cidade e lista embaixo do mapa */}
+            <div className="space-y-4 lg:hidden">
+              {statsRow}
+              {citySearch}
+            </div>
+          </div>
+
+          <aside className="space-y-4">
+            <div className="hidden space-y-4 lg:block">
+              {statsRow}
+              {citySearch}
+            </div>
+
+            {/* Clube do mapa (e o que está sendo comparado) */}
+            {compareData && activeClubName && (
+              <div className="grid grid-cols-2 gap-3" data-testid="heat-compare">
+                {[
+                  { name: activeClubName, logo: activeClubLogo, d: heartCompareData, label: t("heatmap.heart_label") },
+                  { name: compareData.name, logo: compareData.info?.logoUrl, d: compareData, label: t("heatmap.vs_label") },
+                ].map((c, i) => (
+                  <div key={i} className="relative rounded-card border border-white/[.08] bg-hc-surface p-4">
+                    {i === 1 && (
+                      <button onClick={() => setCompareClubName(null)} className="absolute right-2 top-2 grid h-8 w-8 place-items-center rounded-full bg-hc-surface-2" aria-label={t("inicio.close")}>
+                        <X className="h-4 w-4" />
+                      </button>
+                    )}
+                    <ClubLogo src={c.logo || undefined} alt={c.name} clubName={c.name} size="sm" />
+                    <p className="mt-2 text-[13px] text-hc-muted">{c.label}</p>
+                    <p className="truncate text-[16px] font-semibold">{clubDisplayName(c.name)}</p>
+                    {showNumbers && c.d && <p className="font-display text-[24px] font-extrabold">{fmt(c.d.totalVotes)}</p>}
+                    {c.d?.topRegion && <p className="truncate text-[13px] text-hc-muted">{t("heatmap.top")} {c.d.topRegion.region} ({fmtV(c.d.topRegion.votes, c.d.totalVotes)})</p>}
+                    {i === 1 && compareData.totalVotes === 0 && <p className="mt-1 text-[13px] text-hc-orange-text">{t("heatmap.no_votes_yet")}</p>}
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {listCard}
+
+            {/* Clubes mais votados na cidade (recorte Cidade) */}
+            {viewMode === "city" && activeCity && (
+              <section className={cn(card, "p-5 lg:p-6")} data-testid="city-clubs">
+                <h2 className="font-display text-[22px] font-extrabold uppercase leading-tight">{t("heatmap.top_clubs_in", { city: activeCity })}</h2>
+                {cityClubs.length === 0 ? (
+                  <p className="py-3 text-[15px] text-hc-muted">{t("heatmap.loading")}</p>
+                ) : (
+                  <ul className="mt-2 max-h-[360px] overflow-y-auto">
+                    {cityClubs.map((c, i) => {
+                      const logoSrc = clubLogos[c.club] || CLUBS_DATA.find((cd) => cd.nome === c.club)?.logoUrl || null;
+                      const mine = c.club === heartClubName;
+                      return (
+                        <li key={c.club} className={cn("flex items-center gap-3 border-b border-white/[.07] py-3 last:border-0", mine && "text-hc-orange-text")}>
+                          <span className="w-6 font-display text-[18px] font-extrabold text-hc-muted">{i + 1}</span>
+                          <span className="grid h-9 w-9 flex-none place-items-center rounded-full bg-hc-surface-3">
+                            <ClubLogo src={logoSrc} alt={c.club} clubName={c.club} className="!h-[72%] !w-[72%] object-contain" />
+                          </span>
+                          <span className="min-w-0 flex-1 truncate text-[16px] font-semibold">{clubDisplayName(c.club)}</span>
+                          <span className="flex-none text-[16px] font-bold tabular-nums">{fmtV(Number(c.votes), cityClubs.reduce((a, r) => a + Number(r.votes), 0))}</span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                )}
+              </section>
+            )}
+
+            {/* Chamado para pintar a cidade do torcedor */}
+            {activeClubName && (simProfile as any)?.cidade && (
+              <section className={cn(card, "p-5 lg:p-6")} data-testid="defend-city">
+                <p className="font-display text-[22px] font-extrabold uppercase leading-tight">{t("heatmap.defend_title", { city: (simProfile as any).cidade })}</p>
+                <p className="mt-1 text-[16px] text-hc-muted">{t("heatmap.defend_sub", { city: (simProfile as any).cidade })}</p>
+                <button onClick={() => setShareOpen(true)} className="hc-press mt-4 flex h-14 w-full items-center justify-center gap-2.5 rounded-full bg-hc-orange text-[18px] font-bold text-black" data-testid="defend-city-btn">
+                  <Megaphone className="h-5 w-5" aria-hidden /> {t("heatmap.defend_btn")}
+                </button>
+                <ShareTropaModal open={shareOpen} onOpenChange={setShareOpen} refCode={(simProfile as any)?.codigo_indicacao ?? user?.id} />
+              </section>
+            )}
+
+            {/* Quem manda no mundo? */}
+            <button onClick={() => setBossMode(true)} className={cn(card, "hc-press flex w-full items-center gap-4 p-5 text-left")} data-testid="open-quem-manda">
+              <span className="grid h-12 w-12 flex-none place-items-center rounded-full bg-[var(--hc-orange-bg)] text-hc-orange-text">
+                <Crown className="h-6 w-6" aria-hidden />
+              </span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-display text-[22px] font-extrabold uppercase leading-tight">{t("quem_manda.cta")}</span>
+                <span className="block text-[15px] text-hc-muted">{t("quem_manda.cta_sub")}</span>
+              </span>
+              <ChevronRight className="h-5 w-5 flex-none text-hc-text-2" aria-hidden />
+            </button>
+          </aside>
         </div>
         </>
         )}
-      </div>
+      </main>
       <style>{`.war-tooltip { background: rgba(0,0,0,0.92) !important; border: 1px solid rgba(255,98,0,0.5) !important; border-radius: 8px !important; padding: 6px 10px !important; color: #fff !important; box-shadow: 0 4px 20px rgba(255,98,0,0.25) !important; }.war-tooltip::before { display: none !important; }.leaflet-container { font-family: Verdana, sans-serif; z-index: 0; }.leaflet-pane, .leaflet-top, .leaflet-bottom, .leaflet-control { z-index: 1 !important; }.leaflet-tooltip { z-index: 2 !important; }`}</style>
       {addressChecked && !addressConfirmed && (
         <div className="fixed inset-0 z-40 bg-black/85 backdrop-blur-md flex items-center justify-center">

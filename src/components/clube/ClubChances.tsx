@@ -8,7 +8,7 @@
  */
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { HelpCircle, Info, Target, TrendingUp } from "lucide-react";
+import { HelpCircle, Info, TrendingUp } from "lucide-react";
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { useLeaguePrognosis } from "@/hooks/useLeaguePrognosis";
 import { useTranslationApp } from "@/hooks/useTranslationApp";
@@ -17,6 +17,8 @@ import { ClubLogo } from "@/components/ClubLogo";
 import { orderByExpected } from "@/lib/projected-order";
 import { displayTablePoints, minReachableGain, nearestReachableTotal } from "@/lib/reachable-points";
 import PlayoffSection, { playoffPromotion, type PlayoffSeries } from "./PlayoffSection";
+import { clubDisplayName } from "@/lib/display-names";
+import { cn } from "@/lib/utils";
 
 type TeamP = {
   id: number; name: string; logo: string | null; position: number; points: number; played: number; remaining: number;
@@ -141,13 +143,32 @@ export function amr(cut: number, points: number, remaining: number): { need: num
 
 function Bar({ p, color }: { p: number; color: string }) {
   return (
-    <div className="h-2 flex-1 overflow-hidden rounded-full bg-white/10">
+    <div className="h-2 flex-1 overflow-hidden rounded-full bg-hc-surface-3">
       <div className="h-full rounded-full" style={{ width: `${Math.max(p > 0 ? 2 : 0, p * 100)}%`, background: color }} />
     </div>
   );
 }
 
-export default function ClubChances({ teamId, leagueId, season, accent = "#ff6200" }: { teamId: number; leagueId: number; season: number; accent?: string }) {
+export default function ClubChances({
+  teamId,
+  leagueId,
+  season,
+  accent = "#ff6200",
+  variant = "full",
+  leagueName,
+  division,
+}: {
+  teamId: number;
+  leagueId: number;
+  season: number;
+  accent?: string;
+  /** "side": só o cartão das chances e o "Quanto falta" (coluna da direita da aba Jogos no computador). */
+  variant?: "full" | "side";
+  /** "Goiano" → título "CHANCES NO GOIANO". */
+  leagueName?: string;
+  /** Divisão do campeonato (1 = 1ª): "Ficar na 1ª divisão", "Cair para a 2ª divisão". */
+  division?: number | null;
+}) {
   const { t, language } = useTranslationApp();
   const navigate = useNavigate();
   // Recalcula sozinho a cada gol ou mudança de placar no campeonato (tempo real + conferência a cada 60 s com jogo rolando)
@@ -158,20 +179,20 @@ export default function ClubChances({ teamId, leagueId, season, accent = "#ff620
   const me = grp?.teams?.find((x) => x.id === teamId) ?? null;
   const total = grp?.teams?.length ?? 0;
 
-  if (error) return <p className="py-10 text-center text-sm text-white/50">{t("chances.error")}</p>;
+  if (error) return <p className="py-10 text-center text-[16px] text-hc-muted">{t("chances.error")}</p>;
   if (!data)
     return (
       <div className="space-y-3" data-testid="chances-loading">
         {[0, 1, 2, 3].map((i) => (
-          <div key={i} className="h-24 animate-pulse rounded-2xl bg-white/[0.05]" />
+          <div key={i} className="h-28 animate-pulse rounded-card-lg bg-hc-surface" />
         ))}
       </div>
     );
   if (!data.supported || !grp || !me)
     return (
-      <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-5 text-center" data-testid="chances-unsupported">
-        <Info className="mx-auto mb-2 h-6 w-6 text-white/40" />
-        <p className="text-sm text-white/70">{t("chances.unsupported")}</p>
+      <div className="rounded-card-lg border border-white/[.07] bg-hc-surface p-6 text-center" data-testid="chances-unsupported">
+        <Info className="mx-auto mb-2 h-6 w-6 text-hc-muted" />
+        <p className="text-[16px] text-hc-text-2">{t("chances.unsupported")}</p>
       </div>
     );
 
@@ -226,6 +247,15 @@ export default function ClubChances({ teamId, leagueId, season, accent = "#ff620
       : []),
   ];
 
+  // Faixa do meio que a tabela oficial chama de "Relegation" mas vai do 1º até antes da zona de queda (ex.: Goiano 1º–11º):
+  // é o mesmo que "ficar na divisão", que já aparece na barra verde — não repetimos com nome em inglês.
+  // (playoff de rebaixamento, como o 16º da Bundesliga, é disputa de verdade e continua aparecendo)
+  const isMidRelegation = (z: { label: string; name: string; positions: number[] }) =>
+    isRelegation(z) && z.positions[z.positions.length - 1] !== total && !/play-?\s?offs?/i.test(`${z.label} ${z.name}`);
+  // Faixa de playoffs (mata-mata do título, ex.: Goiano top 8): "Passar para os playoffs (top 8)" / "Entrar nos playoffs"
+  // (a faixa começa no 1º lugar; o play-off de ACESSO da Série B começa no 3º e continua com o nome de sempre)
+  const isTitlePlayoffs = (z: { label: string; name: string; positions: number[] }) => z.positions[0] === 1 && /play-?\s?offs?/i.test(`${z.label} ${z.name}`) && !/relegation|rebaix|descenso/i.test(`${z.label} ${z.name}`);
+
   // Pontos de corte: o que costuma ser preciso (mediana da simulação) para ser campeão, fechar cada faixa e fugir do rebaixamento
   type CutRow = { key: string; title: string; pts: number; need: ReturnType<typeof amr>; escape: boolean };
   const cutRows: CutRow[] = [];
@@ -237,7 +267,7 @@ export default function ClubChances({ teamId, leagueId, season, accent = "#ff620
   pushCut("__champion", t("chances.cut_champion"), grp.cutMedian?.[0]);
   topZ.forEach((z) => {
     const last = z.positions[z.positions.length - 1];
-    if (last > 1) pushCut(z.label, t("chances.cut_pos", { pos: last, zone: z.name }), grp.cutMedian?.[last - 1]);
+    if (last > 1 && !isMidRelegation(z)) pushCut(z.label, isTitlePlayoffs(z) ? t("chances.cut_playoffs") : t("chances.cut_pos", { pos: last, zone: z.name }), grp.cutMedian?.[last - 1]);
   });
   if (bottomZ && bottomZ.positions[0] > 1) pushCut(bottomZ.label, t("chances.cut_escape"), grp.cutMedian?.[bottomZ.positions[0] - 2], 1, true);
 
@@ -272,206 +302,303 @@ export default function ClubChances({ teamId, leagueId, season, accent = "#ff620
     }
   }
 
-  return (
-    <div className="space-y-5" data-testid="chances">
-      {few && (
-        <div className="flex gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 p-3 text-[12px] text-amber-200" data-testid="chances-few">
-          <Info className="mt-0.5 h-4 w-4 shrink-0" /> {t("chances.few")}
-        </div>
-      )}
+  // Barras do mockup: cada objetivo com a sua cor (1ª faixa de cima em laranja, ficar na divisão em verde, ser campeão
+  // em pêssego, cair em cinza). As faixas do meio mantêm a cor da tabela oficial.
+  const barColor = (z: { label: string; name: string; color: string }) =>
+    isRelegation(z) ? "var(--hc-off)" : topZ[0] && z.label === topZ[0].label ? "var(--hc-orange)" : z.color;
+  const relZone = bottomZ && isRelegation(bottomZ) ? bottomZ : null;
+  const relLabel = (z: { name: string }) => (division ? t("chances.fall_to", { n: division + 1 }) : z.name);
+  const card = "rounded-card-lg border border-white/[.07] bg-hc-surface p-5 lg:p-7";
+  const h2 = "font-display text-[26px] font-extrabold uppercase leading-tight lg:text-[30px]";
+  const BarRow = ({ label, p, color, testId, extra }: { label: React.ReactNode; p: number; color: string; testId: string; extra?: React.ReactNode }) => (
+    <li className="py-3" data-testid={testId}>
+      <div className="mb-2.5 flex items-center justify-between gap-3">
+        <span className="min-w-0 text-[17px] leading-snug lg:text-[18px]">
+          {label}
+          {extra}
+        </span>
+        <span className="flex-none font-display text-[28px] font-extrabold leading-none tabular-nums">{pctFmt(p)}</span>
+      </div>
+      <Bar p={p} color={color} />
+    </li>
+  );
 
-      {/* Resumo */}
-      <section className="grid grid-cols-3 gap-2">
-        <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-3 text-center">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-white/50">{t("chances.projected")}</p>
-          <p className="mt-1 text-2xl font-black tabular-nums" data-testid="projected-pts">{projectedPts}</p>
-          <p className="text-[10px] text-white/40">{me.p10}–{me.p90} pts</p>
+  const mainCard = (
+    <section className={card} data-testid="chances-main">
+      <div className="mb-5 flex items-center justify-between gap-3">
+        <h2 className={h2}>{leagueName ? t("chances.title_in", { league: leagueName }) : t("chances.title")}</h2>
+        <button type="button" onClick={() => setHowOpen(true)} data-testid="how-btn" className="flex-none text-[16px] font-semibold text-hc-orange-text">
+          {t("chances.how_btn")}
+        </button>
+      </div>
+
+      {/* 3 números */}
+      <div className="grid grid-cols-3 gap-2.5 lg:gap-3">
+        <div className="rounded-[20px] border border-white/[.08] p-3.5 lg:p-4">
+          <p className="text-[13px] font-semibold uppercase tracking-[.08em] text-hc-muted">{t("chances.box_points")}</p>
+          <p className="mt-1 font-display text-[40px] font-extrabold leading-none tabular-nums" data-testid="projected-pts">{projectedPts}</p>
+          <p className="mt-1 text-[14px] text-hc-muted">{t("chances.range", { a: me.p10, b: me.p90 })}</p>
         </div>
-        <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-3 text-center">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-white/50">{t("chances.likely_pos")}</p>
-          <p className="mt-1 text-2xl font-black tabular-nums">{modePos}º</p>
-          <p className="text-[10px] text-white/40">{t("chances.now")} {me.position}º</p>
+        <div className="rounded-[20px] border border-white/[.08] p-3.5 lg:p-4">
+          <p className="text-[13px] font-semibold uppercase tracking-[.08em] text-hc-muted">{t("chances.box_pos")}</p>
+          <p className="mt-1 font-display text-[40px] font-extrabold leading-none tabular-nums">{modePos}º</p>
+          <p className="mt-1 text-[14px] text-hc-muted">
+            {t("chances.probable")}
+            {me.played > 0 ? ` · ${t("chances.now")} ${me.position}º` : ""}
+          </p>
         </div>
-        <div className="rounded-2xl border border-white/10 bg-white/[0.04] p-3 text-center">
-          <p className="text-[10px] font-bold uppercase tracking-wider text-white/50">{t("chances.left", { count: remNow === 0 ? 2 : remNow })}</p>
-          <p className="mt-1 text-2xl font-black tabular-nums" data-testid="left-count">{remNow}</p>
-          <p className="text-[10px] text-white/40">{t("chances.games", { count: remNow === 0 ? 2 : remNow })}{myLive ? ` · ${t("chances.live_one")}` : ""}</p>
+        <div className="rounded-[20px] border border-white/[.08] p-3.5 lg:p-4">
+          <p className="text-[13px] font-semibold uppercase tracking-[.08em] text-hc-muted">{t("chances.box_games")}</p>
+          <p className="mt-1 font-display text-[40px] font-extrabold leading-none tabular-nums" data-testid="left-count">{remNow}</p>
+          <p className="mt-1 text-[14px] text-hc-muted">
+            {t("chances.remaining", { count: remNow === 0 ? 2 : remNow })}
+            {myLive ? ` · ${t("chances.live_one")}` : ""}
+          </p>
         </div>
-      </section>
-      {poMine && <PlayoffSection series={poSeries} teams={(grp.teams ?? []) as any} teamId={teamId} accent={accent} />}
+      </div>
       {lastGameOnly && (
-        <p className="-mt-3 text-center text-[11px] font-semibold text-white/60" data-testid="last-game-outcomes">
+        <p className="mt-3 text-center text-[14px] font-semibold text-hc-text-2" data-testid="last-game-outcomes">
           {t("chances.last_game", { w: me.points + 3, d: me.points + 1, l: me.points })}
         </p>
       )}
 
-      {/* Pontos de corte */}
-      {cutRows.length > 0 && (
-        <section className="rounded-2xl border border-white/10 bg-white/[0.04] p-4" data-testid="chances-cuts">
-          <h3 className="mb-1 text-[12px] font-black uppercase tracking-wide">{t("chances.cuts_title")}</h3>
-          <p className="mb-3 text-[11px] text-white/55">{t("chances.cuts_sub")}</p>
-          <ul className="divide-y divide-white/10">
-            {cutRows.map((r) => (
-              <li key={r.key} className="flex items-center gap-3 py-2.5" data-testid="cut-row">
-                <span className="min-w-0 flex-1 leading-tight">
-                  <span className="block text-[13px] font-bold">{r.title}</span>
-                  <span className="block text-[11px] text-white/60">
-                    {r.need.done
-                      ? r.escape
-                        ? t("chances.safe_now")
-                        : t("chances.reached")
-                      : r.need.impossible
-                        ? `${t("chances.cut_missing", { count: r.need.need })} · ${t("chances.out_of_reach", { max: 3 * remNow })}`
-                        : remNow === 1
-                          ? // com 1 jogo só: ou empata (1 ponto) ou precisa vencer (2 ou 3 pontos); nunca "faltam 2 pts"
-                            t(r.need.need <= 1 ? "chances.need_draw" : "chances.need_win")
-                          : `${t("chances.cut_missing", { count: r.need.need })}${r.need.pct != null ? ` · ${t("chances.need", { n: r.need.pct })}` : ""}`}
-                  </span>
+      {/* Chances por objetivo (barras) */}
+      <ul className="mt-4" data-testid="chances-zones">
+        {zones
+          .filter((z) => z.label !== bottomZ?.label && !(relZone && isMidRelegation(z)))
+          .map((z) => {
+            const p = cumMe[z.label] ?? 0;
+            const orBetter = topZ.findIndex((x) => x.label === z.label) > 0;
+            const last = z.positions[z.positions.length - 1];
+            if (isTitlePlayoffs(z))
+              return <BarRow key={z.label} testId="zone-row" p={p} color={barColor(z)} label={t("chances.reach_playoffs", { n: last })} />;
+            return (
+              <BarRow
+                key={z.label}
+                testId="zone-row"
+                p={p}
+                color={barColor(z)}
+                label={
+                  <>
+                    {z.name}
+                    {orBetter ? ` ${t("chances.or_better")}` : ""}{" "}
+                    <span className="text-hc-muted" data-testid="zone-range">
+                      ({orBetter ? `1º–${last}º` : `${z.positions[0]}º${z.positions.length > 1 ? `–${last}º` : ""}`})
+                    </span>
+                  </>
+                }
+              />
+            );
+          })}
+        {relZone && (
+          <BarRow
+            testId="zone-stay"
+            p={Math.max(0, 1 - (me.zoneProb[relZone.label] ?? 0))}
+            color="var(--hc-success)"
+            label={division ? t("chances.stay_in", { n: division }) : t("chances.stay")}
+          />
+        )}
+        <BarRow testId="zone-title" p={me.title} color="var(--hc-orange-soft)" label={t("chances.first")} />
+        {bottomZ && (
+          <BarRow
+            key={bottomZ.label}
+            testId="zone-row"
+            p={cumMe[bottomZ.label] ?? 0}
+            color={barColor(bottomZ)}
+            label={
+              <>
+                {isRelegation(bottomZ) ? relLabel(bottomZ) : bottomZ.name}{" "}
+                <span className="text-hc-muted" data-testid="zone-range">
+                  ({`${bottomZ.positions[0]}º${bottomZ.positions.length > 1 ? `–${bottomZ.positions[bottomZ.positions.length - 1]}º` : ""}`})
                 </span>
-                <span className="shrink-0 text-right">
-                  <span className="text-2xl font-black tabular-nums leading-none" style={{ color: accent }}>{r.pts}</span>
-                  <span className="ml-1 text-[11px] font-bold text-white/60">{t("chances.pts")}</span>
+              </>
+            }
+          />
+        )}
+      </ul>
+    </section>
+  );
+
+  const cutsCard =
+    cutRows.length > 0 ? (
+      <section className={card} data-testid="chances-cuts">
+        <h2 className={h2}>{t("chances.cuts_title")}</h2>
+        <p className="mt-1 text-[16px] text-hc-muted">{t("chances.cuts_sub")}</p>
+        <ul className="mt-2">
+          {cutRows.map((r) => (
+            <li key={r.key} className="flex items-center gap-3 border-b border-white/[.07] py-3.5 last:border-0" data-testid="cut-row">
+              <span className="min-w-0 flex-1 leading-snug">
+                <span className="block text-[17px] font-semibold">{r.title}</span>
+                <span className="block text-[15px] text-hc-muted">
+                  {r.need.done
+                    ? r.escape
+                      ? t("chances.safe_now")
+                      : t("chances.reached")
+                    : r.need.impossible
+                      ? `${t("chances.cut_missing", { count: r.need.need })} · ${t("chances.out_of_reach", { max: 3 * remNow })}`
+                      : remNow === 1
+                        ? // com 1 jogo só: ou empata (1 ponto) ou precisa vencer (2 ou 3 pontos); nunca "faltam 2 pts"
+                          t(r.need.need <= 1 ? "chances.need_draw" : "chances.need_win")
+                        : `${t("chances.cut_missing", { count: r.need.need })}${r.need.pct != null ? ` · ${t("chances.need", { n: r.need.pct })}` : ""}`}
                 </span>
-              </li>
-            ))}
-          </ul>
-        </section>
-      )}
-
-      {isNeutral(me.zoneProb, me.title) && (
-        <div className="flex gap-2 rounded-xl border border-white/15 bg-white/[0.05] p-3 text-[12px] text-white/70" data-testid="chances-neutral-note">
-          <Info className="mt-0.5 h-4 w-4 shrink-0" /> {t("chances.neutral_note")}
-        </div>
-      )}
-
-      {/* Resumo em frases */}
-      <section className="rounded-2xl border border-white/10 bg-white/[0.04] p-4" data-testid="chances-summary">
-        <h3 className="mb-3 text-[12px] font-black uppercase tracking-wide">{t("chances.sum_title", { club: me.name })}</h3>
-        <div className="mb-3 flex h-3 overflow-hidden rounded-full bg-white/10" aria-hidden data-testid="sum-bar">
-          {sumLines.map((l) => (
-            <div key={l.key} style={{ width: `${l.seg * 100}%`, background: l.color }} />
-          ))}
-        </div>
-        <ul className="space-y-2.5">
-          {sumLines.map((l) => (
-            <li key={l.key} className="flex items-center gap-3" data-testid="sum-line">
-              <span className="w-[4.5rem] shrink-0 text-right text-2xl font-black tabular-nums leading-none" style={{ color: l.color }}>{pctFmt(l.p)}</span>
-              <span className="min-w-0 flex-1 leading-tight">
-                <span className="block text-[13px] font-bold">{l.title}</span>
-                <span className="block text-[11px] text-white/45">{l.sub}</span>
+              </span>
+              <span className="flex-none text-right">
+                <span className="font-display text-[32px] font-extrabold leading-none tabular-nums text-hc-orange-text">{r.pts}</span>
+                <span className="ml-1 text-[15px] text-hc-muted">{t("chances.pts")}</span>
               </span>
             </li>
           ))}
         </ul>
       </section>
+    ) : null;
 
-      {/* Chances por objetivo */}
-      <section data-testid="chances-zones">
-        <h3 className="mb-2 flex items-center gap-2 text-[11px] font-black uppercase tracking-widest text-white/70">
-          <Target className="h-4 w-4" style={{ color: accent }} /> {t("chances.goals")}
-        </h3>
-        <ul className="space-y-2">
-          <li className="rounded-xl border border-white/10 bg-white/[0.03] p-3" data-testid="zone-title">
-            <div className="mb-1 flex items-center justify-between text-[13px] font-bold">
-              <span>{t("chances.first")}</span>
-              <span className="tabular-nums">{pctFmt(me.title)}</span>
+  const howDialog = (
+    <Dialog open={howOpen} onOpenChange={setHowOpen}>
+      <DialogContent className="max-h-[85vh] max-w-md overflow-y-auto border-white/10 bg-hc-surface text-hc-text" data-testid="how-dialog">
+        <DialogHeader>
+          <DialogTitle className="font-display text-[26px] font-extrabold uppercase">{t("chances.how_title")}</DialogTitle>
+          <DialogDescription className="sr-only">{t("chances.how_title")}</DialogDescription>
+        </DialogHeader>
+        <ol className="list-decimal space-y-3 pl-5 text-[15px] leading-relaxed text-hc-text-2">
+          <li>{t("chances.how_1")}</li>
+          <li>{t("chances.how_2", { sims: (grp.meta?.sims ?? 0).toLocaleString(language) })}</li>
+          <li>{t("chances.how_3")}</li>
+          <li>{t("chances.how_4")}</li>
+          <li>{t("chances.how_5")}</li>
+        </ol>
+        <p className="rounded-xl bg-hc-surface-2 p-3 text-[14px] font-semibold text-hc-text-2">{t("chances.how_6")}</p>
+      </DialogContent>
+    </Dialog>
+  );
+
+  // Coluna da direita da aba Jogos no computador (mockup): só o cartão das chances e o "Quanto falta"
+  if (variant === "side")
+    return (
+      <div className="space-y-5" data-testid="chances-side">
+        {mainCard}
+        {cutsCard}
+        {howDialog}
+      </div>
+    );
+
+  const h3 = "mb-3 font-display text-[22px] font-extrabold uppercase lg:text-[24px]";
+  return (
+    <div className="space-y-5" data-testid="chances">
+      {few && (
+        <div className="flex gap-3 rounded-card border border-white/[.07] bg-hc-surface p-4 text-[16px] leading-snug text-hc-text-2" data-testid="chances-few">
+          <Info className="mt-0.5 h-5 w-5 flex-none text-hc-orange-text" aria-hidden /> {t("chances.few")}
+        </div>
+      )}
+
+      <div className="space-y-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
+        {mainCard}
+        <div className="space-y-5">
+          {poMine && <PlayoffSection series={poSeries} teams={(grp.teams ?? []) as any} teamId={teamId} accent={accent} />}
+          {cutsCard}
+          {isNeutral(me.zoneProb, me.title) && (
+            <div className="flex gap-3 rounded-card border border-white/[.07] bg-hc-surface p-4 text-[15px] text-hc-text-2" data-testid="chances-neutral-note">
+              <Info className="mt-0.5 h-5 w-5 flex-none text-hc-muted" aria-hidden /> {t("chances.neutral_note")}
             </div>
-            <Bar p={me.title} color={accent} />
-          </li>
-          {zones.map((z) => {
-            const p = cumMe[z.label] ?? 0;
-            const isBottom = z.positions[z.positions.length - 1] === total;
-            const orBetter = !isBottom && topZ.findIndex((x) => x.label === z.label) > 0;
-            const last = z.positions[z.positions.length - 1];
-            return (
-              <li key={z.label} className="rounded-xl border border-white/10 bg-white/[0.03] p-3" data-testid="zone-row">
-                <div className="mb-1 flex items-center justify-between gap-2 text-[13px] font-bold">
-                  <span className="min-w-0 truncate">
-                    {z.name}{orBetter ? ` ${t("chances.or_better")}` : ""} <span className="text-[10px] font-normal text-white/60" data-testid="zone-range">({orBetter ? `1º–${last}º` : `${z.positions[0]}º${z.positions.length > 1 ? `–${last}º` : ""}`})</span>
-                  </span>
-                  <span className="tabular-nums" style={{ color: z.color }}>{pctFmt(p)}</span>
-                </div>
-                <Bar p={p} color={z.color} />
-              </li>
-            );
-          })}
-        </ul>
-      </section>
+          )}
+        </div>
+      </div>
 
-      {/* Onde vai terminar */}
-      <section data-testid="chances-dist">
-        <h3 className="mb-2 flex items-center gap-2 text-[11px] font-black uppercase tracking-widest text-white/70">
-          <TrendingUp className="h-4 w-4" style={{ color: accent }} /> {t("chances.where")}
-        </h3>
-        <div className="flex h-24 items-end gap-[2px] rounded-xl border border-white/10 bg-white/[0.03] px-2 pb-2 pt-3">
-          {me.dist.map((p, i) => {
-            const z = zones.find((x) => x.positions.includes(i + 1));
-            const maxP = Math.max(...me.dist, 0.01);
-            return (
-              <div key={i} className="flex h-full flex-1 flex-col items-center justify-end" title={`${i + 1}º: ${pctFmt(p)}`}>
-                <div className="w-full rounded-t" style={{ height: `${(p / maxP) * 100}%`, minHeight: p > 0 ? 2 : 0, background: z?.color ?? "rgba(255,255,255,0.35)", opacity: i + 1 === me.position ? 1 : 0.8 }} />
-              </div>
-            );
-          })}
-        </div>
-        <div className="mt-1 flex justify-between text-[10px] text-white/40">
-          <span>1º</span>
-          <span>{total}º</span>
-        </div>
-      </section>
+      <div className="space-y-5 lg:grid lg:grid-cols-2 lg:items-start lg:gap-6 lg:space-y-0">
+        {/* Resumo em frases */}
+        <section className={card} data-testid="chances-summary">
+          <h3 className={h3}>{t("chances.sum_title", { club: me.name })}</h3>
+          <div className="mb-4 flex h-3 overflow-hidden rounded-full bg-hc-surface-3" aria-hidden data-testid="sum-bar">
+            {sumLines.map((l) => (
+              <div key={l.key} style={{ width: `${l.seg * 100}%`, background: l.color }} />
+            ))}
+          </div>
+          <ul className="space-y-3">
+            {sumLines.map((l) => (
+              <li key={l.key} className="flex items-center gap-3" data-testid="sum-line">
+                <span className="w-[4.75rem] flex-none text-right font-display text-[28px] font-extrabold tabular-nums leading-none" style={{ color: l.color }}>{pctFmt(l.p)}</span>
+                <span className="min-w-0 flex-1 leading-snug">
+                  <span className="block text-[16px] font-semibold">{l.title}</span>
+                  <span className="block text-[14px] text-hc-muted">{l.sub}</span>
+                </span>
+              </li>
+            ))}
+          </ul>
+        </section>
+
+        {/* Onde vai terminar */}
+        <section className={card} data-testid="chances-dist">
+          <h3 className={cn(h3, "flex items-center gap-2")}>
+            <TrendingUp className="h-5 w-5 text-hc-orange-text" aria-hidden /> {t("chances.where")}
+          </h3>
+          <div className="flex h-32 items-end gap-[3px] rounded-card bg-hc-surface-2 px-3 pb-3 pt-4">
+            {me.dist.map((p, i) => {
+              const z = zones.find((x) => x.positions.includes(i + 1));
+              const maxP = Math.max(...me.dist, 0.01);
+              return (
+                <div key={i} className="flex h-full flex-1 flex-col items-center justify-end" title={`${i + 1}º: ${pctFmt(p)}`}>
+                  <div className="w-full rounded-t" style={{ height: `${(p / maxP) * 100}%`, minHeight: p > 0 ? 2 : 0, background: z ? barColor(z) : "rgba(255,255,255,0.35)", opacity: i + 1 === me.position ? 1 : 0.85 }} />
+                </div>
+              );
+            })}
+          </div>
+          <div className="mt-1.5 flex justify-between text-[13px] text-hc-muted">
+            <span>1º</span>
+            <span>{total}º</span>
+          </div>
+        </section>
+      </div>
 
       {/* Tabela provável no fim do campeonato */}
       {tableRows.length > 0 && (
-        <section data-testid="chances-table">
-          <h3 className="mb-1 text-[11px] font-black uppercase tracking-widest text-white/70">{t("chances.table_title")}</h3>
-          <p className="mb-2 text-[11px] text-white/55">{t("chances.table_sub")}</p>
-          <ul className="space-y-1">
+        <section className={card} data-testid="chances-table">
+          <h3 className={cn(h3, "mb-1")}>{t("chances.table_title")}</h3>
+          <p className="mb-3 text-[15px] text-hc-muted">{t("chances.table_sub")}</p>
+          <ul className="space-y-1.5">
             {tableRows.map((r) =>
               r.kind === "gap" ? (
-                <li key={`gap-${r.from}`} className="rounded-xl border border-dashed border-white/10 px-3 py-2 text-center text-[11px] font-semibold text-white/50" data-testid="table-gap">
+                <li key={`gap-${r.from}`} className="rounded-card border border-dashed border-white/10 px-3 py-2.5 text-center text-[14px] font-semibold text-hc-muted" data-testid="table-gap">
                   {t("chances.table_neutral", { a: r.from, b: r.to })}
                 </li>
               ) : (
                 <li key={r.pos} data-testid="table-row">
                   <button
                     onClick={() => navigate(`/clube/${r.team.id}?liga=${leagueId}&temp=${season}&aba=chances`)}
-                    className="flex min-h-[52px] w-full items-center gap-2 rounded-xl border py-2 pl-0 pr-2 text-left"
-                    style={{ borderColor: r.team.id === teamId ? accent : "rgba(255,255,255,0.08)", background: r.team.id === teamId ? `${accent}22` : "rgba(255,255,255,0.03)" }}
+                    className={cn("hc-press flex min-h-[56px] w-full items-center gap-2.5 rounded-card border py-2 pr-3 text-left", r.team.id === teamId ? "border-hc-orange bg-[var(--hc-orange-bg)]" : "border-white/[.07] bg-hc-surface-2")}
                   >
-                    <span className="ml-0 h-9 w-1 shrink-0 rounded-r" style={{ background: r.color ?? "transparent" }} />
-                    <span className="w-6 text-center text-[11px] font-black text-white/70">{r.pos}</span>
-                    <ClubLogo src={r.team.logo || undefined} alt={r.team.name} clubName={r.team.name} size="xs" className="h-5 w-5 shrink-0" />
+                    <span className="h-10 w-1 flex-none rounded-r" style={{ background: r.color ?? "transparent" }} />
+                    <span className="w-6 text-center text-[14px] font-bold text-hc-text-2">{r.pos}</span>
+                    <ClubLogo src={r.team.logo || undefined} alt={r.team.name} clubName={r.team.name} size="xs" className="h-6 w-6 shrink-0" />
                     <span className="min-w-0 flex-1 leading-tight">
-                      <span className="block truncate text-[12px] font-bold">{r.team.name}</span>
+                      <span className="block truncate text-[15px] font-semibold">{clubDisplayName(r.team.name)}</span>
                       {r.also.length > 0 && (
-                        <span className="block truncate text-[10px] text-white/55" data-testid="table-also">
-                          {t("chances.table_also")} {r.also.map((a) => `${a.team.name} ${pctFmt(a.p)}`).join(" · ")}
+                        <span className="block truncate text-[13px] text-hc-muted" data-testid="table-also">
+                          {t("chances.table_also")} {r.also.map((a) => `${clubDisplayName(a.team.name)} ${pctFmt(a.p)}`).join(" · ")}
                         </span>
                       )}
                     </span>
-                    <span className="shrink-0 text-right leading-tight">
-                      <span className="block text-[13px] font-black tabular-nums" data-testid="table-pts">{shownPts.get(r.team.id)}</span>
-                      <span className="block text-[9px] font-bold text-white/55">{pctFmt(r.team.dist[r.pos - 1] ?? 0)}</span>
+                    <span className="flex-none text-right leading-tight">
+                      <span className="block text-[16px] font-bold tabular-nums" data-testid="table-pts">{shownPts.get(r.team.id)}</span>
+                      <span className="block text-[12px] text-hc-muted">{pctFmt(r.team.dist[r.pos - 1] ?? 0)}</span>
                     </span>
                   </button>
                 </li>
               ),
             )}
           </ul>
-          <p className="mt-1 text-[10px] text-white/60">{t("chances.table_legend")}</p>
-          <p className="mt-0.5 text-[10px] text-white/60" data-testid="table-tiebreak">{t(grp.meta?.rule === "br" ? "chances.tiebreak_br" : grp.meta?.rule === "gd" ? "chances.tiebreak_gd" : "chances.tiebreak_official")}</p>
+          <p className="mt-2 text-[13px] text-hc-muted">{t("chances.table_legend")}</p>
+          <p className="mt-0.5 text-[13px] text-hc-muted" data-testid="table-tiebreak">{t(grp.meta?.rule === "br" ? "chances.tiebreak_br" : grp.meta?.rule === "gd" ? "chances.tiebreak_gd" : "chances.tiebreak_official")}</p>
         </section>
       )}
 
       {/* Jogos que faltam */}
       {myGames.length > 0 && (
-        <section data-testid="chances-games">
-          <h3 className="mb-1 text-[11px] font-black uppercase tracking-widest text-white/70">{t("chances.next_games")}</h3>
-          <p className="mb-2 text-[11px] text-white/55" data-testid="chances-homeaway">
+        <section className={card} data-testid="chances-games">
+          <h3 className={cn(h3, "mb-1")}>{t("chances.next_games")}</h3>
+          <p className="mb-3 text-[15px] text-hc-muted" data-testid="chances-homeaway">
             {t("chances.ha_left", { h: me.homeLeft ?? myGames.filter((g) => g.h === teamId).length, a: me.awayLeft ?? myGames.filter((g) => g.a === teamId).length })}
             {me.homePpg != null && me.awayPpg != null ? ` · ${t("chances.ha_record", { h: me.homePpg.toFixed(2), a: me.awayPpg.toFixed(2) })}` : ""}
           </p>
-          <ul className="space-y-1.5">
+          <ul className="space-y-2">
             {myGames.map((g) => {
               const home = g.h === teamId;
               const opp = home ? { n: g.an, l: g.al, id: g.a } : { n: g.hn, l: g.hl, id: g.h };
@@ -479,34 +606,36 @@ export default function ClubChances({ teamId, leagueId, season, accent = "#ff620
               const l = home ? g.pA : g.pH;
               const oppTeam = grp.teams?.find((x) => x.id === opp.id);
               return (
-                <li key={g.id} className="rounded-xl border border-white/[0.08] bg-white/[0.03] p-2.5" data-testid="chance-game">
-                  <div className="flex items-center gap-2">
-                    <ClubLogo src={opp.l || undefined} alt={opp.n} clubName={opp.n} size="xs" className="h-5 w-5 shrink-0" />
-                    <span className="min-w-0 flex-1 truncate text-[12px] font-bold">
-                      {home ? t("chances.vs") : t("chances.at")} {opp.n}
+                <li key={g.id} className="rounded-card border border-white/[.07] bg-hc-surface-2 p-3.5" data-testid="chance-game">
+                  <div className="flex items-center gap-2.5">
+                    <ClubLogo src={opp.l || undefined} alt={opp.n} clubName={opp.n} size="xs" className="h-6 w-6 shrink-0" />
+                    <span className="min-w-0 flex-1 truncate text-[15px] font-semibold">
+                      {home ? t("chances.vs") : t("chances.at")} {clubDisplayName(opp.n)}
                     </span>
                     {g.live ? (
-                      <span className="text-[11px] font-black tabular-nums text-red-500">{home ? `${g.live.gh}-${g.live.ga}` : `${g.live.ga}-${g.live.gh}`}</span>
+                      <span className="text-[14px] font-bold tabular-nums text-red-500">{home ? `${g.live.gh}-${g.live.ga}` : `${g.live.ga}-${g.live.gh}`}</span>
                     ) : (
-                      <span className="text-[11px] font-semibold text-white/75">{dateFmt(g.date)}</span>
+                      <span className="text-[14px] text-hc-muted">{dateFmt(g.date)}</span>
                     )}
-                    <span className="text-[10px] font-black uppercase tracking-wide text-white" data-testid="chance-venue">{home ? t("clube.home") : t("clube.away")}</span>
+                    <span className={cn("rounded-full px-2.5 py-0.5 text-[13px] font-semibold", home ? "bg-[var(--hc-success-bg)] text-[var(--hc-success-text)]" : "bg-hc-surface-3 text-white")} data-testid="chance-venue">
+                      {home ? t("clube.home") : t("clube.away")}
+                    </span>
                     {(() => {
                       const sv = home ? g.sa : g.sh;
                       return sv == null ? null : (
-                        <span className="rounded-full px-1.5 py-0.5 text-[9px] font-bold text-black" style={{ background: strongColor(sv) }} data-testid="opp-strength">
+                        <span className="rounded-full px-2 py-0.5 text-[12px] font-bold text-black" style={{ background: strongColor(sv) }} data-testid="opp-strength">
                           {strongLabel(sv)}
                           {oppTeam ? ` · ${oppTeam.position}º` : ""}
                         </span>
                       );
                     })()}
                   </div>
-                  <div className="mt-1.5 flex h-2 overflow-hidden rounded-full bg-white/10" aria-label={`${t("chances.win")} ${pctFmt(w)}, ${t("chances.draw")} ${pctFmt(g.pD)}, ${t("chances.lose")} ${pctFmt(l)}`}>
+                  <div className="mt-2.5 flex h-2 overflow-hidden rounded-full bg-hc-surface-3" aria-label={`${t("chances.win")} ${pctFmt(w)}, ${t("chances.draw")} ${pctFmt(g.pD)}, ${t("chances.lose")} ${pctFmt(l)}`}>
                     <div style={{ width: `${w * 100}%`, background: "#22c55e" }} />
                     <div style={{ width: `${g.pD * 100}%`, background: "#a1a1aa" }} />
                     <div style={{ width: `${l * 100}%`, background: "#ef4444" }} />
                   </div>
-                  <div className="mt-1 flex justify-between text-[10px] text-white/50">
+                  <div className="mt-1.5 flex justify-between text-[13px] text-hc-muted">
                     <span>{t("chances.win")} {pctFmt(w)}</span>
                     <span>{t("chances.draw")} {pctFmt(g.pD)}</span>
                     <span>{t("chances.lose")} {pctFmt(l)}</span>
@@ -515,15 +644,15 @@ export default function ClubChances({ teamId, leagueId, season, accent = "#ff620
               );
             })}
           </ul>
-          <p className="mt-2 text-[11px] text-white/50" data-testid="chances-sos">
+          <p className="mt-3 text-[15px] text-hc-muted" data-testid="chances-sos">
             {t("chances.schedule")}: <b style={{ color: diffColor(me.difficulty) }}>{diffLabel(me.difficulty)}</b>
           </p>
         </section>
       )}
 
       {/* Todos os clubes */}
-      <section data-testid="chances-all">
-        <h3 className="mb-2 text-[11px] font-black uppercase tracking-widest text-white/70">{t("chances.all")}</h3>
+      <section className={card} data-testid="chances-all">
+        <h3 className={h3}>{t("chances.all")}</h3>
         {(() => {
           // Colunas: faixas de cima (acesso direto e play-off OU MELHOR), neutro e rebaixamento. Em ligas com muitas faixas: a primeira e a última de cima.
           type Col = { key: string; label: string; title: string; color: string; val: (tm: TeamP) => number };
@@ -544,44 +673,43 @@ export default function ClubChances({ teamId, leagueId, season, accent = "#ff620
               ? [{ key: bottomZ.label, label: zoneShort(bottomZ.name), title: bottomZ.name, color: bottomZ.color, val: (tm: TeamP) => tm.zoneProb[bottomZ.label] ?? 0 } as Col]
               : []),
           ];
-          const colsWidth = cols.length * 36 + Math.max(0, cols.length - 1) * 4; // cada coluna 36 px, 4 px entre elas
+          const colsWidth = cols.length * 44 + Math.max(0, cols.length - 1) * 4; // cada coluna 44 px, 4 px entre elas
           return (
             <>
-              <div className="mb-1 flex items-center gap-1.5 px-[calc(0.5rem+1px)] text-[8px] font-black uppercase tracking-wide text-white/60" data-testid="all-head">
+              <div className="mb-1.5 flex items-center gap-2 px-[calc(0.75rem+1px)] text-[11px] font-bold uppercase tracking-wide text-hc-muted" data-testid="all-head">
                 <span className="w-6" />
-                <span className="w-5" />
+                <span className="w-6" />
                 <span className="min-w-0 flex-1" />
-                <span className="w-7 text-right">{t("chances.col_pts")}</span>
+                <span className="w-8 text-right">{t("chances.col_pts")}</span>
                 <span className="flex shrink-0 gap-1" style={{ width: colsWidth }}>
                   {cols.map((c) => (
-                    <span key={c.key} className="w-9 text-right" style={{ color: c.color }} title={c.title} data-testid="all-col">
+                    <span key={c.key} className="w-11 text-right" style={{ color: c.color }} title={c.title} data-testid="all-col">
                       {c.label}
                     </span>
                   ))}
                 </span>
               </div>
-              <ul className="space-y-1">
+              <ul className="space-y-1.5">
                 {[...(grp.teams ?? [])]
                   .sort((x, y) => x.position - y.position)
                   .map((tm) => (
                     <li key={tm.id}>
                       <button
                         onClick={() => navigate(`/clube/${tm.id}?liga=${leagueId}&temp=${season}&aba=chances`)}
-                        className="flex min-h-[48px] w-full items-center gap-1.5 rounded-xl border px-2 py-2 text-left"
-                        style={{ borderColor: tm.id === teamId ? accent : "rgba(255,255,255,0.08)", background: tm.id === teamId ? `${accent}22` : "rgba(255,255,255,0.03)" }}
+                        className={cn("hc-press flex min-h-[52px] w-full items-center gap-2 rounded-card border px-3 py-2 text-left", tm.id === teamId ? "border-hc-orange bg-[var(--hc-orange-bg)]" : "border-white/[.07] bg-hc-surface-2")}
                       >
-                        <span className="w-6 text-center text-[11px] font-black text-white/50">{tm.position}</span>
-                        <ClubLogo src={tm.logo || undefined} alt={tm.name} clubName={tm.name} size="xs" className="h-5 w-5 shrink-0" />
-                        <span className="min-w-0 flex-1 line-clamp-2 break-words text-[11px] font-bold leading-tight" data-testid="all-name">{tm.name}</span>
-                        <span className="w-7 text-right text-[11px] tabular-nums text-white/60">{tm.points}</span>
+                        <span className="w-6 text-center text-[14px] font-bold text-hc-muted">{tm.position}</span>
+                        <ClubLogo src={tm.logo || undefined} alt={tm.name} clubName={tm.name} size="xs" className="h-6 w-6 shrink-0" />
+                        <span className="min-w-0 flex-1 line-clamp-2 break-words text-[14px] font-semibold leading-tight" data-testid="all-name">{clubDisplayName(tm.name)}</span>
+                        <span className="w-8 text-right text-[14px] tabular-nums text-hc-muted">{tm.points}</span>
                         <span className="flex shrink-0 gap-1" style={{ width: colsWidth }}>
                           {isNeutral(tm.zoneProb, tm.title) ? (
-                            <span className="w-full rounded-full bg-white/10 px-2 py-0.5 text-center text-[9px] font-black uppercase tracking-wider text-white/50" data-testid="all-neutral">{t("chances.neutral")}</span>
+                            <span className="w-full rounded-full bg-hc-surface-3 px-2 py-1 text-center text-[11px] font-bold uppercase tracking-wider text-hc-muted" data-testid="all-neutral">{t("chances.neutral")}</span>
                           ) : (
                             cols.map((c) => {
                               const p = c.val(tm);
                               return (
-                                <span key={c.key} className="w-9 text-right text-[10.5px] font-black tabular-nums" style={{ color: p >= 0.005 ? c.color : "rgba(255,255,255,0.28)" }} data-testid="all-cell">
+                                <span key={c.key} className="w-11 text-right text-[13px] font-bold tabular-nums" style={{ color: p >= 0.005 ? c.color : "rgba(255,255,255,0.28)" }} data-testid="all-cell">
                                   {pctFmt(p)}
                                 </span>
                               );
@@ -595,33 +723,18 @@ export default function ClubChances({ teamId, leagueId, season, accent = "#ff620
             </>
           );
         })()}
-        <p className="mt-1 text-[10px] text-white/60">{t("chances.legend")}</p>
-        {poSeries.length > 0 && <p className="mt-0.5 text-[10px] text-white/60" data-testid="po-legend">{t("chances.po_legend")}</p>}
+        <p className="mt-2 text-[13px] text-hc-muted">{t("chances.legend")}</p>
+        {poSeries.length > 0 && <p className="mt-0.5 text-[13px] text-hc-muted" data-testid="po-legend">{t("chances.po_legend")}</p>}
       </section>
 
-      <div className="rounded-xl bg-white/[0.04] p-3" data-testid="chances-method">
-        <p className="text-[11px] leading-relaxed text-white/50">{t("chances.method", { sims: (grp.meta?.sims ?? 0).toLocaleString(language) })}</p>
-        <button onClick={() => setHowOpen(true)} data-testid="how-btn" className="mt-2 flex h-10 items-center gap-1.5 rounded-full bg-white/10 px-4 text-[11px] font-bold text-white/85">
-          <HelpCircle className="h-4 w-4" /> {t("chances.how_btn")}
+      <div className="rounded-card border border-white/[.07] bg-hc-surface p-4" data-testid="chances-method">
+        <p className="text-[14px] leading-relaxed text-hc-muted">{t("chances.method", { sims: (grp.meta?.sims ?? 0).toLocaleString(language) })}</p>
+        <button type="button" onClick={() => setHowOpen(true)} className="mt-3 flex h-11 items-center gap-2 rounded-full bg-hc-surface-2 px-4 text-[15px] font-semibold text-hc-text">
+          <HelpCircle className="h-4 w-4" aria-hidden /> {t("chances.how_btn")}
         </button>
       </div>
 
-      <Dialog open={howOpen} onOpenChange={setHowOpen}>
-        <DialogContent className="max-h-[85vh] max-w-md overflow-y-auto border-white/10 bg-zinc-950 text-white" data-testid="how-dialog">
-          <DialogHeader>
-            <DialogTitle className="text-lg font-black italic uppercase">{t("chances.how_title")}</DialogTitle>
-            <DialogDescription className="sr-only">{t("chances.how_title")}</DialogDescription>
-          </DialogHeader>
-          <ol className="list-decimal space-y-3 pl-5 text-[13px] leading-relaxed text-white/80">
-            <li>{t("chances.how_1")}</li>
-            <li>{t("chances.how_2", { sims: (grp.meta?.sims ?? 0).toLocaleString(language) })}</li>
-            <li>{t("chances.how_3")}</li>
-            <li>{t("chances.how_4")}</li>
-            <li>{t("chances.how_5")}</li>
-          </ol>
-          <p className="rounded-lg bg-white/[0.05] p-3 text-[12px] font-semibold text-white/70">{t("chances.how_6")}</p>
-        </DialogContent>
-      </Dialog>
+      {howDialog}
     </div>
   );
 }

@@ -20,15 +20,15 @@ export const groupKey = (pos: string | null): (typeof ORDER)[number] | "Other" =
 function Face({ src, name, size = 48 }: { src: string | null; name: string; size?: number }) {
   const [broken, setBroken] = useState(false);
   return src && !broken ? (
-    <img src={src} alt={name} width={size} height={size} loading="lazy" onError={() => setBroken(true)} className="shrink-0 rounded-full bg-white/10 object-cover" style={{ width: size, height: size }} />
+    <img src={src} alt={name} width={size} height={size} loading="lazy" onError={() => setBroken(true)} className="shrink-0 rounded-full bg-hc-surface-3 object-cover" style={{ width: size, height: size }} />
   ) : (
-    <span className="flex shrink-0 items-center justify-center rounded-full bg-white/10 text-white/40" style={{ width: size, height: size }}>
+    <span className="flex shrink-0 items-center justify-center rounded-full bg-hc-surface-3 text-hc-muted" style={{ width: size, height: size }}>
       <UserRound className="h-1/2 w-1/2" />
     </span>
   );
 }
 
-export default function ClubSquad({ teamId, accent = "#ff6200" }: { teamId: number; accent?: string }) {
+export default function ClubSquad({ teamId }: { teamId: number; accent?: string }) {
   const { t, language } = useTranslationApp();
   const [data, setData] = useState<Squad | null>(null);
   const [error, setError] = useState(false);
@@ -65,12 +65,12 @@ export default function ClubSquad({ teamId, accent = "#ff6200" }: { teamId: numb
     return out.slice(0, 12);
   }, [data]);
 
-  if (error) return <p className="py-10 text-center text-sm text-white/50">{t("squad.error")}</p>;
+  if (error) return <p className="py-10 text-center text-[16px] text-hc-muted">{t("squad.error")}</p>;
   if (!data)
     return (
       <div className="space-y-2" data-testid="squad-loading">
         {[0, 1, 2, 3, 4, 5].map((i) => (
-          <div key={i} className="h-16 animate-pulse rounded-xl bg-white/[0.05]" />
+          <div key={i} className="h-[72px] animate-pulse rounded-card bg-hc-surface" />
         ))}
       </div>
     );
@@ -78,14 +78,14 @@ export default function ClubSquad({ teamId, accent = "#ff6200" }: { teamId: numb
   return (
     <div className="space-y-5" data-testid="squad">
       {data.coach && (
-        <section className="flex items-center gap-3 rounded-2xl border border-white/10 bg-white/[0.04] p-3" data-testid="squad-coach">
-          <Face src={data.coach.photo} name={data.coach.name} size={56} />
+        <section className="flex items-center gap-4 rounded-card-lg border border-white/[.07] bg-hc-surface p-4 lg:p-5" data-testid="squad-coach">
+          <Face src={data.coach.photo} name={data.coach.name} size={64} />
           <div className="min-w-0">
-            <p className="text-[10px] font-black uppercase tracking-widest" style={{ color: accent }}>
+            <p className="text-[13px] font-semibold uppercase tracking-[.08em] text-hc-orange-text">
               {t("squad.coach")}
             </p>
-            <p className="truncate text-base font-extrabold">{data.coach.name}</p>
-            {data.coach.nationality && <p className="text-[11px] text-white/50">{data.coach.nationality}</p>}
+            <p className="truncate font-display text-[24px] font-extrabold uppercase leading-tight">{data.coach.name}</p>
+            {data.coach.nationality && <p className="text-[14px] text-hc-muted">{data.coach.nationality}</p>}
           </div>
         </section>
       )}
@@ -93,23 +93,23 @@ export default function ClubSquad({ teamId, accent = "#ff6200" }: { teamId: numb
       {([...ORDER, "Other"] as const).map((k) =>
         groups[k].length ? (
           <section key={k} data-testid={`squad-group-${k}`}>
-            <h3 className="mb-2 flex items-center gap-2 text-[11px] font-black uppercase tracking-widest text-white/70">
-              {t(`squad.pos_${k}`)} <span className="text-white/30">{groups[k].length}</span>
+            <h3 className="mb-3 flex items-center gap-2 font-display text-[22px] font-extrabold uppercase lg:text-[24px]">
+              {t(`squad.pos_${k}`)} <span className="text-hc-muted">{groups[k].length}</span>
             </h3>
-            <ul className="grid grid-cols-1 gap-1.5 min-[420px]:grid-cols-2">
+            <ul className="grid grid-cols-1 gap-2 min-[420px]:grid-cols-2 lg:grid-cols-3">
               {groups[k].map((p) => (
-                <li key={p.id} className="flex items-center gap-3 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-2" style={{ minHeight: 56 }}>
+                <li key={p.id} className="flex items-center gap-3 rounded-card border border-white/[.07] bg-hc-surface px-3.5 py-2.5" style={{ minHeight: 68 }}>
                   <Face src={p.photo} name={p.name} />
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[13px] font-bold">{p.name}</p>
-                    <p className="text-[11px] text-white/50">{p.age != null ? t("squad.age", { n: p.age }) : ""}</p>
+                    <p className="truncate text-[16px] font-semibold">{p.name}</p>
+                    <p className="text-[14px] text-hc-muted">{p.age != null ? t("squad.age", { n: p.age }) : ""}</p>
                   </div>
                   {p.isNew && (
-                    <span className="shrink-0 rounded-full px-2 py-0.5 text-[9px] font-black uppercase text-black" style={{ background: accent }} data-testid="squad-new">
+                    <span className="shrink-0 rounded-full bg-hc-orange px-2.5 py-0.5 text-[12px] font-bold uppercase text-black" data-testid="squad-new">
                       {t("squad.new")}
                     </span>
                   )}
-                  {p.number != null && <span className="w-7 shrink-0 text-right text-lg font-black italic text-white/30">{p.number}</span>}
+                  {p.number != null && <span className="w-8 shrink-0 text-right font-display text-[26px] font-extrabold text-hc-muted">{p.number}</span>}
                 </li>
               ))}
             </ul>
@@ -118,21 +118,21 @@ export default function ClubSquad({ teamId, accent = "#ff6200" }: { teamId: numb
       )}
       {moves.length > 0 && (
         <section data-testid="squad-moves">
-          <h3 className="mb-2 text-[11px] font-black uppercase tracking-widest text-white/70">{t("squad.moves")}</h3>
-          <ul className="space-y-1.5">
+          <h3 className="mb-3 font-display text-[22px] font-extrabold uppercase lg:text-[24px]">{t("squad.moves")}</h3>
+          <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2">
             {moves.map((m, i) => (
-              <li key={`${m.playerId}-${m.date}-${i}`} className="flex items-center gap-2 rounded-xl border border-white/[0.08] bg-white/[0.03] px-3 py-2" style={{ minHeight: 48 }}>
-                <span className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full ${m.dir === "in" ? "bg-green-600/25 text-green-400" : "bg-red-600/25 text-red-400"}`}>
+              <li key={`${m.playerId}-${m.date}-${i}`} className="flex items-center gap-3 rounded-card border border-white/[.07] bg-hc-surface px-3.5 py-2.5" style={{ minHeight: 60 }}>
+                <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${m.dir === "in" ? "bg-[var(--hc-success-bg)] text-[var(--hc-success-text)]" : "bg-red-600/20 text-red-400"}`}>
                   {m.dir === "in" ? <ArrowDownLeft className="h-4 w-4" /> : <ArrowUpRight className="h-4 w-4" />}
                 </span>
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-[13px] font-bold">{m.player}</p>
-                  <p className="truncate text-[11px] text-white/50">
+                  <p className="truncate text-[16px] font-semibold">{m.player}</p>
+                  <p className="truncate text-[14px] text-hc-muted">
                     {m.dir === "in" ? t("squad.in") : t("squad.out")} · {t(`squad.kind_${m.type}`)}
                     {m.club ? ` · ${m.club.name}` : ""}
                   </p>
                 </div>
-                <span className="shrink-0 text-[10px] text-white/40">{dateFmt(m.date)}</span>
+                <span className="shrink-0 text-[13px] text-hc-muted">{dateFmt(m.date)}</span>
               </li>
             ))}
           </ul>

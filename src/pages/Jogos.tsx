@@ -1,36 +1,49 @@
 /**
  * [CAMINHO]: src/pages/Jogos.tsx
- * [MÓDULO]: ABA "JOGOS" — os jogos do CLUBE EM EXIBIÇÃO e dos concorrentes dele, estilo app de futebol (Sofascore).
- * Mostra só os campeonatos em que o clube joga (ex.: Vila Nova → Série B; se estiver na Libertadores, ela também) e
- * nada que não tenha relação com ele. O clube é o do coração do torcedor, ou outro que ele consultar (busca aqui ou
- * no Dashboard — o mesmo "clube em exibição" vale em todas as telas). Faixa de dias, "Ao vivo", puxar para atualizar,
- * deslizar para trocar de dia. Tudo lido do nosso banco (nenhuma consulta à API de jogos por torcedor).
+ * [MÓDULO]: Tela "JOGOS" (mockup aprovado, tela 05). Ordem: título + "Nenhum ao vivo"/"N ao vivo" (+ lupa no celular) →
+ * chips (time do coração · Simpatias com os escudos · Todos) → mês + semana em cartões (hoje em laranja; ponto laranja
+ * nos dias com jogo do time do coração, branco nos de simpatia) + legenda → jogos do dia ou estado vazio que leva ao
+ * próximo jogo → "PRÓXIMOS JOGOS" (cartão grande + linhas) → "Ver os N jogos". Computador: semana em 8 colunas,
+ * dia à esquerda e próximos jogos à direita.
+ * Mantido do visual anterior: só os campeonatos do clube (e das simpatias), "Ao vivo" filtra os jogos ao vivo, puxar para
+ * atualizar, deslizar para trocar de dia, atualização sozinha, aviso de clube consultado com "Meu clube", e o atalho
+ * "Tabela e chances" de cada campeonato (a tabela completa fica na Página do clube). Tudo lido do nosso banco.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useLocation, useNavigate } from "react-router-dom";
-import { ArrowLeft, ChevronRight, Loader2, Radio, Search, WifiOff, X } from "lucide-react";
+import { useNavigate } from "react-router-dom";
+import { CalendarDays, ChevronLeft, ChevronRight, Loader2, Search, WifiOff } from "lucide-react";
 import { useTranslationApp } from "@/hooks/useTranslationApp";
 import { useViewedClub } from "@/contexts/ViewedClubContext";
-import { useClubCompetitions, useCompetitionGames, LIVE_STATUSES, type DayGame } from "@/hooks/useDayGames";
+import { useClubCompetitions, useClubsCompetitions, useCompetitionGames, useTeamsSchedule, LIVE_STATUSES, type DayGame } from "@/hooks/useDayGames";
 import { usePullToRefresh } from "@/hooks/usePullToRefresh";
-import { ClubSearch } from "@/components/dashboard/ClubSearch";
-import { ClubLogo } from "@/components/ClubLogo";
-import DayStrip, { DAY_OFFSETS } from "@/components/jogos/DayStrip";
-import { TeamStrip } from "@/components/TeamHeroBanner";
-import { ClubSelectorRow } from "@/components/ClubSelectorRow";
-import CompetitionsPanel from "@/components/dashboard/CompetitionsPanel";
-import { useTeamPalette } from "@/hooks/useTeamPalette";
 import { useMySympathies } from "@/hooks/useMySympathies";
-import MatchRow from "@/components/jogos/MatchRow";
+import { ClubLogo } from "@/components/ClubLogo";
+import { ClubSearchSheet, roundBtn } from "@/components/hc/ClubSearchSheet";
+import GameLine from "@/components/jogos/GameLine";
+import NextGameCard from "@/components/jogos/NextGameCard";
+import { leagueTitle } from "@/components/inicio/TabelaCard";
+import { clubDisplayName, countryDisplayName } from "@/lib/display-names";
+import { cn } from "@/lib/utils";
 
-const DAY_MS = 24 * 3600 * 1000;
-const startOfDay = (d: Date) => {
-  const x = new Date(d);
-  x.setHours(0, 0, 0, 0);
-  return x.getTime();
+type Chip = "heart" | "symp" | "all";
+const DONE = new Set(["FT", "AET", "PEN", "CANC", "ABD", "AWD", "WO"]);
+
+export const dayStart = (ts: number) => {
+  const d = new Date(ts);
+  d.setHours(0, 0, 0, 0);
+  return d.getTime();
 };
-/** Em qual "dia relativo a hoje" (−3…+7) o jogo cai, no fuso do torcedor. */
-const offsetOf = (iso: string) => Math.round((startOfDay(new Date(iso)) - startOfDay(new Date())) / DAY_MS);
+export const addDays = (ts: number, n: number) => {
+  const d = new Date(ts);
+  d.setDate(d.getDate() + n);
+  return d.getTime();
+};
+/** Domingo da semana do dia (a faixa mostra domingo a domingo: 8 dias, como no mockup). */
+export const weekStartOf = (ts: number) => {
+  const d = new Date(dayStart(ts));
+  d.setDate(d.getDate() - d.getDay());
+  return d.getTime();
+};
 
 const sortGames = (a: DayGame, b: DayGame) => {
   const la = LIVE_STATUSES.has(a.status) ? 0 : 1;
@@ -39,53 +52,89 @@ const sortGames = (a: DayGame, b: DayGame) => {
 };
 
 export default function Jogos() {
-  const { t } = useTranslationApp();
+  const { t, language } = useTranslationApp();
   const navigate = useNavigate();
-  const location = useLocation();
-  // Voltar: para a tela anterior; se a página foi aberta direto (sem histórico), vai para o início
-  const goBack = () => (location.key !== "default" ? navigate(-1) : navigate("/dashboard"));
-  const { viewedClubName, viewedClubId, heartClubName, setViewedClubName, resetToHeart, isViewingHeart } = useViewedClub();
-  const [offset, setOffset] = useState(0);
-  // Abrir a página (ou trocar de dia) sempre mostra os primeiros jogos: nada fica escondido atrás do cabeçalho fixo
-  useEffect(() => {
-    window.scrollTo({ top: 0, left: 0 });
-  }, [offset]);
-  const [onlyLive, setOnlyLive] = useState(false);
-  // Visual novo: faixa nas cores do time, seletor (coração + simpatias) e botão Jogos | Tabela
-  const [tab, setTab] = useState<"jogos" | "tabela">("jogos");
-  const tp = useTeamPalette(viewedClubName);
+  const { viewedClubName, viewedClubId, heartClubName, resetToHeart, isViewingHeart } = useViewedClub();
   const sympathies = useMySympathies();
+
+  const [sel, setSel] = useState(() => dayStart(Date.now()));
+  const [weekStart, setWeekStart] = useState(() => weekStartOf(Date.now()));
+  const [chip, setChip] = useState<Chip>("heart");
+  const [onlyLive, setOnlyLive] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
   const [now, setNow] = useState(() => Date.now());
-  const autoFor = useRef<string>("");
+  const dateInput = useRef<HTMLInputElement>(null);
+  const strip = useRef<HTMLDivElement>(null);
 
+  // Abrir a página (ou trocar de dia) sempre mostra o começo da tela
+  useEffect(() => {
+    window.scrollTo({ top: 0, left: 0 });
+  }, [sel]);
+
+  // Celular: o dia escolhido fica visível na faixa (só rola a faixa, nunca a página)
+  useEffect(() => {
+    const box = strip.current;
+    const el = box?.querySelector<HTMLElement>('[aria-selected="true"]');
+    if (!box || !el || typeof box.scrollTo !== "function" || box.scrollWidth <= box.clientWidth) return;
+    box.scrollTo({ left: el.offsetLeft - box.offsetLeft - (box.clientWidth - el.clientWidth) / 2, behavior: "smooth" });
+  }, [sel, weekStart, viewedClubName]);
+
+  const pickDay = useCallback((ts: number) => {
+    const d = dayStart(ts);
+    setOnlyLive(false);
+    setSel(d);
+    setWeekStart(weekStartOf(d));
+  }, []);
+
+  // Clube principal (coração, ou o consultado) e as simpatias, cada um com os campeonatos dele
   const { team, competitions, loading: loadingComps, failed: compsFailed } = useClubCompetitions(viewedClubName, viewedClubId);
-  const leagueIds = useMemo(() => competitions.map((c) => c.leagueId), [competitions]);
-  const { games, loading: loadingGames, failed, reload, reloadLoud } = useCompetitionGames(leagueIds);
+  const sympNames = useMemo(() => (isViewingHeart ? sympathies.filter((n) => n !== viewedClubName) : []), [isViewingHeart, sympathies, viewedClubName]);
+  const sympComps = useClubsCompetitions(sympNames);
+  const sympTeams = useMemo(() => sympNames.map((n) => sympComps[n]?.team).filter((x): x is NonNullable<typeof x> => !!x), [sympNames, sympComps]);
+  const sympIds = useMemo(() => new Set(sympTeams.map((s) => s.id)), [sympTeams]);
+  const allComps = useMemo(() => {
+    const m = new Map(competitions.map((c) => [c.leagueId, c]));
+    for (const n of sympNames) for (const c of sympComps[n]?.competitions ?? []) if (!m.has(c.leagueId)) m.set(c.leagueId, c);
+    return [...m.values()];
+  }, [competitions, sympNames, sympComps]);
+  const leagueIds = useMemo(() => allComps.map((c) => c.leagueId), [allComps]);
+
+  const range = useMemo(() => ({ from: weekStart, to: addDays(weekStart, 8) }), [weekStart]);
+  const { games: weekGames, loading: loadingGames, failed, reload, reloadLoud } = useCompetitionGames(leagueIds, range);
   const loading = loadingComps || loadingGames;
 
-  // Dia com jogos: escolhe sozinho o mais próximo (hoje; senão o próximo; senão o último) — uma vez por clube
-  const byOffset = useMemo(() => {
-    const m = new Map<number, DayGame[]>();
+  const teamIds = useMemo(() => [team?.id, ...sympTeams.map((s) => s.id)].filter((x): x is number => !!x), [team, sympTeams]);
+  const seasons = useMemo(() => competitions.map((c) => c.season), [competitions]);
+  const schedule = useTeamsSchedule(teamIds, leagueIds, team?.id ?? null, seasons);
+  // Semana = calendário dos campeonatos + agenda do próprio time (que às vezes tem jogos que o calendário ainda não tem)
+  const games = useMemo(() => {
+    const seen = new Set(weekGames.map((g) => g.fixture_id));
+    const extra = schedule.upcoming.filter((g) => {
+      const k = new Date(g.kickoff).getTime();
+      return k >= range.from && k < range.to && !seen.has(g.fixture_id);
+    });
+    return extra.length ? [...weekGames, ...extra] : weekGames;
+  }, [weekGames, schedule.upcoming, range]);
+
+  const isHeartGame = useCallback((g: DayGame) => !!team && (g.home_id === team.id || g.away_id === team.id), [team]);
+  const isSympGame = useCallback((g: DayGame) => (g.home_id != null && sympIds.has(g.home_id)) || (g.away_id != null && sympIds.has(g.away_id)), [sympIds]);
+  const inChip = useCallback((g: DayGame) => (chip === "heart" ? isHeartGame(g) : chip === "symp" ? isSympGame(g) : true), [chip, isHeartGame, isSympGame]);
+
+  const days = useMemo(() => Array.from({ length: 8 }, (_, i) => addDays(weekStart, i)), [weekStart]);
+  const marks = useMemo(() => {
+    const m = new Map<number, { heart: boolean; symp: boolean }>();
     for (const g of games) {
-      const o = offsetOf(g.kickoff);
-      if (!m.has(o)) m.set(o, []);
-      m.get(o)!.push(g);
+      const k = dayStart(new Date(g.kickoff).getTime());
+      const cur = m.get(k) ?? { heart: false, symp: false };
+      if (isHeartGame(g)) cur.heart = true;
+      else if (isSympGame(g)) cur.symp = true;
+      m.set(k, cur);
     }
     return m;
-  }, [games]);
-  const marks = useMemo(() => new Set([...byOffset.keys()].filter((o) => DAY_OFFSETS.includes(o))), [byOffset]);
+  }, [games, isHeartGame, isSympGame]);
 
-  useEffect(() => {
-    const key = `${viewedClubName}|${leagueIds.join(",")}`;
-    if (loading || !games.length || autoFor.current === key) return;
-    autoFor.current = key;
-    const days = [...marks].sort((a, b) => a - b);
-    const pick = marks.has(0) ? 0 : days.find((d) => d > 0) ?? [...days].reverse().find((d) => d < 0) ?? 0;
-    setOffset(pick);
-  }, [loading, games.length, marks, viewedClubName, leagueIds]);
-
-  const liveCount = games.filter((g) => LIVE_STATUSES.has(g.status)).length;
+  const liveGames = useMemo(() => games.filter((g) => LIVE_STATUSES.has(g.status)), [games]);
+  const liveCount = liveGames.length;
 
   // Relógio dos minutos e atualização sozinha (só com a aba visível)
   useEffect(() => {
@@ -110,11 +159,7 @@ export default function Jogos() {
     if (!s || onlyLive) return;
     const dx = e.changedTouches[0].clientX - s.x;
     const dy = e.changedTouches[0].clientY - s.y;
-    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.8) {
-      const i = DAY_OFFSETS.indexOf(offset);
-      const next = DAY_OFFSETS[i + (dx < 0 ? 1 : -1)];
-      if (next !== undefined) setOffset(next);
-    }
+    if (Math.abs(dx) > 70 && Math.abs(dx) > Math.abs(dy) * 1.8) pickDay(addDays(sel, dx < 0 ? 1 : -1));
   };
 
   const openTeam = useCallback(
@@ -122,202 +167,329 @@ export default function Jogos() {
     [navigate],
   );
 
-  const shown = useMemo(() => (onlyLive ? games.filter((g) => LIVE_STATUSES.has(g.status)) : byOffset.get(offset) ?? []), [onlyLive, games, byOffset, offset]);
-  const sections = useMemo(
-    () =>
-      competitions
-        .map((c) => ({ c, rows: shown.filter((g) => g.league_id === c.leagueId).sort(sortGames) }))
-        .filter((s) => s.rows.length > 0),
-    [competitions, shown],
+  const dayGames = useMemo(
+    () => (onlyLive ? liveGames : games.filter((g) => dayStart(new Date(g.kickoff).getTime()) === sel && inChip(g))),
+    [onlyLive, liveGames, games, sel, inChip],
   );
-  const nextDay = useMemo(() => [...marks].sort((a, b) => a - b).find((d) => d > offset), [marks, offset]);
-  const clubLabel = team?.name || viewedClubName || "";
+  const sections = useMemo(() => {
+    const comps = [...allComps];
+    for (const g of dayGames)
+      if (!comps.some((c) => c.leagueId === g.league_id))
+        comps.push({ leagueId: g.league_id, leagueName: g.league_name || "", leagueLogo: g.league_logo, country: g.country, season: g.season ?? new Date(g.kickoff).getFullYear() });
+    return comps.map((c) => ({ c, rows: dayGames.filter((g) => g.league_id === c.leagueId).sort(sortGames) })).filter((s) => s.rows.length > 0);
+  }, [allComps, dayGames]);
+
+  // Próximo jogo depois do dia escolhido (no filtro atual): primeiro na semana carregada, senão na agenda
+  const nextAfter = useMemo(() => {
+    const after = addDays(sel, 1);
+    const seen = new Set<number>();
+    return [...games, ...schedule.upcoming]
+      .filter((g) => !seen.has(g.fixture_id) && (seen.add(g.fixture_id), true))
+      .filter((g) => new Date(g.kickoff).getTime() >= after && !DONE.has(g.status) && inChip(g))
+      .sort((a, b) => new Date(a.kickoff).getTime() - new Date(b.kickoff).getTime())[0];
+  }, [games, schedule.upcoming, sel, inChip]);
+
+  const upcoming = useMemo(() => schedule.upcoming.filter((g) => (chip === "all" ? true : inChip(g))).slice(0, 4), [schedule.upcoming, chip, inChip]);
+
+  const clubLabel = clubDisplayName(team?.name || viewedClubName || "");
+  const today = dayStart(now);
+  const fmt = (o: Intl.DateTimeFormatOptions, ts: number) => new Intl.DateTimeFormat(language, o).format(new Date(ts)).replace(".", "");
+  const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
+  const monthRef = days.some((d) => d === sel) ? sel : addDays(weekStart, 3);
+  const monthYear = fmt({ month: "long", year: "numeric" }, monthRef).replace(" de ", " ");
+  const month = fmt({ month: "long" }, monthRef);
+
+  const nextSentence = (g: DayGame) => {
+    const ts = new Date(g.kickoff).getTime();
+    const vals = { weekday: fmt({ weekday: "long" }, ts).replace(/-feira$/, ""), date: fmt({ day: "2-digit", month: "2-digit" }, ts), time: fmt({ hour: "2-digit", minute: "2-digit" }, ts), club: clubLabel };
+    return chip === "heart" ? t("jogos.next_of_club", vals) : chip === "symp" ? t("jogos.next_of_symp", vals) : t("jogos.next_any", vals);
+  };
+  const mainLeague = upcoming[0]?.league_id ?? competitions[0]?.leagueId;
+  const mainSeason = upcoming[0]?.season ?? competitions[0]?.season ?? new Date().getFullYear();
+
+  const chipCls = (on: boolean) =>
+    cn("hc-press flex h-[52px] flex-none items-center gap-3 rounded-full border px-4 text-[16px] font-semibold lg:h-[64px] lg:px-5 lg:text-[18px]", on ? "border-white bg-white text-[#0B0B0C]" : "border-white/[.08] bg-hc-surface text-hc-text");
+
+  const liveLabel = liveCount === 0 ? t("jogos.none_live") : liveCount === 1 ? t("jogos.live_one") : t("jogos.live_n", { n: liveCount });
 
   return (
-    <div className="min-h-screen bg-black pb-28 text-white" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
-      <TeamStrip palette={tp.palette} />
+    <div className="min-h-screen overflow-x-hidden bg-hc-bg text-hc-text" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
       <style>{`@keyframes hc-blink{0%,100%{opacity:1}50%{opacity:.4}}.hc-blink{animation:hc-blink 1.2s ease-in-out infinite}`}</style>
-
-      {/* Cabeçalho fixo */}
-      <header className="sticky top-0 z-30 border-b border-white/10 bg-black/90 backdrop-blur" style={{ paddingTop: "env(safe-area-inset-top)" }}>
-        <div className="mx-auto flex max-w-xl items-center gap-2 px-3 pb-2 pt-3">
-          <button onClick={goBack} aria-label={t("clube.back")} data-testid="jogos-back" className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-white/10 active:scale-95">
-            <ArrowLeft className="h-5 w-5" />
-          </button>
-          <h1 className="flex-1 text-xl font-black italic uppercase tracking-tight">{t("jogos.title")}</h1>
-          <button
-            onClick={() => setOnlyLive((v) => !v)}
-            aria-pressed={onlyLive}
-            disabled={liveCount === 0 && !onlyLive}
-            data-testid="live-toggle"
-            className={`flex h-10 items-center gap-1.5 rounded-full px-4 text-[12px] font-black uppercase tracking-wide transition disabled:opacity-40 ${
-              onlyLive ? "bg-red-600 text-white" : "bg-red-600/15 text-red-400"
-            }`}
-          >
-            <Radio className={`h-4 w-4 ${liveCount > 0 ? "hc-blink" : ""}`} /> {t("jogos.live")}
-            <span className="tabular-nums" data-testid="live-count">{liveCount}</span>
-          </button>
-        </div>
-
-        {/* Clube em exibição + buscar outro clube */}
-        <div className="mx-auto max-w-xl px-3 pb-2">
-          <div className="flex items-center gap-2" data-testid="club-chip">
-            {team?.logo ? (
-              <ClubLogo src={team.logo} alt={clubLabel} clubName={clubLabel} size="xs" className="h-7 w-7 shrink-0" />
-            ) : null}
-            <p className="min-w-0 flex-1 truncate text-[13px] font-black uppercase">
-              {clubLabel || t("jogos.pick_club_short")}
-              {!isViewingHeart && heartClubName && <span className="ml-2 text-[10px] font-semibold normal-case text-primary">{t("jogos.consulting")}</span>}
-            </p>
-            {!isViewingHeart && heartClubName && (
-              <button onClick={resetToHeart} data-testid="back-to-mine" className="h-10 rounded-full bg-white/10 px-3 text-[11px] font-bold">
-                {t("jogos.back_to_mine")}
-              </button>
-            )}
-            <button
-              onClick={() => setSearchOpen((v) => !v)}
-              aria-label={t("jogos.search_club")}
-              aria-expanded={searchOpen}
-              data-testid="search-toggle"
-              className="flex h-10 w-10 items-center justify-center rounded-full bg-white/10"
-            >
-              {searchOpen ? <X className="h-4 w-4" /> : <Search className="h-4 w-4" />}
-            </button>
-          </div>
-          {(searchOpen || !viewedClubName) && (
-            <div className="mt-2" data-testid="club-search">
-              <ClubSearch
-                onSelect={(c) => {
-                  setViewedClubName(c.name, c.api_id);
-                  setOnlyLive(false);
-                  setSearchOpen(false);
-                }}
-              />
-            </div>
-          )}
-        </div>
-
-        {tab === "jogos" && (
-          <div className="mx-auto max-w-xl">
-            <DayStrip offset={offset} onChange={(o) => { setOnlyLive(false); setOffset(o); }} marks={marks} />
-          </div>
-        )}
-      </header>
 
       {/* Indicador de "puxar para atualizar" */}
       <div className="flex h-0 items-end justify-center overflow-visible" aria-hidden>
         {(pull > 8 || refreshing) && (
-          <div className="mb-[-28px] flex h-7 items-center gap-2 rounded-full bg-white/10 px-3 text-[10px] font-bold text-white/70" style={{ transform: `translateY(${Math.min(pull, 60)}px)` }}>
-            <Loader2 className={`h-3.5 w-3.5 ${refreshing ? "animate-spin" : ""}`} /> {ready ? t("jogos.release") : t("jogos.pull")}
+          <div className="mb-[-28px] flex h-7 items-center gap-2 rounded-full bg-hc-surface-2 px-3 text-[12px] font-semibold text-hc-muted" style={{ transform: `translateY(${Math.min(pull, 60)}px)` }}>
+            <Loader2 className={cn("h-3.5 w-3.5", refreshing && "animate-spin")} /> {ready ? t("jogos.release") : t("jogos.pull")}
           </div>
         )}
       </div>
 
-      <main className="mx-auto max-w-xl px-3 pt-3" data-testid="jogos-main">
-        <ClubSelectorRow
-          heartName={heartClubName}
-          sympathies={sympathies}
-          selected={viewedClubName}
-          accent={tp.palette.accent}
-          onSelect={(name, apiId) => {
-            setViewedClubName(name, apiId);
-            setOnlyLive(false);
-          }}
-        />
-        <div className="mb-3 grid grid-cols-2 gap-1 rounded-2xl bg-white/[0.06] p-1" role="tablist" data-testid="jogos-tabs">
-          {(["jogos", "tabela"] as const).map((k) => (
+      <main className="mx-auto max-w-container px-5 pt-5 lg:px-8 lg:pt-14" data-testid="jogos-main">
+        {/* Título + ao vivo (+ lupa no celular) */}
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="font-display text-[44px] font-extrabold leading-none lg:text-[72px]">{t("jogos.title")}</h1>
+          <div className="flex items-center gap-2 lg:self-end">
             <button
-              key={k}
-              role="tab"
-              aria-selected={tab === k}
-              onClick={() => setTab(k)}
-              data-testid={`tab-${k}`}
-              className={`h-11 rounded-xl text-sm font-black uppercase transition ${tab === k ? "text-white" : "text-white/55"}`}
-              style={tab === k ? { backgroundColor: tp.palette.primary, color: tp.palette.onPrimary } : undefined}
+              type="button"
+              onClick={() => setOnlyLive((v) => !v)}
+              aria-pressed={onlyLive}
+              disabled={liveCount === 0 && !onlyLive}
+              data-testid="live-toggle"
+              className={cn(
+                "flex h-11 items-center gap-2 rounded-full border px-4 text-[15px] font-semibold lg:text-base",
+                liveCount > 0 ? (onlyLive ? "border-red-500 bg-red-600 text-white" : "border-red-500/40 bg-red-600/15 text-red-400") : "border-white/[.08] text-hc-muted",
+              )}
             >
-              {t(`jogos.tab_${k}`)}
+              <span className={cn("h-2 w-2 rounded-full", liveCount > 0 ? "hc-blink bg-red-500" : "bg-[var(--hc-off)]")} aria-hidden />
+              <span data-testid="live-label">{liveLabel}</span>
+              <span className="sr-only" data-testid="live-count">{liveCount}</span>
             </button>
-          ))}
+            <button type="button" className={cn(roundBtn, "lg:hidden")} aria-label={t("inicio.search_club")} onClick={() => setSearchOpen(true)} data-testid="search-toggle">
+              <Search className="h-5 w-5" strokeWidth={1.8} aria-hidden />
+            </button>
+          </div>
         </div>
 
-        {tab === "tabela" && viewedClubName && (
-          <div data-testid="jogos-tabela">
-            <CompetitionsPanel clubName={viewedClubName} teamId={viewedClubId} primaryColor={tp.palette.accent} />
-          </div>
-        )}
-
-        {tab === "jogos" && (
-          <>
-        {(failed || compsFailed) && (
-          <div className="mb-3 flex items-center gap-3 rounded-xl border border-white/10 bg-white/[0.04] p-3 text-sm text-white/70" data-testid="jogos-error">
-            <WifiOff className="h-5 w-5 shrink-0" />
-            <span className="flex-1">{t("jogos.error")}</span>
-            <button onClick={reloadLoud} className="h-10 rounded-full bg-white px-4 text-xs font-black text-black">
-              {t("jogos.retry")}
+        {/* Clube consultado (não é o do coração) */}
+        {!isViewingHeart && heartClubName && viewedClubName && (
+          <div className="mt-3 flex items-center gap-3 text-[15px] text-hc-muted" data-testid="club-chip">
+            <span>
+              {t("jogos.consulting_club", { club: clubLabel })}
+            </span>
+            <button type="button" onClick={resetToHeart} data-testid="back-to-mine" className="font-semibold text-hc-orange-text">
+              {t("jogos.back_to_mine")}
             </button>
           </div>
         )}
 
-        {!viewedClubName && (
-          <p className="py-10 text-center text-sm text-white/50" data-testid="jogos-pick">
+        {!viewedClubName ? (
+          <p className="py-16 text-center text-[16px] text-hc-muted" data-testid="jogos-pick">
             {t("jogos.pick_club")}
           </p>
-        )}
-
-        {viewedClubName && loading && !games.length && (
-          <div className="space-y-2" data-testid="jogos-loading">
-            {[0, 1, 2, 3].map((i) => (
-              <div key={i} className="h-16 animate-pulse rounded-xl bg-white/[0.05]" />
-            ))}
-          </div>
-        )}
-
-        {/* Campeonatos do clube (só eles) */}
-        {sections.map(({ c, rows }) => (
-          <section key={c.leagueId} className="mb-3 overflow-hidden rounded-2xl border border-white/10 bg-white/[0.02]" data-testid="sec-league">
-            <div className="flex items-center gap-2 border-b border-white/[0.06] bg-white/[0.03] px-3 py-2.5">
-              {c.leagueLogo ? <img src={c.leagueLogo} alt="" className="h-5 w-5 rounded bg-white/90 object-contain p-0.5" /> : <span className="h-5 w-5" />}
-              <p className="min-w-0 flex-1 truncate text-[12px] font-black uppercase tracking-wide">
-                {c.country && <span className="font-semibold normal-case text-white/45">{c.country} · </span>}
-                {c.leagueName}
-              </p>
-              {team && (
-                <button
-                  onClick={() => navigate(`/clube/${team.id}?liga=${c.leagueId}&temp=${c.season}&aba=chances`)}
-                  data-testid="table-link"
-                  className="flex h-8 items-center gap-0.5 rounded-full bg-white/10 pl-3 pr-2 text-[10px] font-bold text-white/80"
-                >
-                  {t("jogos.table_chances")} <ChevronRight className="h-3.5 w-3.5" />
+        ) : (
+          <>
+            {/* Chips + mês (computador) */}
+            <div className="mt-5 flex items-center justify-between gap-4 lg:mt-8">
+              <div className="no-scrollbar -mx-5 flex gap-2.5 overflow-x-auto px-5 lg:mx-0 lg:px-0" role="tablist" aria-label={t("jogos.filter")} data-testid="jogos-chips">
+                <button type="button" role="tab" aria-selected={chip === "heart"} onClick={() => setChip("heart")} className={chipCls(chip === "heart")} data-testid="chip-heart">
+                  <ClubLogo src={team?.logo || undefined} alt={clubLabel} clubName={team?.name || viewedClubName} size="xs" />
+                  {clubLabel}
                 </button>
+                {sympTeams.length > 0 && (
+                  <button type="button" role="tab" aria-selected={chip === "symp"} onClick={() => setChip("symp")} className={chipCls(chip === "symp")} data-testid="chip-symp">
+                    <span className="flex -space-x-2">
+                      {sympTeams.slice(0, 4).map((s) => (
+                        <span key={s.id} className="grid h-8 w-8 place-items-center rounded-full bg-hc-surface-3 ring-2 ring-hc-surface">
+                          <ClubLogo src={s.logo || undefined} alt={s.name} clubName={s.name} className="!h-[72%] !w-[72%] object-contain" />
+                        </span>
+                      ))}
+                    </span>
+                    {t("jogos.sympathies")}
+                  </button>
+                )}
+                <button type="button" role="tab" aria-selected={chip === "all"} onClick={() => setChip("all")} className={chipCls(chip === "all")} data-testid="chip-all">
+                  {t("jogos.all")}
+                </button>
+              </div>
+              <div className="hidden flex-none items-center gap-5 lg:flex">
+                <button type="button" className={cn(roundBtn, "h-[64px] w-[64px]")} aria-label={t("jogos.prev_week")} onClick={() => setWeekStart((w) => addDays(w, -7))} data-testid="week-prev">
+                  <ChevronLeft className="h-6 w-6" aria-hidden />
+                </button>
+                <p className="min-w-[200px] text-center font-display text-[34px] font-extrabold uppercase" data-testid="month-label">{monthYear}</p>
+                <button type="button" className={cn(roundBtn, "h-[64px] w-[64px]")} aria-label={t("jogos.next_week")} onClick={() => setWeekStart((w) => addDays(w, 7))} data-testid="week-next">
+                  <ChevronRight className="h-6 w-6" aria-hidden />
+                </button>
+              </div>
+            </div>
+
+            {/* Mês + Calendário (celular) */}
+            <div className="mt-7 flex items-center justify-between lg:hidden">
+              <p className="font-display text-[28px] font-extrabold uppercase">{month}</p>
+              <button
+                type="button"
+                className="relative flex items-center gap-2 text-[17px] font-semibold text-hc-orange-text"
+                onClick={() => {
+                  const el = dateInput.current as (HTMLInputElement & { showPicker?: () => void }) | null;
+                  if (el?.showPicker) el.showPicker();
+                  else el?.click();
+                }}
+                data-testid="calendar-open"
+              >
+                <CalendarDays className="h-5 w-5" strokeWidth={1.8} aria-hidden />
+                {t("jogos.calendar")}
+              </button>
+              <input
+                ref={dateInput}
+                type="date"
+                className="sr-only"
+                tabIndex={-1}
+                aria-label={t("jogos.calendar")}
+                value={fmtIso(sel)}
+                onChange={(e) => e.target.value && pickDay(new Date(`${e.target.value}T12:00:00`).getTime())}
+                data-testid="calendar-input"
+              />
+            </div>
+
+            {/* Semana */}
+            <div ref={strip} className="no-scrollbar -mx-5 mt-3 flex gap-2.5 overflow-x-auto px-5 lg:mx-0 lg:mt-8 lg:grid lg:grid-cols-8 lg:gap-4 lg:overflow-visible lg:px-0" role="tablist" aria-label={t("jogos.days")} data-testid="day-strip">
+              {days.map((d) => {
+                const on = d === sel && !onlyLive;
+                const isToday = d === today;
+                const m = marks.get(d);
+                const weekday = cap(fmt({ weekday: "short" }, d));
+                return (
+                  <button
+                    key={d}
+                    type="button"
+                    role="tab"
+                    aria-selected={on}
+                    aria-label={fmt({ weekday: "long", day: "numeric", month: "long" }, d)}
+                    onClick={() => pickDay(d)}
+                    className={cn(
+                      "hc-press flex h-[96px] w-[78px] flex-none flex-col items-center justify-center gap-1 rounded-[22px] border lg:h-[116px] lg:w-auto",
+                      on ? "border-hc-orange bg-hc-orange text-hc-on-orange" : isToday ? "border-hc-orange/60 bg-hc-surface" : m?.heart || m?.symp ? "border-white/25 bg-hc-surface" : "border-white/[.07] bg-hc-surface",
+                    )}
+                    data-testid={`day-${fmtIso(d)}`}
+                  >
+                    <span className={cn("text-[16px] font-semibold lg:text-[17px]", on ? "" : "text-hc-text-2")}>{isToday ? t("jogos.today") : weekday}</span>
+                    <span className="font-display text-[30px] font-extrabold leading-none lg:text-[32px]">{fmt({ day: "2-digit" }, d)}</span>
+                    <span className="flex h-2 items-center gap-1">
+                      {m?.heart && <span className={cn("h-2 w-2 rounded-full", on ? "bg-hc-on-orange" : "bg-hc-orange")} data-testid="mark-heart" />}
+                      {m?.symp && <span className={cn("h-2 w-2 rounded-full", on ? "bg-hc-on-orange/70" : "bg-white")} data-testid="mark-symp" />}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+            <div className="mt-3 flex gap-6 text-[15px] text-hc-muted lg:text-base">
+              <span className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-hc-orange" /> {t("jogos.legend_heart")}</span>
+              {sympTeams.length > 0 && <span className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-white" /> {t("jogos.legend_symp")}</span>}
+            </div>
+
+            <div className="mt-7 grid gap-10 pb-10 lg:mt-10 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-start lg:gap-8">
+              {/* Dia escolhido */}
+              <div className="space-y-4" data-testid="jogos-day">
+                {(failed || compsFailed) && (
+                  <div className="flex items-center gap-3 rounded-card border border-white/[.07] bg-hc-surface p-4 text-[15px] text-hc-text-2" data-testid="jogos-error">
+                    <WifiOff className="h-5 w-5 flex-none" />
+                    <span className="flex-1">{t("jogos.error")}</span>
+                    <button type="button" onClick={reloadLoud} className="hc-press h-11 rounded-full bg-hc-orange px-5 text-[15px] font-bold text-hc-on-orange">
+                      {t("jogos.retry")}
+                    </button>
+                  </div>
+                )}
+
+                {loading && !games.length && !failed && !compsFailed && (
+                  <div className="space-y-3" data-testid="jogos-loading">
+                    {[0, 1, 2].map((i) => (
+                      <div key={i} className="h-[104px] animate-pulse rounded-card bg-hc-surface" />
+                    ))}
+                  </div>
+                )}
+
+                {!loading && !failed && !compsFailed && competitions.length === 0 && (
+                  <EmptyCard title={t("jogos.no_comp_title")} text={t("jogos.no_competitions", { club: clubLabel })} testid="jogos-no-comp" />
+                )}
+
+                {sections.map(({ c, rows }) => (
+                  <section key={c.leagueId} data-testid="sec-league">
+                    <div className="mb-3 flex items-center justify-between gap-3">
+                      <h2 className="min-w-0 truncate font-display text-[24px] font-bold uppercase lg:text-[28px]">
+                        {leagueTitle(c.leagueName)}
+                        {c.country && <span data-testid="sec-country" className="ml-2 text-[15px] font-normal normal-case text-hc-muted [font-family:var(--font-body)]">{countryDisplayName(c.country)}</span>}
+                      </h2>
+                      {team && competitions.some((x) => x.leagueId === c.leagueId) && (
+                        <button
+                          type="button"
+                          onClick={() => navigate(`/clube/${team.id}?liga=${c.leagueId}&temp=${c.season}&aba=chances`)}
+                          data-testid="table-link"
+                          className="flex flex-none items-center gap-1 text-[15px] font-semibold text-hc-orange-text"
+                        >
+                          {t("jogos.table_chances")} <ChevronRight className="h-4 w-4" aria-hidden />
+                        </button>
+                      )}
+                    </div>
+                    <ul className="space-y-3">
+                      {rows.map((g) => (
+                        <GameLine key={g.fixture_id} g={g} now={now} mainTeamId={team?.id} onOpenTeam={openTeam} showDate={onlyLive} />
+                      ))}
+                    </ul>
+                  </section>
+                ))}
+
+                {!loading && competitions.length > 0 && sections.length === 0 && (
+                  <div className="flex flex-col items-center rounded-card-lg border border-white/[.07] bg-hc-surface px-6 py-10 text-center lg:py-12" data-testid="jogos-empty">
+                    <span className="grid h-16 w-16 place-items-center rounded-full bg-hc-surface-2 text-hc-orange">
+                      <CalendarDays className="h-7 w-7" strokeWidth={1.8} aria-hidden />
+                    </span>
+                    <h2 className="mt-5 font-display text-[30px] font-extrabold uppercase lg:text-[34px]">
+                      {onlyLive ? t("jogos.empty_live") : sel === today ? t("jogos.no_games_today") : t("jogos.no_games_this_day")}
+                    </h2>
+                    {!onlyLive && (
+                      <p className="mt-2 max-w-[440px] text-[17px] text-hc-text-2">{nextAfter ? nextSentence(nextAfter) : t("jogos.no_next")}</p>
+                    )}
+                    {!onlyLive && nextAfter && (
+                      <button
+                        type="button"
+                        onClick={() => pickDay(new Date(nextAfter.kickoff).getTime())}
+                        data-testid="go-next-day"
+                        className="hc-press mt-6 flex h-[58px] items-center gap-2 rounded-full bg-hc-orange px-7 text-[18px] font-bold text-hc-on-orange"
+                      >
+                        {t("jogos.go_to", { date: fmt({ day: "2-digit", month: "2-digit" }, new Date(nextAfter.kickoff).getTime()) })}
+                        <ChevronRight className="h-5 w-5" aria-hidden />
+                      </button>
+                    )}
+                  </div>
+                )}
+              </div>
+
+              {/* Próximos jogos */}
+              {upcoming.length > 0 && (
+                <section data-testid="proximos-jogos">
+                  <h2 className="mb-4 font-display text-[28px] font-extrabold uppercase lg:text-[34px]">{t("jogos.upcoming")}</h2>
+                  <NextGameCard g={upcoming[0]} mainTeamId={team?.id} onOpenTeam={openTeam} />
+                  {upcoming.length > 1 && (
+                    <ul className="mt-3 space-y-3">
+                      {upcoming.slice(1).map((g) => (
+                        <GameLine key={g.fixture_id} g={g} now={now} mainTeamId={team?.id} onOpenTeam={openTeam} />
+                      ))}
+                    </ul>
+                  )}
+                  {chip === "heart" && team && mainLeague && (
+                    <button
+                      type="button"
+                      onClick={() => navigate(`/clube/${team.id}?liga=${mainLeague}&temp=${mainSeason}&aba=jogos`)}
+                      className="mt-5 w-full text-center text-[18px] font-semibold text-hc-orange-text"
+                      data-testid="all-games-link"
+                    >
+                      {schedule.total ? t("jogos.see_n_games", { n: schedule.total, club: clubLabel }) : t("jogos.see_all_games", { club: clubLabel })}
+                    </button>
+                  )}
+                </section>
               )}
             </div>
-            <ul>
-              {rows.map((g) => (
-                <MatchRow key={g.fixture_id} g={g} now={now} accent={!!team && (g.home_id === team.id || g.away_id === team.id)} onOpenTeam={openTeam} />
-              ))}
-            </ul>
-          </section>
-        ))}
-
-        {viewedClubName && !loading && !failed && !compsFailed && competitions.length === 0 && (
-          <p className="py-12 text-center text-sm text-white/45" data-testid="jogos-no-comp">
-            {t("jogos.no_competitions", { club: clubLabel })}
-          </p>
-        )}
-
-        {viewedClubName && !loading && competitions.length > 0 && sections.length === 0 && (
-          <div className="py-12 text-center" data-testid="jogos-empty">
-            <p className="text-sm text-white/45">{onlyLive ? t("jogos.empty_live") : t("jogos.no_games_day", { club: clubLabel })}</p>
-            {!onlyLive && nextDay !== undefined && (
-              <button onClick={() => setOffset(nextDay)} data-testid="go-next-day" className="mt-4 h-11 rounded-full bg-primary px-5 text-xs font-black uppercase text-white">
-                {t("jogos.next_day")}
-              </button>
-            )}
-          </div>
-        )}
           </>
         )}
       </main>
+      <ClubSearchSheet open={searchOpen} onClose={() => setSearchOpen(false)} />
+    </div>
+  );
+}
+
+function fmtIso(ts: number) {
+  const d = new Date(ts);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function EmptyCard({ title, text, testid }: { title: string; text: string; testid: string }) {
+  return (
+    <div className="flex flex-col items-center rounded-card-lg border border-white/[.07] bg-hc-surface px-6 py-10 text-center" data-testid={testid}>
+      <span className="grid h-16 w-16 place-items-center rounded-full bg-hc-surface-2 text-hc-orange">
+        <CalendarDays className="h-7 w-7" strokeWidth={1.8} aria-hidden />
+      </span>
+      <h2 className="mt-5 font-display text-[28px] font-extrabold uppercase">{title}</h2>
+      <p className="mt-2 max-w-[440px] text-[16px] text-hc-text-2">{text}</p>
     </div>
   );
 }

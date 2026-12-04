@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { openFeedback } from "@/lib/feedback-bus";
 
 const state: { inserts: any[]; insertError: any } = { inserts: [], insertError: null };
 
@@ -21,6 +22,15 @@ const toast = vi.fn();
 vi.mock("@/hooks/use-toast", () => ({ toast: (a: any) => toast(a) }));
 
 import FeedbackWidget from "./FeedbackWidget";
+import { MemoryRouter } from "react-router-dom";
+
+// O widget vive dentro do roteador do App (ele olha a rota para não cobrir a barra de ação das telas de fluxo)
+const renderAt = (path: string) =>
+  render(
+    <MemoryRouter initialEntries={[path]}>
+      <FeedbackWidget />
+    </MemoryRouter>,
+  );
 
 const type = (txt: string) => fireEvent.change(screen.getByTestId("feedback-text"), { target: { value: txt } });
 
@@ -34,8 +44,8 @@ describe("Fale com o Heart Club → WhatsApp oficial", () => {
   });
 
   it("o botão enviar abre o WhatsApp do número oficial (+55 62 9697-0121) com a mensagem pronta", async () => {
-    render(<FeedbackWidget />);
-    fireEvent.click(screen.getByTestId("feedback-fab"));
+    renderAt("/");
+    act(() => openFeedback());
     type("Coloquem o placar de todos os jogos no topo");
     fireEvent.click(screen.getByTestId("feedback-send"));
     expect(openSpy).toHaveBeenCalledTimes(1);
@@ -48,8 +58,8 @@ describe("Fale com o Heart Club → WhatsApp oficial", () => {
   });
 
   it("abre o WhatsApp ANTES de gravar a cópia (o navegador só deixa abrir janela no toque do usuário)", async () => {
-    render(<FeedbackWidget />);
-    fireEvent.click(screen.getByTestId("feedback-fab"));
+    renderAt("/");
+    act(() => openFeedback());
     type("Mensagem de teste longa o bastante");
     fireEvent.click(screen.getByTestId("feedback-send"));
     expect(openSpy).toHaveBeenCalled(); // já na mesma hora do toque
@@ -58,8 +68,8 @@ describe("Fale com o Heart Club → WhatsApp oficial", () => {
   });
 
   it("tipo 'Reportar erro' vai na mensagem como erro no site", async () => {
-    render(<FeedbackWidget />);
-    fireEvent.click(screen.getByTestId("feedback-fab"));
+    renderAt("/");
+    act(() => openFeedback());
     fireEvent.click(screen.getByText("components.feedback_widget.bug_report"));
     type("A tabela do Cruzeiro não abre");
     fireEvent.click(screen.getByTestId("feedback-send"));
@@ -68,8 +78,8 @@ describe("Fale com o Heart Club → WhatsApp oficial", () => {
   });
 
   it("mensagem muito curta não abre o WhatsApp", () => {
-    render(<FeedbackWidget />);
-    fireEvent.click(screen.getByTestId("feedback-fab"));
+    renderAt("/");
+    act(() => openFeedback());
     type("oi");
     fireEvent.click(screen.getByTestId("feedback-send"));
     expect(openSpy).not.toHaveBeenCalled();
@@ -78,8 +88,8 @@ describe("Fale com o Heart Club → WhatsApp oficial", () => {
 
   it("se a cópia no painel falhar, o torcedor não vê erro (o WhatsApp já abriu)", async () => {
     state.insertError = { message: "falhou" };
-    render(<FeedbackWidget />);
-    fireEvent.click(screen.getByTestId("feedback-fab"));
+    renderAt("/");
+    act(() => openFeedback());
     type("Mensagem de teste longa o bastante");
     fireEvent.click(screen.getByTestId("feedback-send"));
     await waitFor(() => expect(toast).toHaveBeenCalled());
@@ -87,9 +97,23 @@ describe("Fale com o Heart Club → WhatsApp oficial", () => {
   });
 
   it("o painel avisa em texto que o WhatsApp oficial vai abrir", () => {
-    render(<FeedbackWidget />);
-    fireEvent.click(screen.getByTestId("feedback-fab"));
+    renderAt("/");
+    act(() => openFeedback());
     expect(screen.getByTestId("feedback-whatsapp-note")).toBeTruthy();
     expect(screen.getByTestId("feedback-send").textContent).toContain("components.feedback_widget.send_whatsapp");
+  });
+
+  // Regressão do bug #6 (heartclub-design/BUGS-E-MELHORIAS.md): o botão flutuante cobria o "Votar", nomes e notícias.
+  // No design novo ele não existe mais: "Enviar sugestão" abre pelo rodapé e pelo menu do avatar.
+  it("não há mais botão flutuante em nenhuma tela; o painel abre pelo 'Enviar sugestão'", () => {
+    for (const path of ["/entrar", "/confirmar-voto", "/simpatias", "/dashboard"]) {
+      const { unmount } = renderAt(path);
+      expect(screen.queryByTestId("feedback-fab")).toBeNull();
+      unmount();
+    }
+    renderAt("/dashboard");
+    expect(screen.queryByTestId("feedback-send")).toBeNull();
+    act(() => openFeedback());
+    expect(screen.getByTestId("feedback-send")).toBeTruthy();
   });
 });

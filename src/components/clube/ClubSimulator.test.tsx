@@ -120,7 +120,12 @@ describe("Aba Simular (E se...?)", () => {
     fireEvent.click(screen.getByTestId("sim-view-final"));
     expect(screen.getAllByTestId("sim-row").length).toBe(4);
     expect(screen.getAllByTestId("sim-line").length).toBe(3); // acesso · neutra · rebaixamento
-    expect(screen.getByTestId("sim-likely").textContent).toContain("sim.bar_final");
+    // sem placares: a posição do modelo; com um placar: "termina em Nº. Sem placares: Mº."
+    expect(screen.getByTestId("sim-likely").textContent).toContain("sim.bar_none");
+    const first = screen.getAllByTestId("sim-game")[0];
+    fireEvent.change(within(first).getByTestId("sim-in-h"), { target: { value: "1" } });
+    fireEvent.change(within(first).getByTestId("sim-in-a"), { target: { value: "0" } });
+    await waitFor(() => expect(screen.getByTestId("sim-likely").textContent).toContain("sim.bar_final"));
   });
 
   it("rodada quase toda jogada: a próxima rodada junta a seguinte até completar uma rodada cheia, com título de cada rodada", async () => {

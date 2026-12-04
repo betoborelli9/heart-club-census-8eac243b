@@ -61,6 +61,7 @@ import logo from "@/assets/logo.png";
 import { useTranslationApp } from "@/hooks/useTranslationApp";
 import PartnerRequestDialog from "@/components/partner/PartnerRequestDialog";
 import { getCountryDials, COUNTRY_DIALS, type CountryDial } from "@/data/country-dials";
+import { formatPhoneByCountry, isValidPhoneByCountry } from "@/lib/phone";
 
 /* [MÓDULO: HELPERS] */
 const normalize = (v: string) =>
@@ -72,27 +73,6 @@ const resolveClub = (name: string | null): ClubData | null => {
 };
 
 /* [MÓDULO: PAÍSES / DDI WHATSAPP] */
-const formatPhoneBR = (digits: string): string => {
-  const d = digits.slice(0, 11);
-  if (d.length <= 2) return `(${d}`;
-  if (d.length <= 7) return `(${d.slice(0, 2)}) ${d.slice(2)}`;
-  return `(${d.slice(0, 2)}) ${d.slice(2, 7)}-${d.slice(7)}`;
-};
-
-const formatPhoneByCountry = (value: string, country: CountryDial): string => {
-  const digits = value.replace(/\D/g, "").slice(0, country.digits[1]);
-  if (country.code === "BR") return formatPhoneBR(digits);
-  // formato genérico: agrupa em blocos de 3-4
-  if (digits.length <= 4) return digits;
-  if (digits.length <= 7) return `${digits.slice(0, 3)} ${digits.slice(3)}`;
-  return `${digits.slice(0, 3)} ${digits.slice(3, 6)} ${digits.slice(6)}`;
-};
-
-const isValidPhoneByCountry = (value: string, country: CountryDial): boolean => {
-  const len = value.replace(/\D/g, "").length;
-  return len >= country.digits[0] && len <= country.digits[1];
-};
-
 /* [MÓDULO: BASE AMPLA DE PROFISSÕES — fallback/merge com DB] */
 const BROAD_PROFESSIONS: string[] = [
   "Administrador","Advogado","Agricultor","Agrônomo","Analista de Dados","Analista de Sistemas","Antropólogo","Aposentado","Arquiteto","Arquivista","Artesão","Artista Plástico","Assistente Administrativo","Assistente Social","Astrônomo","Atendente","Atleta Profissional","Atriz/Ator","Auditor","Auxiliar Administrativo","Auxiliar de Limpeza","Auxiliar de Produção","Babá","Bancário","Barbeiro","Barman","Bibliotecário","Biólogo","Bioquímico","Biomédico","Bombeiro","Bordador","Cabeleireiro","Caminhoneiro","Carpinteiro","Cientista de Dados","Cientista Político","Cineasta","Comerciante","Comissário de Bordo","Confeiteiro","Construtor Civil","Consultor","Contador","Corretor de Imóveis","Corretor de Seguros","Costureira","Cozinheiro","Cuidador","Decorador","Dentista","Designer Gráfico","Designer de Interiores","Desenvolvedor de Software","Desenhista","Diretor de Cinema","DJ","Doceira","Doméstica","Eletricista","Eletrotécnico","Empresário","Enfermeiro","Engenheiro Agrônomo","Engenheiro Civil","Engenheiro de Computação","Engenheiro Eletricista","Engenheiro Elétrico","Engenheiro Eletrônico","Engenheiro Mecânico","Engenheiro de Produção","Engenheiro Químico","Engenheiro de Software","Escritor","Estatístico","Esteticista","Estudante","Farmacêutico","Fisioterapeuta","Fonoaudiólogo","Fotógrafo","Frentista","Funcionário Público","Garçom","Gari","Gastrônomo","Gerente","Geólogo","Geógrafo","Historiador","Influenciador Digital","Jornalista","Juiz","Manicure","Maquiador","Marceneiro","Marinheiro","Massagista","Mecânico","Médico","Modelo","Motoboy","Motorista","Motorista de Aplicativo","Músico","Nutricionista","Office Boy","Operador de Caixa","Operador de Máquinas","Operador de Telemarketing","Padeiro","Paisagista","Pastor","Pedagogo","Pedreiro","Personal Trainer","Pescador","Piloto","Pintor","Policial Civil","Policial Militar","Político","Porteiro","Procurador","Produtor Audiovisual","Produtor Cultural","Produtor Rural","Professor","Programador","Promotor de Vendas","Psicólogo","Psicopedagogo","Publicitário","Químico","Radialista","Recepcionista","Redator","Relações Públicas","Repositor","Representante Comercial","Revisor","Roteirista","Sacerdote","Salva-vidas","Sapateiro","Secretária","Segurança","Servidor Público","Sociólogo","Soldador","Sommelier","Tatuador","Taxista","Técnico Agrícola","Técnico em Edificações","Técnico de Enfermagem","Técnico em Eletrônica","Técnico em Informática","Técnico em Mecânica","Técnico em Segurança do Trabalho","Telefonista","Terapeuta Ocupacional","Tradutor","Transportador","UX/UI Designer","Vendedor","Veterinário","Videomaker","Vigilante","Web Designer","Youtuber","Zelador","Zootecnista","Outro",

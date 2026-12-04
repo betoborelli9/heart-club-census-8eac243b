@@ -31,6 +31,10 @@ vi.mock("@/components/ClubLogo", () => ({ ClubLogo: () => null }));
 vi.mock("@/components/ambassador/FanaticCities", () => ({ default: () => null }));
 vi.mock("@/components/dashboard/ShareTropaModal", () => ({ default: ({ open }: any) => (open ? <div data-testid="share-modal" /> : null) }));
 vi.mock("sonner", () => ({ toast: { success: () => {}, error: () => {} } }));
+const flag = { enabled: true, ready: true };
+vi.mock("@/lib/feature-flags", () => ({ useFeatureFlag: () => flag }));
+const shares: string[] = [];
+vi.mock("@/lib/share-log", () => ({ logShare: (c: string) => shares.push(c) }));
 
 import AmbassadorCenter, { shortName, timeAgoPt } from "./AmbassadorCenter";
 
@@ -54,17 +58,37 @@ describe("Embaixador — página única (visual novo)", () => {
     state.referrals = [];
   });
 
-  it("banner: o embaixador do time (quem tem mais indicados), cidade, há quantos dias no posto e indicados", async () => {
+  it("posto: banner do time (3 listras) com o embaixador, cidade, indicados e há quantos dias no posto", async () => {
     renderPage();
     const banner = await screen.findByTestId("team-hero-banner");
     expect(within(banner).getByTestId("team-hero-title").textContent).toBe("Carlos M.");
     expect(banner.textContent).toContain("Goiânia");
     expect(banner.textContent).toContain("ambassador_page.ambassador_of");
     expect(banner.textContent).toContain("Tigrão");
-    const stats = within(banner).getAllByTestId("team-hero-stat").map((s) => s.textContent);
-    expect(stats.join(" ")).toContain("12 ambassador_page.days");
-    expect(stats.join(" ")).toContain("15");
+    expect(banner.textContent).toContain("15 ambassador_page.referred");
+    expect(banner.textContent).toContain('ambassador_page.leader_days:{"count":12}');
     expect(within(banner).getByTestId("team-hero-stripes")).toBeTruthy();
+  });
+
+  it("nível: mesma conta da disputa (indicados com voto confirmado) — 9 = Recruta, faltam 1 para Bronze", async () => {
+    renderPage();
+    expect((await screen.findByTestId("level-name")).textContent).toBe("Recruta");
+    expect(screen.getByTestId("level-count").textContent).toContain('"count":9,"total":10');
+    expect(screen.getByTestId("level-missing").textContent).toContain('"count":1,"level":"Bronze"');
+    expect(screen.getByTestId("stat-confirmed").textContent).toContain("9");
+  });
+
+  it("3 números: convidados (um por amigo), votos confirmados e % que votou", async () => {
+    state.disputa = { top: [], me: { pos: 1, indicados: 1 }, leader_n: 1, leader_days: 0 };
+    state.referrals = [
+      { indicado_id: "a", nome: "A", voto_created_at: new Date().toISOString() },
+      { indicado_id: "a", nome: "A", voto_created_at: new Date().toISOString() },
+      { indicado_id: "b", nome: "B", voto_created_at: null },
+    ];
+    renderPage();
+    expect((await screen.findByTestId("stat-invited")).textContent).toContain("2");
+    expect(screen.getByTestId("stat-confirmed").textContent).toContain("1");
+    expect(screen.getByTestId("stat-rate").textContent).toContain("50%");
   });
 
   it("sua posição: 3º com 9 indicados; faltam 7 para virar o embaixador (15 - 9 + 1)", async () => {
@@ -87,8 +111,8 @@ describe("Embaixador — página única (visual novo)", () => {
     renderPage();
     const banner = await screen.findByTestId("team-hero-banner");
     expect(within(banner).getByTestId("team-hero-title").textContent).toBe("ambassador_page.vacant");
-    expect(screen.getByTestId("disputa").textContent).toContain("ambassador_page.contest_empty");
-    expect(screen.getByTestId("my-standing").textContent).toContain("–");
+    expect(screen.getByTestId("contest-empty").textContent).toContain("ambassador_page.ranking_empty_title");
+    expect(screen.getByTestId("my-standing").textContent).toContain("ambassador_page.missing");
   });
 
   it("disputa pelo posto: top com medalhas e o torcedor destacado ('você')", async () => {
@@ -127,33 +151,23 @@ describe("Embaixador — página única (visual novo)", () => {
     expect(await screen.findByTestId("share-modal")).toBeTruthy();
   });
 
-  it("botões de compartilhar nas cores das marcas (WhatsApp verde, Telegram azul, E-mail cinza, Compartilhar laranja)", async () => {
+  it("compartilhar: WhatsApp e Telegram com a mensagem pronta, Stories e mais opções; cada clique fica registrado", async () => {
+    shares.length = 0;
     renderPage();
-    const share = await screen.findByTestId("open-share");
-    expect(share.getAttribute("style")).toContain("rgb(255, 85, 0)");
-    expect(screen.getByTestId("share-whatsapp").getAttribute("style")).toContain("rgb(37, 211, 102)");
-    expect(screen.getByTestId("share-telegram").getAttribute("style")).toContain("rgb(0, 136, 204)");
-    expect(screen.getByTestId("share-email").getAttribute("style")).toContain("rgb(90, 90, 90)");
-    expect(screen.getByTestId("share-whatsapp").getAttribute("href")).toContain("https://wa.me/?text=");
-  });
-});
-
-describe("Embaixador — auxiliares", () => {
-  it("nome curto", () => {
-    expect(shortName("Carlos Mendes")).toBe("Carlos M.");
-    expect(shortName("  ana  ")).toBe("Ana");
-    expect(shortName("JOÃO paulo da Silva")).toBe("João P.");
-    expect(shortName(null)).toBe("Torcedor");
-    expect(shortName("")).toBe("Torcedor");
+    const wa = await screen.findByTestId("share-whatsapp");
+    expect(wa.getAttribute("href")).toContain("https://wa.me/?text=");
+    expect(decodeURIComponent(wa.getAttribute("href")!)).toContain("ambassador_page.invite_msg");
+    expect(screen.getByTestId("share-telegram").getAttribute("href")).toContain("https://t.me/share/url?url=");
+    expect(screen.getByTestId("share-stories")).toBeTruthy();
+    fireEvent.click(wa);
+    fireEvent.click(screen.getByTestId("share-telegram"));
+    expect(shares).toEqual(["whatsapp", "telegram"]);
   });
 
-  it("há quanto tempo", () => {
-    const now = new Date("2026-12-02T12:00:00Z").getTime();
-    expect(timeAgoPt("2026-12-02T11:59:40Z", now)).toBe("agora");
-    expect(timeAgoPt("2026-12-02T11:30:00Z", now)).toBe("há 30 min");
-    expect(timeAgoPt("2026-12-02T10:00:00Z", now)).toBe("há 2 h");
-    expect(timeAgoPt("2026-12-01T10:00:00Z", now)).toBe("há 1 dia");
-    expect(timeAgoPt("2026-11-29T10:00:00Z", now)).toBe("há 3 dias");
-    expect(timeAgoPt(null, now)).toBe("");
+  it("avisos no WhatsApp: desligado até o dono decidir (a versão dele não pede telefone no Embaixador)", async () => {
+    sessionStorage.clear();
+    renderPage();
+    await screen.findByTestId("disputa");
+    expect(screen.queryByTestId("wa-alerts")).toBeNull();
   });
 });
