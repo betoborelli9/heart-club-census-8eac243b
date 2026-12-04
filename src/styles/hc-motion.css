@@ -236,6 +236,10 @@
    8. BARRA DE BAIXO DO CELULAR (pílula que desliza)
    A pílula e a largura dos itens usam o mesmo tempo e a mesma curva: chegam juntas.
    ===================================================================== */
+/* Barra encolhe ao rolar para baixo e volta ao subir (Safari/Instagram). "scale"/"translate" separados do "transform"
+   para não brigar com a entrada (hc-nav-in) nem com o toque; só GPU, sem recalcular a página. */
+.hc-nav-shell { transform-origin: 50% 100%; transition: scale 360ms var(--ease-out), translate 360ms var(--ease-out); }
+.hc-nav-shell[data-compact="true"] { scale: .86; translate: 0 8px; }
 .hc-nav-item { -webkit-tap-highlight-color: transparent; }
 .hc-nav-item-anim { transition: width 380ms var(--ease-out), color var(--dur-base) var(--ease-standard), transform var(--dur-base) var(--ease-spring); }
 .hc-nav-pill-anim { transition: transform 380ms var(--ease-out), width 380ms var(--ease-out); }

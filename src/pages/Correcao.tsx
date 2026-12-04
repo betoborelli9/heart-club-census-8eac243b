@@ -393,7 +393,7 @@ export default function Correcao() {
             {/* CLUBE */}
             <section id="sec-club" className={card} aria-labelledby="h-club">
               <h2 id="h-club" className={h2}>{t("correction.sec_club")}</h2>
-              <div className="mt-4 grid gap-x-5 gap-y-5 lg:grid-cols-2">
+              <div className="mt-4 grid grid-cols-1 gap-x-5 gap-y-5 lg:grid-cols-2">
                 {field("mascote", t("correction.nickname"), { placeholder: t("correction.mascot_ph") })}
                 {field("fundado", t("correction.founded_short"), { placeholder: t("correction.founded_ph"), numeric: true })}
                 {field("cidade", t("correction.home_city"))}
@@ -404,7 +404,7 @@ export default function Correcao() {
             {/* ESTÁDIO */}
             <section id="sec-stadium" className={card} aria-labelledby="h-stadium">
               <h2 id="h-stadium" className={h2}>{t("correction.sec_stadium")}</h2>
-              <div className="mt-4 grid gap-x-5 gap-y-5 lg:grid-cols-2">
+              <div className="mt-4 grid grid-cols-1 gap-x-5 gap-y-5 lg:grid-cols-2">
                 {field("estadio_nome", t("correction.stadium_name"), { wide: true })}
                 {field("estadio_cidade", t("correction.stadium_city_short"))}
                 {field("estadio_capacidade", t("correction.capacity"), { numeric: true })}
@@ -414,7 +414,7 @@ export default function Correcao() {
             {/* COMPETIÇÃO */}
             <section id="sec-comp" className={card} aria-labelledby="h-comp">
               <h2 id="h-comp" className={h2}>{t("correction.sec_comp")}</h2>
-              <div className="mt-4 grid gap-x-5 gap-y-5 lg:grid-cols-2">
+              <div className="mt-4 grid grid-cols-1 gap-x-5 gap-y-5 lg:grid-cols-2">
                 {field("nome_curto", t("correction.short_name"))}
                 {field("division", t("correction.division"), { placeholder: t("correction.division_ph") })}
               </div>

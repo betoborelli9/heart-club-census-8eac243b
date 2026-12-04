@@ -446,7 +446,7 @@ const Ambassadors = () => {
           initial={{ opacity: 0, y: 20 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: 0.4 }}
-          className="grid gap-5 lg:grid-cols-[1fr_320px]"
+          className="grid grid-cols-1 gap-5 lg:grid-cols-[1fr_320px]"
         >
           <div
             className="relative overflow-hidden rounded-3xl border border-white/10 p-6 md:p-8 shadow-2xl"

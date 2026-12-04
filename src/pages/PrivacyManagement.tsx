@@ -74,7 +74,7 @@ const PrivacyManagement = () => {
           </div>
         </div>
 
-        <div className="mt-6 grid gap-5 lg:mt-10 lg:grid-cols-2 lg:items-start lg:gap-7">
+        <div className="mt-6 grid grid-cols-1 gap-5 lg:mt-10 lg:grid-cols-2 lg:items-start lg:gap-7">
           {/* Direitos do titular */}
           <section className="hc-reveal rounded-card-lg border border-white/[.07] bg-hc-surface p-[22px] lg:p-8" data-testid="privacy-rights">
             <span className="grid h-12 w-12 place-items-center rounded-full bg-hc-surface-2 text-hc-orange">

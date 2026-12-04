@@ -85,7 +85,7 @@ export default function NotificationSettings() {
           </div>
         </div>
 
-        <div className="mt-6 grid gap-5 lg:mt-10 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-start lg:gap-7">
+        <div className="mt-6 grid grid-cols-1 gap-5 lg:mt-10 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)] lg:items-start lg:gap-7">
           {/* Alertas do jogo: cada chave grava na hora (igual antes) */}
           <section className="hc-reveal rounded-card-lg border border-white/[.07] bg-hc-surface p-[22px] lg:p-8" data-testid="notif-alerts">
             <h2 className="font-display text-[22px] font-bold uppercase lg:text-[24px]">{t("notifications.alerts_title")}</h2>

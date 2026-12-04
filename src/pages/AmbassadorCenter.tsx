@@ -272,7 +272,7 @@ export default function AmbassadorCenter() {
         <h1 className="font-display text-[44px] font-extrabold uppercase leading-[.9] lg:text-[64px]">{t("ambassador_page.title")}</h1>
         <p className="mt-2 text-[17px] text-hc-muted lg:text-[16px]">{t("ambassador_page.subtitle", { club: clubShown })}</p>
 
-        <div className="mt-6 grid items-start gap-4 lg:grid-cols-[1.2fr_1fr] lg:gap-5">
+        <div className="mt-6 grid grid-cols-1 items-start gap-4 lg:grid-cols-[1.2fr_1fr] lg:gap-5">
           {/* ── COLUNA 1: nível, números, convite ── */}
           <section className="flex min-w-0 flex-col gap-4">
             {/* SEU NÍVEL */}

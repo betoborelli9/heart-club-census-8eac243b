@@ -120,7 +120,7 @@ export default function Noticias() {
 
         <div className="mt-5 lg:mt-7">
           {club && metaFor !== club ? (
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-6" aria-busy="true">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-6" aria-busy="true">
               <div className="hc-skeleton h-[300px] rounded-card-lg lg:h-[440px]" />
               <div className="hc-skeleton hidden rounded-card lg:block" />
             </div>
