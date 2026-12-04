@@ -423,7 +423,7 @@ export default function Correcao() {
                   {t("correction.has_women_short")}
                   {femChanged && <span className="ml-2 text-[13px] font-semibold text-hc-orange-text">{t("correction.changed_before", { old: feminino ? t("correction.no") : t("correction.yes") })}</span>}
                 </label>
-                <Switch id="f-fem" checked={feminino} onCheckedChange={setFeminino} className="h-8 w-14 data-[state=checked]:bg-hc-orange" data-testid="field-feminino" />
+                <Switch id="f-fem" checked={feminino} onCheckedChange={setFeminino} tone="hc" data-testid="field-feminino" />
               </div>
             </section>
 

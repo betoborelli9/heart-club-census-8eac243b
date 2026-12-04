@@ -51,7 +51,8 @@
       "missing_vapid_public_key": "Push setup pending (VAPID).",
       "not_authenticated": "Sign in to enable."
     },
-    "push_unsupported": "Your browser does not support Web Push."
+    "push_unsupported": "Your browser does not support Web Push.",
+    "alerts_title": "Your team's alerts"
   },
   "header": {
     "brand": "Heart Club",

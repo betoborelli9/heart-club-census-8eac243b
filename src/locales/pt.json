@@ -51,7 +51,8 @@
       "missing_vapid_public_key": "Configuração de push pendente (VAPID).",
       "not_authenticated": "Faça login para ativar."
     },
-    "push_unsupported": "Seu navegador não suporta notificações Web Push."
+    "push_unsupported": "Seu navegador não suporta notificações Web Push.",
+    "alerts_title": "Alertas do seu time"
   },
   "header": {
     "brand": "Heart Club",

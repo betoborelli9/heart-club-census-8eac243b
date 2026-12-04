@@ -64,7 +64,7 @@ export default function CompleteProfileCard({ accent }: { accent: string }) {
   return (
     <section className="rounded-card-lg border border-white/[.07] bg-hc-surface p-[22px] lg:p-7" data-testid="complete-profile-card">
       <div className="flex items-start gap-3.5">
-        <span className="grid h-11 w-11 flex-none place-items-center rounded-full bg-hc-orange-bg text-hc-orange">
+        <span className="grid h-11 w-11 flex-none place-items-center rounded-full bg-hc-surface-2 text-hc-orange">
           <UserRound className="h-5 w-5" aria-hidden />
         </span>
         <div className="min-w-0">
