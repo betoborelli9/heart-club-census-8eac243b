@@ -287,7 +287,7 @@ const Dashboard = () => {
 
         {/* HERO (2/3) + PRÓXIMO JOGO (1/3) */}
         {bannerName ? (
-          <div className="grid gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,470px)]">
+          <div className="grid grid-cols-1 gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,470px)]">
             <InicioHero
               clubName={bannerName}
               palette={team.palette}
@@ -327,7 +327,7 @@ const Dashboard = () => {
 
         {/* 3 COLUNAS: rivais · notícias · tabela */}
         {bannerName && (
-          <div className="grid gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1fr)] lg:items-start">
+          <div className="grid grid-cols-1 gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1fr)] lg:items-start">
             <RivaisCard clubName={bannerName} crest={team.crest || viewedLogo} refCode={effectiveProfile.codigo_indicacao} showNumbers={showNumbers} data={rivalsData} />
             <NewsFeedCards
               variant="hc"

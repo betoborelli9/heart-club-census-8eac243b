@@ -6,6 +6,8 @@
  * os outros só o ícone (24 px, traço 1.8) com nome acessível. Atrás da barra, um degradê de 130 px que não recebe clique.
  * Movimento: a pílula laranja DESLIZA até o item tocado enquanto ele estica e mostra o nome; o ícone dá um pulinho e o
  * Android vibra de leve. Tudo some com "reduzir movimento".
+ * Rolar para baixo encolhe a barra (86%, encostando no fim da tela); subir um pouco, chegar ao topo/fim, trocar de
+ * tela ou tocar nela a traz de volta (useCompactOnScroll). Só "scale"/"translate": a página não é recalculada.
  * No computador a navegação fica no cabeçalho (AppHeader). O atalho do Admin continua só para o Master.
  */
 
@@ -16,6 +18,7 @@ import { cn } from "@/lib/utils";
 import { useTranslationApp } from "@/hooks/useTranslationApp";
 import { useUser } from "@/contexts/UserContext";
 import { isMasterEmail } from "@/lib/master";
+import { useCompactOnScroll } from "@/hooks/useCompactOnScroll";
 
 // rotas que também contam como o item (ex.: /clube/:id pertence a "Início"; /ranking e /estatisticas são o Ranking)
 export const NAV_MATCH: Record<string, (p: string) => boolean> = {
@@ -80,6 +83,7 @@ export default function AppNavBar() {
   const [full, setFull] = useState<number[]>([]); // largura de cada item COM o nome
   const [inner, setInner] = useState(0);
   const [ready, setReady] = useState(false); // 1ª pintura sem animar (a pílula já nasce no lugar)
+  const { compact, expand } = useCompactOnScroll(pathname);
 
   const labelsKey = items.map((i) => i.label).join("|");
   const activeIdx = items.findIndex(({ to }) => (NAV_MATCH[to] ?? ((p: string) => p === to))(pathname));
@@ -119,10 +123,13 @@ export default function AppNavBar() {
       />
       <nav
         ref={navRef}
-        className="hc-nav-enter fixed left-4 right-4 z-40 flex h-[72px] items-center justify-between rounded-full border border-white/[.08] px-2 shadow-nav"
+        className="hc-nav-enter hc-nav-shell fixed left-4 right-4 z-40 flex h-[72px] items-center justify-between rounded-full border border-white/[.08] px-2 shadow-nav"
         style={{ bottom: "calc(20px + env(safe-area-inset-bottom))", background: "rgba(28,28,31,.92)", backdropFilter: "blur(12px)" }}
         aria-label={t("navbar.aria")}
         data-testid="app-navbar"
+        data-compact={compact ? "true" : "false"}
+        onClickCapture={compact ? expand : undefined}
+        onFocusCapture={compact ? expand : undefined}
       >
         {/* pílula laranja: desliza até o item tocado e estica/encolhe junto com ele */}
         {activeIdx >= 0 && measured && (

@@ -57,7 +57,7 @@ export default function FanaticCities({ limit = 15 }: { limit?: number }) {
       </h2>
       <p className="mt-1 text-[14px] text-hc-muted">{t("fanatic_cities.subtitle")}</p>
       {data.length === 0 && <p className="mt-3 text-[14px] text-hc-muted">{t("fanatic_cities.empty")}</p>}
-      <ol className="mt-4 grid gap-x-8 gap-y-2.5 lg:grid-cols-2">
+      <ol className="mt-4 grid grid-cols-1 gap-x-8 gap-y-2.5 lg:grid-cols-2">
         {data.map((row, i) => {
           const pct = (row.density / max) * 100;
           return (

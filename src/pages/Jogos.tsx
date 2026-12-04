@@ -367,7 +367,7 @@ export default function Jogos() {
               {sympTeams.length > 0 && <span className="flex items-center gap-2"><span className="h-2 w-2 rounded-full bg-white" /> {t("jogos.legend_symp")}</span>}
             </div>
 
-            <div className="mt-7 grid gap-10 pb-10 lg:mt-10 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-start lg:gap-8">
+            <div className="mt-7 grid grid-cols-1 gap-10 pb-10 lg:mt-10 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-start lg:gap-8">
               {/* Dia escolhido */}
               <div className="space-y-4" data-testid="jogos-day">
                 {(failed || compsFailed) && (

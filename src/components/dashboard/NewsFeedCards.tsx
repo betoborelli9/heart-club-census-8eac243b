@@ -179,7 +179,7 @@ export default function NewsFeedCards({ teamName, primaryColor = "#ff6200", club
     return (
       <section data-testid="news-full">
         {loading ? (
-          <div className="grid gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-6" aria-busy="true" data-testid="news-loading">
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-6" aria-busy="true" data-testid="news-loading">
             <div className="hc-skeleton h-[300px] rounded-card-lg lg:h-[440px]" />
             <div className="space-y-3">
               {[0, 1, 2].map((k) => (
@@ -197,7 +197,7 @@ export default function NewsFeedCards({ teamName, primaryColor = "#ff6200", club
         ) : (
           <>
             {windowDays > 2 && <p className="mb-3 text-[13px] font-semibold uppercase tracking-[.06em] text-hc-muted">{t("news.local_window", { count: windowDays })}</p>}
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-6">
+            <div className="grid grid-cols-1 gap-4 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)] lg:gap-6">
               <a
                 href={first.link}
                 target="_blank"
@@ -218,9 +218,9 @@ export default function NewsFeedCards({ teamName, primaryColor = "#ff6200", club
                 <h2 className="relative z-10 mt-auto max-w-[92%] pt-10 text-[24px] font-bold normal-case leading-[1.2] [font-family:var(--font-body)] lg:max-w-[86%] lg:text-[32px]">{first.title}</h2>
                 <p className="relative z-10 mt-3 flex min-w-0 max-w-[70%] items-center gap-1.5 text-[15px] opacity-90">{meta(first)}</p>
               </a>
-              {side.length > 0 && <ul className="grid gap-3 lg:auto-rows-fr lg:gap-4">{side.map(row)}</ul>}
+              {side.length > 0 && <ul className="grid grid-cols-1 gap-3 lg:auto-rows-fr lg:gap-4">{side.map(row)}</ul>}
             </div>
-            {more.length > 0 && <ul className="mt-3 grid gap-3 lg:mt-6 lg:grid-cols-2 lg:gap-4">{more.map((it, k) => row(it, k + 3))}</ul>}
+            {more.length > 0 && <ul className="mt-3 grid grid-cols-1 gap-3 lg:mt-6 lg:grid-cols-2 lg:gap-4">{more.map((it, k) => row(it, k + 3))}</ul>}
           </>
         )}
       </section>
