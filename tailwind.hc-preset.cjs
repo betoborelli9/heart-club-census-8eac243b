@@ -29,6 +29,8 @@ module.exports = {
           success: '#22C55E',
           'success-bg': '#0F1F16',
           'success-text': '#BBF7D0',
+          red: '#EF4444', // perigo e "ao vivo" (mesmo vermelho do selo .hc-live)
+          'red-text': '#F87171',
           whatsapp: '#1F7A4D',
           telegram: '#1D6FA5',
         },
