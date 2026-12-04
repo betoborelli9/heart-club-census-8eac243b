@@ -687,7 +687,7 @@ const Stats = () => {
           </div>
 
           {/* PRÓXIMAS METAS */}
-          <section className={cn(card, "order-last p-5 lg:order-none lg:col-start-1 lg:row-start-2 lg:p-6")} data-testid="goals">
+          <section className={cn(card, "order-last p-5 lg:order-none lg:col-start-1 lg:p-6", clubName ? "lg:row-start-2" : "lg:row-start-1")} data-testid="goals">
             <h2 className={h2}>{t("ranking.new.goals_title")}</h2>
             <ul className="mt-2">
               {goalsList.map((g) => (

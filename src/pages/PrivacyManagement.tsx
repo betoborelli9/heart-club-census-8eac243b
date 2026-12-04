@@ -5,7 +5,7 @@
  * Visual novo (03/12/2026): mesmos textos, mesmos e-mails e a mesma pergunta "Tem certeza?" antes de pedir.
  */
 import { useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { Navigate, useNavigate } from "react-router-dom";
 import { ArrowLeft, ShieldCheck, AlertTriangle, Loader2, Mail, Download, ChevronRight, CheckCircle2 } from "lucide-react";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
@@ -30,8 +30,7 @@ const PrivacyManagement = () => {
   }
 
   if (!isAuthenticated) {
-    navigate("/login", { replace: true });
-    return null;
+    return <Navigate to="/login" replace />;
   }
 
   const alreadyRequested = Boolean((profile as any)?.deletion_requested_at);
