@@ -12,7 +12,7 @@ import { NEW_ENTRY_FLOW_ENABLED } from "@/lib/entry-flow";
 import { isMasterEmail } from "@/lib/master";
 
 // Páginas que continuam abertas: entrada, login, leitura dos próprios Termos e a tela de aceite.
-const OPEN_PATHS = ["/", "/entrar", "/confirmar-voto", "/login", "/verify", "/voting", "/splash", "/convite", "/termos", "/privacidade", "/profile-setup"];
+const OPEN_PATHS = ["/", "/entrar", "/confirmar-voto", "/login", "/verify", "/voting", "/splash", "/convite", "/termos", "/privacidade", "/profile-setup", "/auth/google"];
 
 export default function TermsGuard() {
   const { pathname } = useLocation();

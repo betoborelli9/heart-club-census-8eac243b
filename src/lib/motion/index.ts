@@ -31,7 +31,8 @@ export function autoReveal(root: ParentNode = document) {
     if (el.hasAttribute("data-hc-auto") || el.classList.contains("hc-reveal")) return;
     el.setAttribute("data-hc-auto", "");
     if (el.parentElement?.closest("[data-hc-auto], .hc-reveal")) return; // dentro de outro cartão animado
-    if (el.closest('[role="dialog"], [data-radix-popper-content-wrapper], .leaflet-container')) return;
+    // em modal/painel, mapa, ou em bloco que já tem animação própria de troca (data-hc-no-reveal, .hc-day-swap)
+    if (el.closest('[role="dialog"], [data-radix-popper-content-wrapper], .leaflet-container, [data-hc-no-reveal], .hc-day-swap')) return;
     el.classList.add("hc-reveal");
   });
 }

@@ -9,7 +9,7 @@
  * atualizar, deslizar para trocar de dia, atualização sozinha, aviso de clube consultado com "Meu clube", e o atalho
  * "Tabela e chances" de cada campeonato (a tabela completa fica na Página do clube). Tudo lido do nosso banco.
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { CalendarDays, ChevronLeft, ChevronRight, Loader2, Search, WifiOff } from "lucide-react";
 import { useTranslationApp } from "@/hooks/useTranslationApp";
@@ -66,24 +66,44 @@ export default function Jogos() {
   const dateInput = useRef<HTMLInputElement>(null);
   const strip = useRef<HTMLDivElement>(null);
 
-  // Abrir a página (ou trocar de dia) sempre mostra o começo da tela
+  // Trocar de dia NÃO joga a página para o topo (isso dava o "pulo"). Se a faixa dos dias saiu da tela (o torcedor
+  // deslizou lá embaixo na lista), a página sobe suave só até ela. Abrir a tela já começa no topo (ScrollToTop).
+  const firstSel = useRef(true);
   useEffect(() => {
-    window.scrollTo({ top: 0, left: 0 });
+    if (firstSel.current) {
+      firstSel.current = false;
+      return;
+    }
+    const box = strip.current;
+    if (!box) return;
+    const top = box.getBoundingClientRect().top;
+    if (top < 0) window.scrollTo({ top: Math.max(0, window.scrollY + top - 96), behavior: "smooth" });
   }, [sel]);
 
-  // Celular: o dia escolhido fica visível na faixa (só rola a faixa, nunca a página)
+  // Celular: o dia escolhido fica visível na faixa (só rola a faixa, nunca a página). Dentro da mesma semana desliza;
+  // semana nova (ou 1ª pintura) vai direto ao lugar, sem "voar" desde a posição da semana anterior.
+  const lastWeek = useRef<number | null>(null);
   useEffect(() => {
     const box = strip.current;
     const el = box?.querySelector<HTMLElement>('[aria-selected="true"]');
+    const sameWeek = lastWeek.current === weekStart;
+    lastWeek.current = weekStart;
     if (!box || !el || typeof box.scrollTo !== "function" || box.scrollWidth <= box.clientWidth) return;
-    box.scrollTo({ left: el.offsetLeft - box.offsetLeft - (box.clientWidth - el.clientWidth) / 2, behavior: "smooth" });
+    box.scrollTo({ left: el.offsetLeft - box.offsetLeft - (box.clientWidth - el.clientWidth) / 2, behavior: sameWeek ? "smooth" : "auto" });
   }, [sel, weekStart, viewedClubName]);
 
+  // direção da última troca de dia (a lista entra deslizando do lado certo)
+  const [dir, setDir] = useState<1 | -1>(1);
   const pickDay = useCallback((ts: number) => {
     const d = dayStart(ts);
     setOnlyLive(false);
-    setSel(d);
-    setWeekStart(weekStartOf(d));
+    setSel((cur) => {
+      if (d !== cur) setDir(d > cur ? 1 : -1);
+      return d;
+    });
+    // A faixa mostra 8 dias (domingo a domingo). Dia que já está na faixa NÃO troca a semana: antes, tocar no
+    // último domingo trocava a faixa inteira debaixo do dedo. Só muda de semana se o dia estiver fora da faixa.
+    setWeekStart((w) => (d >= w && d <= addDays(w, 7) ? w : weekStartOf(d)));
   }, []);
 
   // Clube principal (coração, ou o consultado) e as simpatias, cada um com os campeonatos dele
@@ -100,8 +120,15 @@ export default function Jogos() {
   const leagueIds = useMemo(() => allComps.map((c) => c.leagueId), [allComps]);
 
   const range = useMemo(() => ({ from: weekStart, to: addDays(weekStart, 8) }), [weekStart]);
-  const { games: weekGames, loading: loadingGames, failed, reload, reloadLoud } = useCompetitionGames(leagueIds, range);
+  const { games: weekGames, loading: loadingGames, failed, pending, reload, reloadLoud } = useCompetitionGames(leagueIds, range);
   const loading = loadingComps || loadingGames;
+  // Semana nova carregando: a área do dia guarda a altura que tinha (a seção "Próximos jogos" não sobe e desce).
+  const dayBox = useRef<HTMLDivElement>(null);
+  const lastDayH = useRef<number | undefined>(undefined);
+  const holdHeight = pending && !failed; // já no 1º quadro depois do toque (antes de a busca começar)
+  useLayoutEffect(() => {
+    if (!holdHeight && dayBox.current) lastDayH.current = dayBox.current.offsetHeight;
+  });
 
   const teamIds = useMemo(() => [team?.id, ...sympTeams.map((s) => s.id)].filter((x): x is number => !!x), [team, sympTeams]);
   const seasons = useMemo(() => competitions.map((c) => c.season), [competitions]);
@@ -152,7 +179,11 @@ export default function Jogos() {
 
   // Deslizar para os lados troca o dia
   const touch = useRef<{ x: number; y: number } | null>(null);
-  const onTouchStart = (e: React.TouchEvent) => (touch.current = { x: e.touches[0].clientX, y: e.touches[0].clientY });
+  // toque que começa numa faixa que rola para os lados (dias, filtros) é rolagem dela, não troca de dia
+  const onTouchStart = (e: React.TouchEvent) => {
+    const inScroller = (e.target as HTMLElement).closest?.('[data-testid="day-strip"], [data-testid="jogos-chips"], .no-scrollbar');
+    touch.current = inScroller ? null : { x: e.touches[0].clientX, y: e.touches[0].clientY };
+  };
   const onTouchEnd = (e: React.TouchEvent) => {
     const s = touch.current;
     touch.current = null;
@@ -214,12 +245,11 @@ export default function Jogos() {
 
   return (
     <div className="min-h-screen overflow-x-hidden bg-hc-bg text-hc-text" onTouchStart={onTouchStart} onTouchEnd={onTouchEnd}>
-      <style>{`@keyframes hc-blink{0%,100%{opacity:1}50%{opacity:.4}}.hc-blink{animation:hc-blink 1.2s ease-in-out infinite}`}</style>
 
       {/* Indicador de "puxar para atualizar" */}
       <div className="flex h-0 items-end justify-center overflow-visible" aria-hidden>
         {(pull > 8 || refreshing) && (
-          <div className="mb-[-28px] flex h-7 items-center gap-2 rounded-full bg-hc-surface-2 px-3 text-[12px] font-semibold text-hc-muted" style={{ transform: `translateY(${Math.min(pull, 60)}px)` }}>
+          <div className="mb-[-28px] flex h-7 items-center gap-2 rounded-full bg-hc-surface-2 px-3 text-[12px] font-semibold text-hc-muted" style={{ transform: `translateY(${Math.min(pull, 60)}px)`, transition: pull ? "none" : "transform var(--dur-base) var(--ease-out)" }}>
             <Loader2 className={cn("h-3.5 w-3.5", refreshing && "animate-spin")} /> {ready ? t("jogos.release") : t("jogos.pull")}
           </div>
         )}
@@ -332,7 +362,7 @@ export default function Jogos() {
             </div>
 
             {/* Semana */}
-            <div ref={strip} className="no-scrollbar -mx-5 mt-3 flex gap-2.5 overflow-x-auto px-5 lg:mx-0 lg:mt-8 lg:grid lg:grid-cols-8 lg:gap-4 lg:overflow-visible lg:px-0" role="tablist" aria-label={t("jogos.days")} data-testid="day-strip">
+            <div ref={strip} className="no-scrollbar -mx-5 mt-3 flex gap-2.5 overflow-x-auto px-5 md:mx-0 md:grid md:grid-cols-8 md:overflow-visible md:px-0 lg:mt-8 lg:gap-4" role="tablist" aria-label={t("jogos.days")} data-testid="day-strip">
               {days.map((d) => {
                 const on = d === sel && !onlyLive;
                 const isToday = d === today;
@@ -347,7 +377,7 @@ export default function Jogos() {
                     aria-label={fmt({ weekday: "long", day: "numeric", month: "long" }, d)}
                     onClick={() => pickDay(d)}
                     className={cn(
-                      "hc-press flex h-[96px] w-[78px] flex-none flex-col items-center justify-center gap-1 rounded-[22px] border lg:h-[116px] lg:w-auto",
+                      "hc-press flex h-[96px] w-[78px] flex-none flex-col items-center justify-center gap-1 rounded-[22px] border md:w-auto lg:h-[116px]",
                       on ? "border-hc-orange bg-hc-orange text-hc-on-orange" : isToday ? "border-hc-orange/60 bg-hc-surface" : m?.heart || m?.symp ? "border-white/25 bg-hc-surface" : "border-white/[.07] bg-hc-surface",
                     )}
                     data-testid={`day-${fmtIso(d)}`}
@@ -369,7 +399,7 @@ export default function Jogos() {
 
             <div className="mt-7 grid grid-cols-1 gap-10 pb-10 lg:mt-10 lg:grid-cols-[minmax(0,1.25fr)_minmax(0,1fr)] lg:items-start lg:gap-8">
               {/* Dia escolhido */}
-              <div className="space-y-4" data-testid="jogos-day">
+              <div ref={dayBox} className="space-y-4" style={{ minHeight: holdHeight ? lastDayH.current : undefined }} data-testid="jogos-day">
                 {(failed || compsFailed) && (
                   <div className="flex items-center gap-3 rounded-card border border-white/[.07] bg-hc-surface p-4 text-[15px] text-hc-text-2" data-testid="jogos-error">
                     <WifiOff className="h-5 w-5 flex-none" />
@@ -380,7 +410,8 @@ export default function Jogos() {
                   </div>
                 )}
 
-                {loading && !games.length && !failed && !compsFailed && (
+                {/* semana nova ainda chegando: esqueletos (a lista não some nem fica vazia) */}
+                {(pending || (loading && !games.length)) && !failed && !compsFailed && (
                   <div className="space-y-3" data-testid="jogos-loading">
                     {[0, 1, 2].map((i) => (
                       <div key={i} className="h-[104px] animate-pulse rounded-card bg-hc-surface" />
@@ -392,54 +423,59 @@ export default function Jogos() {
                   <EmptyCard title={t("jogos.no_comp_title")} text={t("jogos.no_competitions", { club: clubLabel })} testid="jogos-no-comp" />
                 )}
 
-                {sections.map(({ c, rows }) => (
-                  <section key={c.leagueId} data-testid="sec-league">
-                    <div className="mb-3 flex items-center justify-between gap-3">
-                      <h2 className="min-w-0 truncate font-display text-[24px] font-bold uppercase lg:text-[28px]">
-                        {leagueTitle(c.leagueName)}
-                        {c.country && <span data-testid="sec-country" className="ml-2 text-[15px] font-normal normal-case text-hc-muted [font-family:var(--font-body)]">{countryDisplayName(c.country)}</span>}
+                {/* troca de dia/filtro: a lista entra numa única animação curta, do lado do gesto */}
+                {!pending && (
+                  <div key={`${sel}|${chip}|${onlyLive}`} className="hc-day-swap space-y-4" style={{ "--swap-x": `${dir * 16}px` } as React.CSSProperties} data-testid="jogos-day-list">
+                  {sections.map(({ c, rows }) => (
+                    <section key={c.leagueId} data-testid="sec-league">
+                      <div className="mb-3 flex items-center justify-between gap-3">
+                        <h2 className="min-w-0 truncate font-display text-[24px] font-bold uppercase lg:text-[28px]">
+                          {leagueTitle(c.leagueName)}
+                          {c.country && <span data-testid="sec-country" className="ml-2 text-[15px] font-normal normal-case text-hc-muted [font-family:var(--font-body)]">{countryDisplayName(c.country)}</span>}
+                        </h2>
+                        {team && competitions.some((x) => x.leagueId === c.leagueId) && (
+                          <button
+                            type="button"
+                            onClick={() => navigate(`/clube/${team.id}?liga=${c.leagueId}&temp=${c.season}&aba=chances`)}
+                            data-testid="table-link"
+                            className="flex flex-none items-center gap-1 text-[15px] font-semibold text-hc-orange-text"
+                          >
+                            {t("jogos.table_chances")} <ChevronRight className="h-4 w-4" aria-hidden />
+                          </button>
+                        )}
+                      </div>
+                      <ul className="space-y-3">
+                        {rows.map((g) => (
+                          <GameLine key={g.fixture_id} g={g} now={now} mainTeamId={team?.id} onOpenTeam={openTeam} showDate={onlyLive} />
+                        ))}
+                      </ul>
+                    </section>
+                  ))}
+
+                  {!loading && !pending && competitions.length > 0 && sections.length === 0 && (
+                    <div className="flex flex-col items-center rounded-card-lg border border-white/[.07] bg-hc-surface px-6 py-10 text-center lg:py-12" data-testid="jogos-empty" data-hc-no-reveal>
+                      <span className="grid h-16 w-16 place-items-center rounded-full bg-hc-surface-2 text-hc-orange">
+                        <CalendarDays className="h-7 w-7" strokeWidth={1.8} aria-hidden />
+                      </span>
+                      <h2 className="mt-5 font-display text-[30px] font-extrabold uppercase lg:text-[34px]">
+                        {onlyLive ? t("jogos.empty_live") : sel === today ? t("jogos.no_games_today") : t("jogos.no_games_this_day")}
                       </h2>
-                      {team && competitions.some((x) => x.leagueId === c.leagueId) && (
+                      {!onlyLive && (
+                        <p className="mt-2 max-w-[440px] text-[17px] text-hc-text-2">{nextAfter ? nextSentence(nextAfter) : t("jogos.no_next")}</p>
+                      )}
+                      {!onlyLive && nextAfter && (
                         <button
                           type="button"
-                          onClick={() => navigate(`/clube/${team.id}?liga=${c.leagueId}&temp=${c.season}&aba=chances`)}
-                          data-testid="table-link"
-                          className="flex flex-none items-center gap-1 text-[15px] font-semibold text-hc-orange-text"
+                          onClick={() => pickDay(new Date(nextAfter.kickoff).getTime())}
+                          data-testid="go-next-day"
+                          className="hc-press mt-6 flex h-[58px] items-center gap-2 rounded-full bg-hc-orange px-7 text-[18px] font-bold text-hc-on-orange"
                         >
-                          {t("jogos.table_chances")} <ChevronRight className="h-4 w-4" aria-hidden />
+                          {t("jogos.go_to", { date: fmt({ day: "2-digit", month: "2-digit" }, new Date(nextAfter.kickoff).getTime()) })}
+                          <ChevronRight className="h-5 w-5" aria-hidden />
                         </button>
                       )}
                     </div>
-                    <ul className="space-y-3">
-                      {rows.map((g) => (
-                        <GameLine key={g.fixture_id} g={g} now={now} mainTeamId={team?.id} onOpenTeam={openTeam} showDate={onlyLive} />
-                      ))}
-                    </ul>
-                  </section>
-                ))}
-
-                {!loading && competitions.length > 0 && sections.length === 0 && (
-                  <div className="flex flex-col items-center rounded-card-lg border border-white/[.07] bg-hc-surface px-6 py-10 text-center lg:py-12" data-testid="jogos-empty">
-                    <span className="grid h-16 w-16 place-items-center rounded-full bg-hc-surface-2 text-hc-orange">
-                      <CalendarDays className="h-7 w-7" strokeWidth={1.8} aria-hidden />
-                    </span>
-                    <h2 className="mt-5 font-display text-[30px] font-extrabold uppercase lg:text-[34px]">
-                      {onlyLive ? t("jogos.empty_live") : sel === today ? t("jogos.no_games_today") : t("jogos.no_games_this_day")}
-                    </h2>
-                    {!onlyLive && (
-                      <p className="mt-2 max-w-[440px] text-[17px] text-hc-text-2">{nextAfter ? nextSentence(nextAfter) : t("jogos.no_next")}</p>
-                    )}
-                    {!onlyLive && nextAfter && (
-                      <button
-                        type="button"
-                        onClick={() => pickDay(new Date(nextAfter.kickoff).getTime())}
-                        data-testid="go-next-day"
-                        className="hc-press mt-6 flex h-[58px] items-center gap-2 rounded-full bg-hc-orange px-7 text-[18px] font-bold text-hc-on-orange"
-                      >
-                        {t("jogos.go_to", { date: fmt({ day: "2-digit", month: "2-digit" }, new Date(nextAfter.kickoff).getTime()) })}
-                        <ChevronRight className="h-5 w-5" aria-hidden />
-                      </button>
-                    )}
+                  )}
                   </div>
                 )}
               </div>

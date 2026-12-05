@@ -6,7 +6,8 @@
  * mesmo nome). Só título, fonte e link — nunca texto nem foto das matérias.
  */
 import { useEffect, useState } from "react";
-import { useNavigate } from "react-router-dom";
+import { useNavigate, useSearchParams } from "react-router-dom";
+import { keepMenuInView } from "@/lib/keep-menu-in-view";
 import { supabase } from "@/integrations/supabase/client";
 import { useUser } from "@/contexts/UserContext";
 import { useViewedClub } from "@/contexts/ViewedClubContext";
@@ -28,7 +29,17 @@ export default function Noticias() {
   const { isAuthenticated, isAuthReady } = useUser() as any;
   const { heartClubName, viewedClubName, setViewedClubName } = useViewedClub();
   const sympathies = useMySympathies();
-  const club = viewedClubName || heartClubName || "";
+  // ?clube= vem do Início ("ver mais notícias" do time que estava na tela, inclusive simpatia). Sem ele: o clube em
+  // consulta ou o do coração. Trocar de clube aqui (chips ou busca) tira o ?clube= e segue a escolha nova.
+  const [params, setParams] = useSearchParams();
+  const fromLink = params.get("clube")?.trim() || "";
+  const club = fromLink || viewedClubName || heartClubName || "";
+  const choose = (name: string, apiId: number | null) => {
+    setViewedClubName(name, apiId);
+    if (fromLink) setParams({}, { replace: true });
+    // trocar de time aqui não sobe a página (mesmo padrão das abas do Clube)
+    keepMenuInView(document.querySelector('[data-testid="news-club-row"]'));
+  };
   const team = useTeamPalette(club);
   const [meta, setMeta] = useState<Meta | null>(null);
   // só busca as notícias depois de saber a cidade/país do clube (evita buscar duas vezes e confundir clubes de mesmo nome)
@@ -37,10 +48,6 @@ export default function Noticias() {
   useEffect(() => {
     if (isAuthReady && !isAuthenticated) navigate("/login", { replace: true });
   }, [isAuthReady, isAuthenticated, navigate]);
-
-  useEffect(() => {
-    window.scrollTo({ top: 0, left: 0 });
-  }, [club]);
 
   useEffect(() => {
     if (!club) {
@@ -68,7 +75,7 @@ export default function Noticias() {
 
   const search = useClubSearch();
   const pickSearch = (c: ClubSearchResult) => {
-    setViewedClubName(c.name, c.api_id ?? null);
+    choose(c.name, c.api_id ?? null);
     search.reset();
   };
   const label = team.nickname || clubDisplayName(club);
@@ -108,13 +115,13 @@ export default function Noticias() {
         </div>
 
         {/* Coração + simpatias: tocou, a página mostra aquele time */}
-        <div className="mt-5 lg:mt-8">
+        <div className="mt-5 lg:mt-8" data-testid="news-club-row">
           <ClubSelectorRow
             heartName={heartClubName}
             sympathies={sympathies}
             selected={club}
             accent={team.palette.accent}
-            onSelect={(name, apiId) => setViewedClubName(name, apiId)}
+            onSelect={(name, apiId) => choose(name, apiId ?? null)}
           />
         </div>
 

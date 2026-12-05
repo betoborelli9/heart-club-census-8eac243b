@@ -69,6 +69,18 @@ describe("Noticias", () => {
     for (const r of rows) expect(r.querySelector("img")).toBeNull();
   });
 
+  it("vindo do Início com ?clube= (simpatia na tela): abre nas notícias DESSE time, não no do coração", async () => {
+    render(
+      <MemoryRouter initialEntries={["/noticias?clube=Flamengo"]}>
+        <Noticias />
+      </MemoryRouter>,
+    );
+    const syms = await screen.findAllByTestId("sel-sympathy");
+    const fla = syms.find((b) => b.textContent?.includes("Flamengo"))!;
+    expect(fla.getAttribute("aria-pressed")).toBe("true");
+    expect(screen.getByTestId("sel-heart").getAttribute("aria-pressed")).toBe("false");
+  });
+
   it("tocar numa simpatia troca o time mostrado", async () => {
     renderPage();
     const sym = await screen.findAllByTestId("sel-sympathy");

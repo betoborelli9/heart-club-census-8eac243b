@@ -79,3 +79,20 @@ export function stripePolygons(W = 280, H = 200, startX = 70): string[] {
   }
   return out;
 }
+
+const CREST_PLATE_LIGHT = "#E4E4E8";
+
+/**
+ * Fundo do círculo do escudo nos cartões com a cor do time: o tom escuro da cor principal (metade do caminho até o preto),
+ * para estrelas amarelas e bordas brancas não sumirem como sumiam no branco. Time de cor clara (camisa branca etc.):
+ * cinza bem claro. Sem cor no cadastro: branco, como antes.
+ */
+export function crestPlateBg(palette: Pick<TeamPalette, "primary" | "hasColors">): string {
+  const c = cleanHex(palette.primary);
+  if (!palette.hasColors || !c) return WHITE;
+  if (luminance(c) > 0.6) return CREST_PLATE_LIGHT;
+  const n = parseInt(c.slice(1), 16);
+  const ch = (v: number) => Math.round(v * 0.5 + 0x0b * 0.5); // mistura com o fundo do site (#0B0B0C), sem ficar preto puro
+  const r = ch((n >> 16) & 255), g = ch((n >> 8) & 255), b = ch(n & 255);
+  return `#${((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1).toUpperCase()}`;
+}

@@ -35,6 +35,7 @@ import {
 } from "@/lib/entry-flow";
 import { buildChromeIntentUrl, detectInAppBrowser } from "@/lib/in-app-browser";
 import { GoogleIcon } from "@/components/GoogleIcon";
+import { buildGoogleAuthUrl, googleClientId } from "@/lib/google-identity";
 import { isSimActive, startSim } from "@/lib/sim-fan";
 import type { ClubSearchResult } from "@/lib/search-clubs";
 import { ClubLogo } from "@/components/ClubLogo";
@@ -43,6 +44,7 @@ import { PopularClubs } from "@/components/entrar/PopularClubs";
 import { entryVisitorId, trackEntry } from "@/lib/entry-funnel";
 import { teamPalette } from "@/lib/team-palette";
 import { TeamStripes } from "@/components/TeamHeroBanner";
+import { crestPlateBg } from "@/lib/team-palette";
 import { clubDisplayName } from "@/lib/display-names";
 import { StepIndicator } from "@/components/hc/StepIndicator";
 import LanguageSwitcher from "@/components/LanguageSwitcher";
@@ -215,6 +217,16 @@ const Entrar = () => {
     }
     setBusy("google");
     trackEntry("google_iniciado", originId);
+    // Caminho direto (o Google mostra o nosso domínio, não o do Supabase): volta em /auth/google.
+    const clientId = googleClientId();
+    if (clientId) {
+      try {
+        window.location.assign(await buildGoogleAuthUrl(window.location.origin, clientId, language));
+        return;
+      } catch (err) {
+        console.error("[ENTRAR] login direto do Google indisponível, usando o caminho do Supabase", err);
+      }
+    }
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: { redirectTo: `${window.location.origin}/` },
@@ -224,7 +236,7 @@ const Entrar = () => {
       setBusy(null);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [stage, heartClub, sympathies, sim, navigate, toast, t]);
+  }, [stage, heartClub, sympathies, sim, navigate, toast, t, language]);
 
   // Android dentro do Instagram/Facebook: abre ESTA página no Chrome (levando o clube escolhido) e o Google começa sozinho lá.
   const openInChromeForGoogle = () => {
@@ -430,7 +442,7 @@ const Entrar = () => {
         data-testid="entrar-vote-card"
       >
         <TeamStripes palette={clubPalette} testId="entrar-vote-stripes" />
-        <div className="relative z-10 h-[58px] w-[58px] flex-none rounded-full bg-white p-1.5 shadow-crest lg:h-[110px] lg:w-[110px] lg:p-[13px]">
+        <div className="relative z-10 h-[58px] w-[58px] flex-none rounded-full p-1.5 shadow-crest lg:h-[110px] lg:w-[110px] lg:p-[13px]" style={{ background: crestPlateBg(clubPalette) }}>
           <ClubLogo src={heartClub.logo} alt={t("entrar.crest_alt", { club: clubLabel })} clubName={heartClub.name} size="md" className="h-full w-full sm:h-full sm:w-full" />
         </div>
         <div className="relative z-10 min-w-0 flex-1" data-testid="entrar-chosen-club">

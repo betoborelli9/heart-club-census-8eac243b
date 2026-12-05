@@ -146,6 +146,28 @@ describe("Entrar — 'Já votei — Entrar' e 'Bem-vindo de volta, torcedor do <
     expect(insert).not.toHaveBeenCalled();
   });
 
+  it("(c) com o ID do Google configurado: vai DIRETO ao Google, voltando para o próprio site (sem o endereço do Supabase)", async () => {
+    vi.stubEnv("VITE_GOOGLE_CLIENT_ID", "cliente.apps.googleusercontent.com");
+    const assign = vi.fn();
+    const original = window.location;
+    Object.defineProperty(window, "location", {
+      configurable: true,
+      value: { href: "https://www.votenoseutime.com.br/entrar", origin: "https://www.votenoseutime.com.br", assign },
+    });
+    try {
+      renderAt("/entrar?ja-votei=1");
+      fireEvent.click(await screen.findByText("entrar.google"));
+      await waitFor(() => expect(assign).toHaveBeenCalledTimes(1));
+      const url = new URL(assign.mock.calls[0][0]);
+      expect(url.origin).toBe("https://accounts.google.com");
+      expect(url.searchParams.get("redirect_uri")).toBe("https://www.votenoseutime.com.br/auth/google");
+      expect(signInWithOAuth).not.toHaveBeenCalled();
+    } finally {
+      Object.defineProperty(window, "location", { configurable: true, value: original });
+      vi.unstubAllEnvs();
+    }
+  });
+
   it("(c) por e-mail: o pedido do link não leva nenhum clube", async () => {
     renderAt("/entrar?ja-votei=1"); // o modo "Já votei" segue disponível por este endereço
     fireEvent.change(await screen.findByPlaceholderText("entrar.email_placeholder"), { target: { value: "fan@exemplo.com" } });

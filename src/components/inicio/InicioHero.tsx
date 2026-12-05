@@ -13,7 +13,7 @@ import { ClubLogo } from "@/components/ClubLogo";
 import { useTranslationApp } from "@/hooks/useTranslationApp";
 import { clubDisplayName } from "@/lib/display-names";
 import { ordinalPt, percentText } from "@/lib/vote-visibility";
-import type { TeamPalette } from "@/lib/team-palette";
+import { crestPlateBg, type TeamPalette } from "@/lib/team-palette";
 
 export type HeroStat = { value: string; label: string; testId: string };
 
@@ -57,7 +57,7 @@ export function InicioHero({
           <span className="inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-[13px] font-bold uppercase tracking-[.08em] lg:px-[18px] lg:py-2.5 lg:text-sm" style={{ background: soft }}>
             <Heart className={cn("h-3 w-3", !sympathy && "fill-current")} aria-hidden /> {sympathy ? t("inicio.sympathy") : t("inicio.heart_pill")}
           </span>
-          <span className="grid h-[72px] w-[72px] flex-none place-items-center rounded-full bg-white shadow-crest lg:absolute lg:right-[52px] lg:top-[46px] lg:h-[164px] lg:w-[164px]" data-testid="inicio-hero-crest">
+          <span className="grid h-[72px] w-[72px] flex-none place-items-center rounded-full shadow-crest lg:absolute lg:right-[52px] lg:top-[46px] lg:h-[164px] lg:w-[164px]" style={{ background: crestPlateBg(palette) }} data-testid="inicio-hero-crest">
             <span className="lg:hidden">
               <ClubLogo src={crest ?? undefined} alt={name} clubName={clubName} size="md" />
             </span>
