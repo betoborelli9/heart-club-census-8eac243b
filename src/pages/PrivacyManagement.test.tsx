@@ -4,12 +4,18 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 
 // Gerenciar meus dados (visual novo): mesmos e-mails para o DPO e o mesmo pedido de ocultação, sempre com "Tem certeza?" antes.
-const h = vi.hoisted(() => ({ rpc: vi.fn((..._a: any[]) => Promise.resolve({ data: { message: "ok" }, error: null })), profile: {} as any, auth: true }));
+const h = vi.hoisted(() => ({
+  rpc: vi.fn((..._a: any[]) => Promise.resolve({ data: { message: "ok" }, error: null })),
+  update: vi.fn((..._a: any[]) => Promise.resolve({ error: null as unknown })),
+  toast: vi.fn(),
+  profile: {} as any,
+  auth: true,
+}));
 
 vi.mock("@/contexts/UserContext", () => ({
-  useUser: () => ({ user: { id: "u1", email: "fan@x.com" }, profile: h.profile, isAuthenticated: h.auth, isAuthReady: true }),
+  useUser: () => ({ user: { id: "u1", email: "fan@x.com" }, profile: h.profile, isAuthenticated: h.auth, isAuthReady: true, updateProfile: h.update }),
 }));
-vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
+vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: h.toast }) }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: { rpc: h.rpc } }));
 
 import PrivacyManagement from "./PrivacyManagement";
@@ -19,6 +25,8 @@ const renderPage = () => render(<MemoryRouter><PrivacyManagement /></MemoryRoute
 describe("Gerenciar meus dados", () => {
   beforeEach(() => {
     h.rpc.mockClear();
+    h.update.mockClear();
+    h.toast.mockClear();
     h.profile = {};
     h.auth = true;
   });
@@ -59,5 +67,40 @@ describe("Gerenciar meus dados", () => {
     renderPage();
     expect(screen.getByTestId("privacy-requested").textContent).toContain("20/11/2026");
     expect(screen.queryByTestId("privacy-request")).toBeNull();
+  });
+
+  it("Seu nome: vem preenchido, salva o nome novo (limpo) e avisa", async () => {
+    h.profile = { nome_exibicao: "viniciusmb7901" };
+    renderPage();
+    const input = screen.getByTestId("display-name-input") as HTMLInputElement;
+    expect(input.value).toBe("viniciusmb7901");
+    expect((screen.getByTestId("display-name-save") as HTMLButtonElement).disabled).toBe(true); // nada mudou
+    fireEvent.change(input, { target: { value: "  Vinicius   Borelli " } });
+    fireEvent.click(screen.getByTestId("display-name-save"));
+    await waitFor(() => expect(h.update).toHaveBeenCalledWith({ nome_exibicao: "Vinicius Borelli" }));
+    await waitFor(() => expect(h.toast).toHaveBeenCalledWith(expect.objectContaining({ title: "Nome atualizado" })));
+  });
+
+  it("Seu nome: e-mail ou palavrão não grava e mostra o motivo", async () => {
+    h.profile = { nome_exibicao: "Fan" };
+    renderPage();
+    const input = screen.getByTestId("display-name-input");
+    fireEvent.change(input, { target: { value: "fan@x.com" } });
+    fireEvent.click(screen.getByTestId("display-name-save"));
+    expect((await screen.findByTestId("display-name-error")).textContent).toContain("e-mail");
+    fireEvent.change(input, { target: { value: "Porra" } });
+    fireEvent.click(screen.getByTestId("display-name-save"));
+    expect((await screen.findByTestId("display-name-error")).textContent).toContain("não é permitido");
+    expect(h.update).not.toHaveBeenCalled();
+  });
+
+  it("Seu nome: se o banco falhar, avisa e não mostra sucesso", async () => {
+    h.profile = { nome_exibicao: "Fan" };
+    h.update.mockResolvedValueOnce({ error: new Error("rls") });
+    renderPage();
+    fireEvent.change(screen.getByTestId("display-name-input"), { target: { value: "Fan Novo" } });
+    fireEvent.click(screen.getByTestId("display-name-save"));
+    expect((await screen.findByTestId("display-name-error")).textContent).toContain("Não foi possível salvar");
+    expect(h.toast).not.toHaveBeenCalled();
   });
 });
