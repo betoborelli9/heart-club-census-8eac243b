@@ -13,3 +13,14 @@ describe("crestPlateBg", () => {
     expect(crestPlateBg(teamPalette(null))).toBe("#FFFFFF");
   });
 });
+
+import { resultPlace } from "@/components/entrar/ClubSearchBox";
+describe("busca de clube: local do resultado", () => {
+  it("cidade, estado e país no idioma do site, sem repetir (antes: SÃO PAULO, SÃO PAULO, BRAZIL)", () => {
+    expect(resultPlace({ city: "São Paulo", state: "São Paulo", country: "Brazil", location: "" })).toBe("São Paulo, Brasil");
+    expect(resultPlace({ city: "São Paulo", state: "Sao Paulo", country: "Brazil", location: "" })).toBe("São Paulo, Brasil");
+    expect(resultPlace({ city: "São Paulo, São Paulo", state: "", country: "Brazil", location: "" })).toBe("São Paulo, Brasil");
+    expect(resultPlace({ city: "Goiânia", state: "Goiás", country: "Brazil", location: "" })).toBe("Goiânia, Goiás, Brasil");
+    expect(resultPlace({ city: "", state: "", country: "", location: "Madrid, Spain" })).toBe("Madrid, Spain");
+  });
+});
