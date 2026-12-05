@@ -12,7 +12,7 @@
 /* ═══════════════════════════════════════════════════════════
     MÓDULO: IMPORTS (CORE & UI)
    ═══════════════════════════════════════════════════════════ */
-import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import { Suspense, lazy, useEffect, useLayoutEffect, useRef, useState, type AnimationEvent, type ReactNode } from "react";
 import { Toaster } from "@/components/ui/toaster";
 import { Toaster as Sonner } from "@/components/ui/sonner";
 import { TooltipProvider } from "@/components/ui/tooltip";
@@ -35,12 +35,13 @@ import AccessTracker from "@/components/AccessTracker";
 import { AppHeader } from "@/components/hc/AppHeader";
 import { useLocation } from "react-router-dom";
 import { Loader2 } from "lucide-react";
+import { NEW_ENTRY_FLOW_ENABLED } from "@/lib/entry-flow";
 
 // Barra de navegação (com o link de Embaixador) escondida só nas telas de
 // onboarding/fluxo especial (splash, login, profile-setup, voting, convite,
 // verify) e em /debug — visível em todo o resto, inclusive /admin/*, que é
 // onde estava faltando o acesso ao painel de embaixador.
-const HIDE_NAV_ROUTES = ["/", "/splash", "/login", "/profile-setup", "/voting", "/convite", "/verify", "/entrar", "/confirmar-voto", "/simpatias"];
+const HIDE_NAV_ROUTES = ["/", "/splash", "/login", "/profile-setup", "/voting", "/convite", "/verify", "/entrar", "/confirmar-voto", "/simpatias", "/auth/google"];
 // Telas de formulário com barra própria no pé (Cancelar + Enviar): sem a barra de baixo no celular (mockup tela 10)
 const HIDE_BOTTOM_NAV_ROUTES = ["/correcao"];
 /**
@@ -57,7 +58,36 @@ const PageTransition = ({ children }: { children: ReactNode }) => {
     void el.offsetWidth; // reinicia a animação
     el.classList.add("hc-page-enter");
   }, [pathname]);
-  return <div ref={ref}>{children}</div>;
+  // Ao terminar, tira a classe: animação parada com opacidade cria uma "camada" que prendia painéis em tela cheia
+  // (busca, modais) por baixo da barra de baixo.
+  const done = (e: AnimationEvent<HTMLDivElement>) => {
+    if (e.target === e.currentTarget) e.currentTarget.classList.remove("hc-page-enter");
+  };
+  return (
+    <div ref={ref} onAnimationEnd={done}>
+      {children}
+    </div>
+  );
+};
+
+/**
+ * Telas do fluxo ANTIGO (/login, /voting, /splash): com o fluxo novo ligado, ninguém cai mais nelas.
+ * /login abre a tela nova de entrar (Google + link por e-mail, sem pedir clube); /voting e /splash vão para "/",
+ * que já manda cada um ao lugar certo (painel, confirmar voto ou entrar). Com o fluxo novo desligado, tudo volta como era.
+ */
+const LegacyLogin = () => {
+  const { search } = useLocation();
+  if (!NEW_ENTRY_FLOW_ENABLED) return <Login />;
+  const params = new URLSearchParams(search);
+  params.set("ja-votei", "1");
+  return <Navigate to={`/entrar?${params.toString()}`} replace />;
+};
+const LegacyToHome = ({ old }: { old: ReactNode }) => (NEW_ENTRY_FLOW_ENABLED ? <Navigate to="/" replace /> : <>{old}</>);
+/** /voting?token=… é a chegada do LINK DO E-MAIL (faz o login; só mostra a rodinha e segue). Sem token, vai para "/". */
+const LegacyVoting = () => {
+  const { search } = useLocation();
+  if (!NEW_ENTRY_FLOW_ENABLED || new URLSearchParams(search).has("token")) return <Voting />;
+  return <Navigate to="/" replace />;
 };
 
 /** Enquanto a tela carrega: fundo do app; a rodinha só aparece se demorar (evita piscar em carregamento rápido). */
@@ -97,6 +127,7 @@ const Splash = lazy(() => import("./pages/Splash"));
 const Landing = lazy(() => import("./pages/Landing"));
 const Login = lazy(() => import("./pages/Login"));
 const Verify = lazy(() => import("./pages/Verify")); // Nova página do Guardião
+const AuthGoogle = lazy(() => import("./pages/AuthGoogle")); // volta do login direto com o Google
 const ProfileSetup = lazy(() => import("./pages/ProfileSetup"));
 const Voting = lazy(() => import("./pages/Voting"));
 const Entrar = lazy(() => import("./pages/Entrar")); // fluxo novo (escolhe o clube antes do login)
@@ -155,13 +186,14 @@ const App = () => (
           <Routes>
             {/* Fluxo Inicial e Auth */}
             <Route path="/" element={<Landing />} />
-            <Route path="/splash" element={<Splash />} />
-            <Route path="/login" element={<Login />} />
+            <Route path="/splash" element={<LegacyToHome old={<Splash />} />} />
+            <Route path="/login" element={<LegacyLogin />} />
             <Route path="/verify" element={<Verify />} />
-            <Route path="/profile-setup" element={<ProfileSetup />} />
+            <Route path="/auth/google" element={<AuthGoogle />} />
+            <Route path="/profile-setup" element={<LegacyToHome old={<ProfileSetup />} />} />
 
             {/* Experiência do Torcedor */}
-            <Route path="/voting" element={<Voting />} />
+            <Route path="/voting" element={<LegacyVoting />} />
             <Route path="/entrar" element={<Entrar />} />
             <Route path="/confirmar-voto" element={<ConfirmarVoto />} />
             <Route path="/simpatias" element={<SimpatiasPosVoto />} />

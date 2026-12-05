@@ -17,6 +17,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { useTranslationApp } from "@/hooks/useTranslationApp";
 import { useTeamPalette } from "@/hooks/useTeamPalette";
 import { TeamStripes } from "@/components/TeamHeroBanner";
+import { crestPlateBg } from "@/lib/team-palette";
 import { ClubLogo } from "@/components/ClubLogo";
 import ShareTropaModal from "@/components/dashboard/ShareTropaModal";
 import FanaticCities from "@/components/ambassador/FanaticCities";
@@ -471,7 +472,7 @@ export default function AmbassadorCenter() {
               >
                 <TeamStripes palette={team.palette} testId="team-hero-stripes" className="h-full w-[46%]" />
                 <div className="relative z-10 flex items-center gap-3 pr-[12%] sm:pr-[22%]">
-                  <span className="grid h-12 w-12 flex-none place-items-center rounded-full bg-white shadow-crest">
+                  <span className="grid h-12 w-12 flex-none place-items-center rounded-full shadow-crest" style={{ background: crestPlateBg(team.palette) }}>
                     <ClubLogo src={team.crest ?? undefined} alt={clubShown} clubName={heartName || ""} size="sm" className="!h-[72%] !w-[72%] object-contain" />
                   </span>
                   <div className="min-w-0">

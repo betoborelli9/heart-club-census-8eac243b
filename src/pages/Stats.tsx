@@ -34,6 +34,7 @@ import { MasterTotalVotes } from "@/components/stats/MasterTotalVotes";
 import { getHistoricalRivals } from "@/lib/rivalries";
 import { useTranslationApp } from "@/hooks/useTranslationApp";
 import { TeamStripes } from "@/components/TeamHeroBanner";
+import { crestPlateBg } from "@/lib/team-palette";
 import { ClubSearchSheet, roundBtn } from "@/components/hc/ClubSearchSheet";
 import { clubDisplayName, countryDisplayName } from "@/lib/display-names";
 import { cn } from "@/lib/utils";
@@ -99,7 +100,8 @@ const Stats = () => {
   const [ranking, setRanking] = useState<RankRow[]>([]);
   const [prevRanking, setPrevRanking] = useState<Map<string, number>>(new Map());
   const [regionOptions, setRegionOptions] = useState<RegionOpt[]>([]);
-  const [loadingRanking, setLoadingRanking] = useState(false);
+  const [regionsLoading, setRegionsLoading] = useState(true); // a fila de regiões guarda o lugar enquanto carrega
+  const [loadingRanking, setLoadingRanking] = useState(true); // começa carregando: o espaço da posição já nasce reservado
 
   const [neighborhoods, setNeighborhoods] = useState<NeighborhoodRow[]>([]);
   const [loadingNeighborhoods, setLoadingNeighborhoods] = useState(false);
@@ -139,6 +141,7 @@ const Stats = () => {
   }, [clubName]);
 
   // ─── Load vote location (o nome do clube em si vem do ViewedClubContext) ───
+  const [voteLoaded, setVoteLoaded] = useState(false); // até saber o país do torcedor, a fila de regiões guarda o lugar
   useEffect(() => {
     if (!user) return;
     (async () => {
@@ -156,6 +159,7 @@ const Stats = () => {
           bairro: data.bairro || undefined,
         });
       }
+      setVoteLoaded(true);
     })();
   }, [user]);
 
@@ -194,10 +198,15 @@ const Stats = () => {
     if (level === "state") parent = scope.country || userVote.pais || null;
     if (level === "city") parent = scope.state || userVote.estado || null;
     if (level === "neighborhood") parent = scope.city || userVote.cidade || null;
+    let alive = true;
+    setRegionsLoading(true);
     (async () => {
       const { data } = await supabase.rpc("get_distinct_regions", { p_level: level, p_parent: parent });
+      if (!alive) return;
       setRegionOptions((data as any[])?.map((r) => ({ name: r.name, votes: Number(r.votes) })) || []);
+      setRegionsLoading(false);
     })();
+    return () => { alive = false; };
   }, [level, scope, userVote]);
 
   // ─── Fetch neighborhood census (city mode) ───
@@ -538,6 +547,12 @@ const Stats = () => {
         <div className="mt-4 empty:hidden"><MasterTotalVotes /></div>
 
         {/* qual país/estado/cidade/bairro */}
+        {/* enquanto carrega, chips "fantasma" no mesmo lugar: a página não é empurrada para baixo quando chegam */}
+        {mode === "heart" && regionOptions.length === 0 && (level !== "global" ? regionsLoading : !levelTouched && !!user && (!voteLoaded || !!userVote.pais)) && (
+          <div className="no-scrollbar -mx-5 mt-4 flex gap-2 overflow-hidden px-5 lg:mx-0 lg:justify-end lg:px-0" aria-hidden data-testid="region-options-loading">
+            {[96, 120, 84, 108].map((w, i) => <span key={i} className="hc-skeleton h-10 flex-none !rounded-full" style={{ width: w }} />)}
+          </div>
+        )}
         {mode === "heart" && level !== "global" && regionOptions.length > 1 && (
           <div className="no-scrollbar -mx-5 mt-4 flex gap-2 overflow-x-auto px-5 lg:mx-0 lg:justify-end lg:px-0" data-testid="region-options">
             {regionOptions.slice(0, 20).map((r) => {
@@ -578,7 +593,7 @@ const Stats = () => {
               <TeamStripes palette={team.palette} testId="rank-hero-stripes" className="h-full w-[46%] opacity-90" />
               <div className="relative z-10">
                 <div className="flex items-center gap-3">
-                  <span className="grid h-[72px] w-[72px] flex-none place-items-center rounded-full bg-white shadow-crest">
+                  <span className="grid h-[72px] w-[72px] flex-none place-items-center rounded-full shadow-crest" style={{ background: crestPlateBg(team.palette) }}>
                     <ClubLogo src={team.crest || logoFor(clubName) || undefined} alt={clubName} clubName={clubName} className="!h-[72%] !w-[72%] object-contain" />
                   </span>
                   {heroPill && (
@@ -589,6 +604,13 @@ const Stats = () => {
                   )}
                 </div>
                 {!isViewingHeart && <p className="mt-3 font-display text-[22px] font-extrabold uppercase">{clubDisplayName(clubName)}</p>}
+                {/* posição ainda carregando: o espaço já fica reservado (a lista abaixo não é empurrada) */}
+                {!shownRow && loadingRanking && (
+                  <div aria-hidden className="invisible">
+                    <p className="mt-5 font-display text-[88px] font-extrabold leading-[.85] lg:text-[104px]">#0</p>
+                    <p className="font-display text-[28px] font-extrabold uppercase leading-tight lg:text-[34px]">&nbsp;</p>
+                  </div>
+                )}
                 {shownRow && (
                   <>
                     <p className="mt-5 font-display text-[88px] font-extrabold leading-[.85] lg:text-[104px]" data-testid="hero-pos">#{myRank}</p>

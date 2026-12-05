@@ -1,7 +1,7 @@
 // Barra de baixo, cabeçalho e rodapé do design novo (mockup aprovado; bugs #5, #6 e #11).
 import { describe, expect, it, vi } from "vitest";
 import { render, screen } from "@testing-library/react";
-import { MemoryRouter } from "react-router-dom";
+import { MemoryRouter, useLocation } from "react-router-dom";
 
 vi.mock("@/hooks/useTranslationApp", () => ({ useTranslationApp: () => ({ t: (k: string) => k, language: "pt" }) }));
 vi.mock("@/contexts/UserContext", () => ({
@@ -65,7 +65,47 @@ describe("barra de baixo", () => {
     expect(nav.getAttribute("data-compact")).toBe("false");
     await scrollTo(600);
     expect(nav.getAttribute("data-compact")).toBe("true");
-    fireEvent.click(nav);
+    fireEvent.click(nav); // toque na borda da cápsula (fora dos itens)
+    expect(nav.getAttribute("data-compact")).toBe("false");
+  });
+
+  it("com a barra pequena, UM toque no item já leva para a aba (e a barra volta inteira)", async () => {
+    Object.defineProperty(document.documentElement, "scrollHeight", { value: 5000, configurable: true });
+    let path = "";
+    const Spy = () => {
+      path = useLocation().pathname;
+      return null;
+    };
+    render(
+      <MemoryRouter initialEntries={["/jogos"]}>
+        <AppNavBar />
+        <Spy />
+      </MemoryRouter>,
+    );
+    const nav = screen.getByTestId("app-navbar");
+    await scrollTo(300);
+    await scrollTo(400);
+    expect(nav.getAttribute("data-compact")).toBe("true");
+    const ranking = screen.getByRole("link", { name: "navbar.ranking" });
+    fireEvent.focus(ranking); // o dedo encostou: não pode mudar o tamanho da barra
+    expect(nav.getAttribute("data-compact")).toBe("true");
+    fireEvent.click(ranking);
+    expect(path).toBe("/stats");
+    expect(nav.getAttribute("data-compact")).toBe("false");
+  });
+
+  it("tocar no item da tela atual com a barra pequena faz ela crescer", async () => {
+    Object.defineProperty(document.documentElement, "scrollHeight", { value: 5000, configurable: true });
+    render(
+      <MemoryRouter initialEntries={["/jogos"]}>
+        <AppNavBar />
+      </MemoryRouter>,
+    );
+    const nav = screen.getByTestId("app-navbar");
+    await scrollTo(300);
+    await scrollTo(400);
+    expect(nav.getAttribute("data-compact")).toBe("true");
+    fireEvent.click(screen.getByRole("link", { current: "page" }));
     expect(nav.getAttribute("data-compact")).toBe("false");
   });
 });

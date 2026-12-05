@@ -22,7 +22,8 @@ import { ClubSearchSheet } from "@/components/hc/ClubSearchSheet";
 import { TeamStripes } from "@/components/TeamHeroBanner";
 import GameLine from "@/components/jogos/GameLine";
 import { pickMainCompetition } from "@/lib/main-competition";
-import { teamPalette } from "@/lib/team-palette";
+import { crestPlateBg, teamPalette } from "@/lib/team-palette";
+import { keepMenuInView } from "@/lib/keep-menu-in-view";
 import { clubDisplayName } from "@/lib/display-names";
 import { leagueTitle } from "@/components/inicio/TabelaCard";
 import { useViewedClubOptional } from "@/contexts/ViewedClubContext";
@@ -149,9 +150,10 @@ const Clube = () => {
   const [tab, setTab] = useState<Tab>(sp.get("aba") === "elenco" ? "elenco" : sp.get("aba") === "chances" ? "chances" : sp.get("aba") === "simular" ? "simular" : sp.get("aba") === "playoff" ? "playoff" : "jogos");
   const [now, setNow] = useState(() => Date.now());
   // Trocar de aba (Jogos, Chances, Simular, Elenco) também começa no topo, como qualquer página
+  // trocar de aba não sobe a página (antes voltava ao topo e dava um tranco): ver keepMenuInView
   const selectTab = (k: Tab) => {
     setTab(k);
-    window.scrollTo({ top: 0, left: 0 });
+    keepMenuInView(document.querySelector('[data-testid="club-tabs"]'));
   };
   const viewed = useViewedClubOptional();
   const isDesktop = useIsDesktop();
@@ -407,7 +409,7 @@ const Clube = () => {
             {data && (
               <>
                 <div className="flex items-center gap-4 lg:gap-7">
-                  <div className="grid h-[88px] w-[88px] flex-none place-items-center rounded-full bg-white shadow-crest lg:h-[136px] lg:w-[136px]">
+                  <div className="grid h-[88px] w-[88px] flex-none place-items-center rounded-full shadow-crest lg:h-[136px] lg:w-[136px]" style={{ background: crestPlateBg(palette) }} data-testid="club-crest-plate">
                     <ClubLogo src={data.team.logo || undefined} alt={data.team.name} clubName={data.team.name} className="h-[64px] w-[64px] object-contain lg:h-[96px] lg:w-[96px]" />
                   </div>
                   <div className="min-w-0">
@@ -482,7 +484,7 @@ const Clube = () => {
           {tab === "jogos" && data && filterChips("hidden lg:flex")}
         </div>
 
-        <div className="px-5 pb-10 pt-5 lg:px-0 lg:pt-6">
+        <div className="min-h-[100svh] px-5 pb-10 pt-5 lg:px-0 lg:pt-6" data-testid="club-tab-panel">
           {/* Chances (carrega só quando a aba é aberta) */}
           {tab === "chances" && (
             <main data-testid="tab-chances">

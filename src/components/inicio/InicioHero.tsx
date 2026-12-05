@@ -13,7 +13,7 @@ import { ClubLogo } from "@/components/ClubLogo";
 import { useTranslationApp } from "@/hooks/useTranslationApp";
 import { clubDisplayName } from "@/lib/display-names";
 import { ordinalPt, percentText } from "@/lib/vote-visibility";
-import type { TeamPalette } from "@/lib/team-palette";
+import { crestPlateBg, type TeamPalette } from "@/lib/team-palette";
 
 export type HeroStat = { value: string; label: string; testId: string };
 
@@ -47,17 +47,26 @@ export function InicioHero({
   const soft = palette.onPrimary === "#FFFFFF" || palette.onPrimary.toLowerCase() === "#ffffff" ? "rgba(0,0,0,.25)" : "rgba(255,255,255,.35)";
   return (
     <section
-      className="relative overflow-hidden rounded-hero p-[22px] lg:p-11"
+      className="hc-press relative overflow-hidden rounded-hero p-[22px] lg:p-11"
       style={{ backgroundColor: palette.primary, color: palette.onPrimary }}
       data-testid="inicio-hero"
     >
       <TeamStripes palette={palette} testId="inicio-hero-stripes" className="lg:h-full lg:w-[58%]" />
-      <div className="relative z-10 flex h-full flex-col">
+      {/* o cartão inteiro abre a Página do clube (celular e computador). Botão invisível por cima de tudo, por baixo do
+          conteúdo, que deixa o toque passar (pointer-events-none): um alvo só, acessível por teclado e leitor de tela */}
+      <button
+        type="button"
+        onClick={onProfile}
+        aria-label={`${t("inicio.club_profile")}: ${name}`}
+        className="absolute inset-0 z-[5] rounded-hero focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-white"
+        data-testid="inicio-hero-open"
+      />
+      <div className="pointer-events-none relative z-10 flex h-full flex-col">
         <div className="flex items-start justify-between gap-3">
           <span className="inline-flex items-center gap-2 rounded-full px-3.5 py-2 text-[13px] font-bold uppercase tracking-[.08em] lg:px-[18px] lg:py-2.5 lg:text-sm" style={{ background: soft }}>
             <Heart className={cn("h-3 w-3", !sympathy && "fill-current")} aria-hidden /> {sympathy ? t("inicio.sympathy") : t("inicio.heart_pill")}
           </span>
-          <span className="grid h-[72px] w-[72px] flex-none place-items-center rounded-full bg-white shadow-crest lg:absolute lg:right-[52px] lg:top-[46px] lg:h-[164px] lg:w-[164px]" data-testid="inicio-hero-crest">
+          <span className="grid h-[72px] w-[72px] flex-none place-items-center rounded-full shadow-crest lg:absolute lg:right-[52px] lg:top-[46px] lg:h-[164px] lg:w-[164px]" style={{ background: crestPlateBg(palette) }} data-testid="inicio-hero-crest">
             <span className="lg:hidden">
               <ClubLogo src={crest ?? undefined} alt={name} clubName={clubName} size="md" />
             </span>
@@ -82,7 +91,8 @@ export function InicioHero({
           <button
             type="button"
             onClick={onProfile}
-            className="hc-press hidden h-12 items-center gap-2 rounded-full bg-white px-[22px] text-base font-bold text-[#0B0B0C] shadow-[0_8px_24px_rgba(0,0,0,.22)] lg:inline-flex"
+            tabIndex={-1}
+            className="hc-press pointer-events-auto hidden h-12 items-center gap-2 rounded-full bg-white px-[22px] text-base font-bold text-[#0B0B0C] shadow-[0_8px_24px_rgba(0,0,0,.22)] lg:inline-flex"
             data-testid="inicio-hero-profile"
           >
             {profileBusy && <Loader2 className="h-4 w-4 animate-spin" />}

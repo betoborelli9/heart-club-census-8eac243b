@@ -273,14 +273,47 @@ describe("Tela Jogos (mockup aprovado, tela 05)", () => {
     await waitFor(() => expect(state.queries.some((q) => q.table === "league_fixtures" && !q.or && !q.head && new Date(q.gte!).getTime() === new Date(2026, 9, 18).getTime())).toBe(true));
   });
 
-  it("ao trocar de dia, a página volta ao topo", async () => {
+  it("ao trocar de dia, a página NÃO pula para o topo (a faixa dos dias está na tela)", async () => {
     const spy = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
     renderPage();
     await screen.findAllByTestId("sec-league");
     spy.mockClear();
     fireEvent.click(screen.getByTestId("day-2026-10-13"));
-    await waitFor(() => expect(spy).toHaveBeenCalledWith({ top: 0, left: 0 }));
+    await new Promise((r) => setTimeout(r, 30));
+    expect(spy).not.toHaveBeenCalled();
     spy.mockRestore();
+  });
+
+  it("ao trocar de dia com a faixa fora da tela, sobe suave só até ela", async () => {
+    const spy = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    renderPage();
+    await screen.findAllByTestId("sec-league");
+    const strip = screen.getByTestId("day-strip");
+    strip.getBoundingClientRect = () => ({ top: -300 }) as DOMRect;
+    spy.mockClear();
+    fireEvent.click(screen.getByTestId("day-2026-10-13"));
+    await waitFor(() => expect(spy).toHaveBeenCalledWith(expect.objectContaining({ behavior: "smooth" })));
+    spy.mockRestore();
+  });
+
+  it("tocar no último dia da faixa (domingo seguinte) NÃO troca a semana debaixo do dedo", async () => {
+    renderPage();
+    await screen.findAllByTestId("sec-league");
+    const ids = () => Array.from(screen.getByTestId("day-strip").querySelectorAll("button")).map((b) => b.getAttribute("data-testid"));
+    const before = ids();
+    fireEvent.click(screen.getByTestId(before[7]!));
+    expect(ids()).toEqual(before);
+    expect(screen.getByTestId(before[7]!).getAttribute("aria-selected")).toBe("true");
+  });
+
+  it("deslizar o dedo na faixa dos dias rola a faixa, não troca o dia", async () => {
+    renderPage();
+    await screen.findAllByTestId("sec-league");
+    const before = screen.getByTestId("day-strip").querySelector('[aria-selected="true"]')?.getAttribute("data-testid");
+    const day = screen.getByTestId("day-2026-10-13");
+    fireEvent.touchStart(day, { touches: [{ clientX: 300, clientY: 100 }] });
+    fireEvent.touchEnd(day, { changedTouches: [{ clientX: 100, clientY: 100 }] });
+    expect(screen.getByTestId("day-strip").querySelector('[aria-selected="true"]')?.getAttribute("data-testid")).toBe(before);
   });
 
   it("lupa (celular) abre a busca de clube", async () => {

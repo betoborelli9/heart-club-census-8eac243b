@@ -55,12 +55,15 @@ export function ClubSearchSheet({
           <X className="h-5 w-5" aria-hidden />
         </button>
       </div>
-      <ResultsList
-        results={search.results}
-        loading={search.loading}
-        open={search.query.trim().length >= 3}
-        onPick={(c) => (onPick ? onPick({ name: c.name, api_id: c.api_id }) : openClub({ name: c.name, api_id: c.api_id }, tab).then((ok) => ok && onClose()))}
-      />
+      {/* a lista é "absolute top-full": precisa de um pai relativo logo abaixo do campo (senão cai depois do fim da tela) */}
+      <div className="relative" data-testid="search-results-anchor">
+        <ResultsList
+          results={search.results}
+          loading={search.loading}
+          open={search.query.trim().length >= 3}
+          onPick={(c) => (onPick ? onPick({ name: c.name, api_id: c.api_id }) : openClub({ name: c.name, api_id: c.api_id }, tab).then((ok) => ok && onClose()))}
+        />
+      </div>
       {msg && <p className="mt-3 text-sm text-hc-muted" role="status">{msg}</p>}
     </div>
   );

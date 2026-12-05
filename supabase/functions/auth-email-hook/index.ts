@@ -6,16 +6,7 @@ import {
   parseEmailWebhookPayload,
   sendLovableEmail,
 } from "@lovable.dev/email-js";
-import { renderAsync } from "npm:@react-email/components@0.0.22";
-import SignupEmail from "../_shared/email-templates/signup.tsx";
-import MagicLinkEmail from "../_shared/email-templates/magic-link.tsx";
-import RecoveryEmail from "../_shared/email-templates/recovery.tsx";
-import InviteEmail from "../_shared/email-templates/invite.tsx";
-import EmailChangeEmail from "../_shared/email-templates/email-change.tsx";
-import ReauthenticationEmail from "../_shared/email-templates/reauthentication.tsx";
-
-const SITE_NAME = "Heart Club";
-const SITE_URL = "https://www.heartclubapp.com";
+import { authEmail } from "../_shared/email/layout.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -23,52 +14,9 @@ const corsHeaders = {
     "authorization, x-client-info, apikey, content-type, x-lovable-signature, x-lovable-timestamp",
 };
 
-const subjectMap: Record<string, string> = {
-  signup: "Confirme seu cadastro no Heart Club 🧡",
-  magiclink: "Seu código de acesso ao Heart Club 🔑",
-  recovery: "Redefinir sua senha — Heart Club 🔒",
-  invite: "Você foi convidado para o Heart Club 🎉",
-  email_change: "Confirmar troca de email — Heart Club 📧",
-  reauthentication: "Seu código de verificação — Heart Club 🔐",
-};
-
-function getEmailComponent(type: string, props: Record<string, string>) {
-  const baseProps = { siteName: SITE_NAME, siteUrl: SITE_URL, ...props };
-
-  switch (type) {
-    case "signup":
-      return SignupEmail(baseProps);
-    case "magiclink":
-      return MagicLinkEmail(baseProps);
-    case "recovery":
-      return RecoveryEmail(baseProps);
-    case "invite":
-      return InviteEmail(baseProps);
-    case "email_change":
-      return EmailChangeEmail(baseProps);
-    case "reauthentication":
-      return ReauthenticationEmail(baseProps);
-    default:
-      return SignupEmail(baseProps);
-  }
-}
-
 function valueFromData(data: Record<string, unknown>, key: string): string {
   const value = data[key];
   return typeof value === "string" ? value : "";
-}
-
-function htmlToText(html: string): string {
-  return html
-    .replace(/<style[\s\S]*?<\/style>/gi, " ")
-    .replace(/<script[\s\S]*?<\/script>/gi, " ")
-    .replace(/<[^>]+>/g, " ")
-    .replace(/&nbsp;/g, " ")
-    .replace(/&amp;/g, "&")
-    .replace(/&lt;/g, "<")
-    .replace(/&gt;/g, ">")
-    .replace(/\s+/g, " ")
-    .trim();
 }
 
 Deno.serve(async (req) => {
@@ -127,15 +75,8 @@ Deno.serve(async (req) => {
       });
     }
 
-    const component = getEmailComponent(emailType, {
-      recipient,
-      confirmationUrl,
-      token,
-      newEmail,
-    });
-
-    const html = await renderAsync(component);
-    const subject = subjectMap[emailType] || "Heart Club — Verificação";
+    // visual único dos e-mails (_shared/email/layout.ts): HTML e texto puro saem juntos
+    const { subject, html, text } = authEmail(emailType, { confirmationUrl, token, newEmail });
 
     const result = await sendLovableEmail(
       {
@@ -144,7 +85,7 @@ Deno.serve(async (req) => {
         from: "Heart Club <admin@heartclubapp.com>",
         subject,
         html,
-        text: htmlToText(html),
+        text,
         purpose: "auth",
         idempotency_key: payload.run_id,
       },

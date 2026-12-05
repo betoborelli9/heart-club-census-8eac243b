@@ -830,6 +830,49 @@ function MapGrab({ mapRef }: { mapRef: React.MutableRefObject<L.Map | null> }) {
   return null;
 }
 
+/**
+ * Gestos "cooperativos" (como o Google Maps), para o mapa não prender a rolagem da página:
+ *  - celular/tablet (toque): 1 dedo ROLA A PÁGINA; 2 dedos movem e aproximam o mapa. Tentou mover com 1 dedo → aviso.
+ *    (sem arrastar de 1 dedo, o Leaflet deixa "touch-action: pan-x pan-y" no mapa: o navegador rola a página sozinho)
+ *  - computador: a rodinha rola a página; Ctrl/⌘ + rodinha aproxima o mapa. Rodinha sem Ctrl → aviso.
+ * Tocar num estado/cidade e os botões + e − continuam iguais.
+ */
+export const isCoarsePointer = () =>
+  typeof window !== "undefined" && !!window.matchMedia?.("(pointer: coarse)").matches;
+
+function MapGestures({ onHint }: { onHint: (kind: "touch" | "wheel") => void }) {
+  const map = useMap();
+  useEffect(() => {
+    const el = map.getContainer();
+    const coarse = isCoarsePointer();
+    if (coarse) map.dragging.disable();
+    map.scrollWheelZoom.disable();
+
+    const onTouchMove = (e: TouchEvent) => {
+      if (e.touches.length === 1) onHint("touch");
+    };
+    // Ctrl/⌘ + rodinha (e a "pinça" do touchpad, que chega como Ctrl + rodinha): aproxima no ponto do mouse,
+    // 1 nível por vez, e impede o zoom da página inteira. Sem Ctrl: a página rola e aparece o aviso.
+    let acc = 0;
+    const onWheel = (e: WheelEvent) => {
+      if (!(e.ctrlKey || e.metaKey)) return onHint("wheel");
+      e.preventDefault();
+      acc += e.deltaY;
+      if (Math.abs(acc) < 60) return;
+      const step = acc > 0 ? -1 : 1;
+      acc = 0;
+      map.setZoomAround(map.mouseEventToContainerPoint(e as unknown as MouseEvent), map.getZoom() + step);
+    };
+    el.addEventListener("touchmove", onTouchMove, { passive: true });
+    el.addEventListener("wheel", onWheel, { passive: false });
+    return () => {
+      el.removeEventListener("touchmove", onTouchMove);
+      el.removeEventListener("wheel", onWheel);
+    };
+  }, [map, onHint]);
+  return null;
+}
+
 function ResizeFix() {
   const map = useMap();
   useEffect(() => {
@@ -1740,6 +1783,15 @@ const MapaCalor = () => {
   const otherClub = activeClubName && !isHeart ? activeClubName : null;
   const [clubSearchOpen, setClubSearchOpen] = useState(false);
   const mapRef = useRef<L.Map | null>(null);
+  // aviso dos gestos do mapa ("use dois dedos" / "use Ctrl + rolagem"): aparece e some sozinho
+  const [gestureHint, setGestureHint] = useState<"touch" | "wheel" | null>(null);
+  const hintTimer = useRef<number>();
+  const showGestureHint = useCallback((kind: "touch" | "wheel") => {
+    setGestureHint(kind);
+    window.clearTimeout(hintTimer.current);
+    hintTimer.current = window.setTimeout(() => setGestureHint(null), 1600);
+  }, []);
+  useEffect(() => () => window.clearTimeout(hintTimer.current), []);
 
   // Mundo · <país> · Estado · Cidade: os 3 últimos levam ao lugar do torcedor (o país primeiro, depois desce)
   const pendingRef = useRef<null | "state" | "city">(null);
@@ -2031,11 +2083,12 @@ const MapaCalor = () => {
                 maxZoom={19}
                 worldCopyJump={false}
                 style={{ width: "100%", height: "100%", background: "transparent" }}
-                scrollWheelZoom={true}
+                scrollWheelZoom={false}
                 zoomControl={false}
                 attributionControl={viewMode === "world"}
               >
                 <MapGrab mapRef={mapRef} />
+                <MapGestures onHint={showGestureHint} />
                 {viewMode === "world" && (
                   <TileLayer
                     attribution="&copy; Esri &copy; OSM"
@@ -2057,6 +2110,20 @@ const MapaCalor = () => {
                   <GeoJSON key={`parent-outline-${geoKey}`} data={parentFeature} style={{ fill: false, color: "#3A3A40", weight: 1, opacity: 1, interactive: false } as any} />
                 )}
               </MapContainer>
+
+              {/* aviso dos gestos: não recebe toque (a página continua rolando por baixo) */}
+              <div
+                aria-hidden={!gestureHint}
+                className={cn(
+                  "pointer-events-none absolute inset-0 z-[600] grid place-items-center bg-black/45 px-8 text-center transition-opacity duration-hc-base",
+                  gestureHint ? "opacity-100" : "opacity-0",
+                )}
+                data-testid="map-gesture-hint"
+              >
+                <p className="font-display text-[26px] font-extrabold uppercase leading-tight text-white lg:text-[30px]" role="status">
+                  {gestureHint === "touch" ? t("heatmap.hint_two_fingers") : gestureHint === "wheel" ? t(/Mac|iPhone|iPad/.test(navigator.platform) ? "heatmap.hint_cmd_zoom" : "heatmap.hint_ctrl_zoom") : ""}
+                </p>
+              </div>
 
               {/* MAIOR CONCENTRAÇÃO */}
               {top && Number(top.votes) > 0 && (

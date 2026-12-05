@@ -1,13 +1,14 @@
 /**
  * 📁 src/components/AppNavBar.tsx
  * 🧭 Barra de baixo do CELULAR (design novo, mockup aprovado — DESIGN-SYSTEM seção 4):
- * cápsula flutuante (16 px das bordas, 20 px do fim, 72 px de altura, fundo rgba(28,28,31,.92), raio 999, sombra --shadow-nav).
+ * cápsula flutuante (16 px das bordas; no tablet, no máximo 520 px e centralizada para os ícones não ficarem espalhados; 20 px do fim, 72 px de altura, fundo rgba(28,28,31,.92), raio 999, sombra --shadow-nav).
  * 5 itens: Início, Jogos, Ranking, Mapa, Embaixador. Item ativo = pílula laranja de 56 px com ícone + nome (texto preto);
  * os outros só o ícone (24 px, traço 1.8) com nome acessível. Atrás da barra, um degradê de 130 px que não recebe clique.
  * Movimento: a pílula laranja DESLIZA até o item tocado enquanto ele estica e mostra o nome; o ícone dá um pulinho e o
  * Android vibra de leve. Tudo some com "reduzir movimento".
- * Rolar para baixo encolhe a barra (86%, encostando no fim da tela); subir um pouco, chegar ao topo/fim, trocar de
- * tela ou tocar nela a traz de volta (useCompactOnScroll). Só "scale"/"translate": a página não é recalculada.
+ * Rolar para baixo encolhe a barra (86%, encostando no fim da tela); subir um pouco, chegar ao topo/fim ou trocar de
+ * tela a traz de volta (useCompactOnScroll). Com ela pequena, UM toque no item já leva à aba (a barra não muda de
+ * tamanho no meio do toque). Só "scale"/"translate": a página não é recalculada.
  * No computador a navegação fica no cabeçalho (AppHeader). O atalho do Admin continua só para o Master.
  */
 
@@ -123,13 +124,16 @@ export default function AppNavBar() {
       />
       <nav
         ref={navRef}
-        className="hc-nav-enter hc-nav-shell fixed left-4 right-4 z-40 flex h-[72px] items-center justify-between rounded-full border border-white/[.08] px-2 shadow-nav"
+        className="hc-nav-enter hc-nav-shell fixed left-4 right-4 z-40 md:left-[max(16px,calc(50%-260px))] md:right-[max(16px,calc(50%-260px))] flex h-[72px] items-center justify-between rounded-full border border-white/[.08] px-2 shadow-nav"
         style={{ bottom: "calc(20px + env(safe-area-inset-bottom))", background: "rgba(28,28,31,.92)", backdropFilter: "blur(12px)" }}
         aria-label={t("navbar.aria")}
         data-testid="app-navbar"
         data-compact={compact ? "true" : "false"}
-        onClickCapture={compact ? expand : undefined}
-        onFocusCapture={compact ? expand : undefined}
+        // Teclado (Tab): a barra cresce ao receber foco. No toque, nada muda durante o toque (senão o ícone foge do dedo
+        // e o clique se perde); tocar num item navega direto e a troca de tela já traz a barra de volta.
+        onFocusCapture={compact ? (e) => (e.target as HTMLElement).matches?.(":focus-visible") && expand() : undefined}
+        // toque fora dos itens (bordas da cápsula) com a barra pequena: só faz crescer
+        onClick={compact ? (e) => e.target === e.currentTarget && expand() : undefined}
       >
         {/* pílula laranja: desliza até o item tocado e estica/encolhe junto com ele */}
         {activeIdx >= 0 && measured && (
@@ -146,7 +150,10 @@ export default function AppNavBar() {
             <Link
               key={to}
               to={to}
-              onClick={tapHaptic}
+              onClick={() => {
+                tapHaptic();
+                if (active) expand(); // mesma tela: a rota não muda, então a barra cresce aqui
+              }}
               aria-current={active ? "page" : undefined}
               aria-label={active ? undefined : label}
               data-active={active ? "true" : "false"}

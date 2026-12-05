@@ -136,6 +136,9 @@ export function useCompetitionGames(leagueIds: number[], range?: { from: number;
   const key = [...leagueIds].sort((a, b) => a - b).join(",");
   const rFrom = range?.from ?? null;
   const rTo = range?.to ?? null;
+  // de qual semana são os jogos em mãos: trocar de semana deixa "pending" até chegar a nova
+  const wantKey = `${rFrom}|${rTo}`; // só a troca de SEMANA conta (campeonatos chegando aos poucos não piscam a lista)
+  const [loadedKey, setLoadedKey] = useState<string | null>(null);
 
   const load = useCallback(
     async (silent = false) => {
@@ -160,6 +163,7 @@ export function useCompetitionGames(leagueIds: number[], range?: { from: number;
         if (my !== seq.current) return;
         if (error) throw error;
         setGames((data || []) as DayGame[]);
+        setLoadedKey(`${rFrom}|${rTo}`);
         setFailed(false);
       } catch {
         if (my === seq.current) setFailed(true);
@@ -174,7 +178,7 @@ export function useCompetitionGames(leagueIds: number[], range?: { from: number;
     void load(false);
   }, [load]);
 
-  return { games, loading, failed, reload: () => load(true), reloadLoud: () => load(false) };
+  return { games, loading, failed, pending: !!key && loadedKey !== wantKey, reload: () => load(true), reloadLoud: () => load(false) };
 }
 
 /** Jogos futuros guardados na agenda do time (team_fixtures_cache.payload.next), no formato da aba Jogos. */

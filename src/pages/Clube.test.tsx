@@ -294,16 +294,29 @@ describe("Página do clube — temporada completa", () => {
     expect(screen.getAllByTestId("game-row").filter((r) => r.className.includes("max-lg:hidden")).length).toBe(0);
   });
 
-  it("trocar de aba (Jogos, Chances, Simular, Elenco) volta ao topo da página", async () => {
+  it("trocar de aba com o menu à vista NÃO mexe na rolagem (a página fica onde está)", async () => {
     const spy = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
     renderAt();
     await screen.findByTestId("club-summary");
     spy.mockClear();
     fireEvent.click(screen.getByText("clube.tab_chances"));
-    expect(spy).toHaveBeenCalledWith({ top: 0, left: 0 });
-    spy.mockClear();
     fireEvent.click(screen.getByText("clube.tab_squad"));
-    expect(spy).toHaveBeenCalledWith({ top: 0, left: 0 });
+    expect(spy).not.toHaveBeenCalled();
+    expect(screen.getByTestId("club-tab-panel").className).toContain("min-h-[100svh]");
+    spy.mockRestore();
+  });
+
+  it("menu já fora da tela (rolou fundo): desliza só até o menu, nunca até o topo", async () => {
+    const spy = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+    renderAt();
+    await screen.findByTestId("club-summary");
+    const nav = screen.getByTestId("club-tabs");
+    vi.spyOn(nav, "getBoundingClientRect").mockReturnValue({ top: -300 } as DOMRect);
+    Object.defineProperty(window, "scrollY", { value: 900, configurable: true });
+    spy.mockClear();
+    fireEvent.click(screen.getByText("clube.tab_chances"));
+    expect(spy).toHaveBeenCalledWith({ top: 588, left: 0, behavior: "smooth" });
+    Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
     spy.mockRestore();
   });
 });

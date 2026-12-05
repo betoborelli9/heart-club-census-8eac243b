@@ -13,6 +13,7 @@ import { useViewedClub } from "@/contexts/ViewedClubContext";
 import { supabase } from "@/integrations/supabase/client";
 import { CLUBS_DATA } from "@/clubes-data";
 import { isMasterEmail } from "@/lib/master";
+import { NEW_ENTRY_FLOW_ENABLED } from "@/lib/entry-flow";
 import { getSimSympathies, SIM_EVENT } from "@/lib/sim-fan";
 import MasterTestPanel from "@/components/MasterTestPanel";
 import { useTranslation } from "react-i18next";
@@ -78,8 +79,9 @@ const Dashboard = () => {
   useEffect(() => {
     if (!isAuthReady || isLoading) return;
     if (!isAuthenticated) navigate("/login", { replace: true });
-    // Master Admin entra sempre, mesmo sem perfil — navega como torcedor comum.
-    else if (!profile && !isMasterAdmin) navigate("/profile-setup", { replace: true });
+    // Fluxo novo: sem a tela antiga de perfil; os dados básicos e os Termos são pedidos aqui no painel
+    // (cartões de completar o perfil). Fluxo antigo: sem perfil vai para /profile-setup (Master entra sempre).
+    else if (!NEW_ENTRY_FLOW_ENABLED && !profile && !isMasterAdmin) navigate("/profile-setup", { replace: true });
   }, [isAuthReady, isLoading, isAuthenticated, profile, isMasterAdmin, navigate]);
 
   // Nome do time do coração e do clube em exibição agora vêm do
@@ -334,7 +336,7 @@ const Dashboard = () => {
               teamName={bannerName}
               clubMeta={viewedClubMeta}
               nickname={apelido}
-              onSeeAll={() => navigate("/noticias")}
+              onSeeAll={() => navigate(`/noticias?clube=${encodeURIComponent(bannerName)}`)} // abre no time que está na tela (coração ou simpatia)
             />
             <TabelaCard
               clubName={bannerName}

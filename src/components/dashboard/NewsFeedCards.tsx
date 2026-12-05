@@ -10,7 +10,7 @@
 import { useEffect, useState } from "react";
 import { Zap, Loader2, ExternalLink, Clock, Newspaper } from "lucide-react";
 import { TeamStripes } from "@/components/TeamHeroBanner";
-import type { TeamPalette } from "@/lib/team-palette";
+import { crestPlateBg, type TeamPalette } from "@/lib/team-palette";
 import { supabase } from "@/integrations/supabase/client";
 import { useTranslationApp } from "@/hooks/useTranslationApp";
 import { ClubLogo } from "@/components/ClubLogo";
@@ -208,7 +208,7 @@ export default function NewsFeedCards({ teamName, primaryColor = "#ff6200", club
               >
                 {stripes && <TeamStripes palette={stripes} testId="news-featured-stripes" className="h-[70%] w-[46%]" />}
                 <div className="relative z-10 flex items-center gap-3">
-                  <span className="grid h-14 w-14 flex-none place-items-center rounded-full bg-white shadow-crest lg:h-16 lg:w-16">
+                  <span className="grid h-14 w-14 flex-none place-items-center rounded-full shadow-crest lg:h-16 lg:w-16" style={{ background: stripes ? crestPlateBg(stripes) : "#FFFFFF" }}>
                     <ClubLogo src={crest ?? undefined} alt={teamName || ""} clubName={teamName || undefined} className="!h-[72%] !w-[72%] object-contain" />
                   </span>
                   <span className="rounded-full px-3 py-1.5 text-[12px] font-bold uppercase tracking-[.08em]" style={{ background: "rgba(0,0,0,.22)" }}>

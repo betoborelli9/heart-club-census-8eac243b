@@ -10,7 +10,7 @@ import PartnerRequestDialog from "@/components/partner/PartnerRequestDialog";
 import { useTranslationApp } from "@/hooks/useTranslationApp";
 import { openFeedback } from "@/lib/feedback-bus";
 
-const HIDE_ROUTES = ["/", "/splash", "/login", "/verify", "/voting", "/profile-setup", "/convite", "/entrar", "/confirmar-voto", "/simpatias"];
+const HIDE_ROUTES = ["/", "/splash", "/login", "/verify", "/voting", "/profile-setup", "/convite", "/entrar", "/confirmar-voto", "/simpatias", "/auth/google"];
 
 const GlobalFooter = () => {
   const { pathname } = useLocation();

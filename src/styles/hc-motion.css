@@ -203,13 +203,13 @@
   .hc-map path:hover { filter: brightness(1.25); }
 }
 
-/* Troca de tela (View Transitions API; navegadores sem suporte trocam direto).
-   A barra de navegação recebe view-transition-name para ficar parada. */
-::view-transition-old(root) { animation: hc-page-out var(--dur-fast) var(--ease-in) both; }
-::view-transition-new(root) { animation: hc-page-in 320ms var(--ease-out) both; }
-.hc-vt-nav { view-transition-name: hc-nav; }
-@keyframes hc-page-out { to { opacity: 0; transform: translateX(-12px); } }
-@keyframes hc-page-in  { from { opacity: 0; transform: translateX(16px); } to { opacity: 1; transform: none; } }
+/* Troca do conteúdo no mesmo lugar (dia do calendário, filtro): entra do lado do gesto, curto, sem mexer na altura */
+.hc-day-swap { animation: hc-day-swap var(--dur-base) var(--ease-out) both; }
+@keyframes hc-day-swap { from { opacity: 0; transform: translateX(var(--swap-x, 16px)); } to { opacity: 1; transform: none; } }
+
+/* "Ao vivo" no botão: ponto piscando devagar */
+.hc-blink { animation: hc-blink 1.2s ease-in-out infinite; }
+@keyframes hc-blink { 0%, 100% { opacity: 1; } 50% { opacity: .4; } }
 
 /* =====================================================================
    7. MENOS MOVIMENTO (obrigatório)
@@ -238,7 +238,8 @@
    ===================================================================== */
 /* Barra encolhe ao rolar para baixo e volta ao subir (Safari/Instagram). "scale"/"translate" separados do "transform"
    para não brigar com a entrada (hc-nav-in) nem com o toque; só GPU, sem recalcular a página. */
-.hc-nav-shell { transform-origin: 50% 100%; transition: scale 360ms var(--ease-out), translate 360ms var(--ease-out); }
+/* contain: a pílula/itens mudando de largura recalculam só a barra, nunca a página */
+.hc-nav-shell { transform-origin: 50% 100%; transition: scale 360ms var(--ease-out), translate 360ms var(--ease-out); contain: layout style; }
 .hc-nav-shell[data-compact="true"] { scale: .86; translate: 0 8px; }
 .hc-nav-item { -webkit-tap-highlight-color: transparent; }
 .hc-nav-item-anim { transition: width 380ms var(--ease-out), color var(--dur-base) var(--ease-standard), transform var(--dur-base) var(--ease-spring); }

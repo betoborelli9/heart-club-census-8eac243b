@@ -9,7 +9,8 @@ vi.mock("@/integrations/supabase/client", () => ({
 }));
 
 import { greetingKey } from "@/pages/Dashboard";
-import { heroStats } from "./InicioHero";
+import { heroStats, InicioHero } from "./InicioHero";
+import { teamPalette } from "@/lib/team-palette";
 import { leadSentence } from "./RivaisCard";
 import { radarRows, leagueTitle } from "./TabelaCard";
 import { countdownParts, roundNumber } from "./ProximoJogoCard";
@@ -142,5 +143,20 @@ describe("Seus clubes", () => {
     expect(screen.getByTestId("club-heart").getAttribute("aria-pressed")).toBe("false");
     fireEvent.click(symp);
     expect(onSelect).toHaveBeenCalledWith("Palmeiras", null);
+  });
+});
+
+describe("cartão do clube no Início", () => {
+  it("tocar em qualquer parte do cartão abre a Página do clube (um alvo só, com nome para leitor de tela)", () => {
+    const onProfile = vi.fn();
+    render(
+      <InicioHero clubName="Vila Nova" palette={teamPalette({ cor_primaria: "#FF0000" })} crest={null} details={[]} stats={[]} loaded onProfile={onProfile} />,
+    );
+    const open = screen.getByTestId("inicio-hero-open");
+    expect(open.getAttribute("aria-label")).toBe("inicio.club_profile: Vila Nova");
+    fireEvent.click(open);
+    expect(onProfile).toHaveBeenCalledTimes(1);
+    // o botão "Perfil do clube" do computador continua e não vira uma 2ª parada no Tab
+    expect(screen.getByTestId("inicio-hero-profile").getAttribute("tabindex")).toBe("-1");
   });
 });

@@ -13,7 +13,6 @@ import { useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
 import { toast } from "sonner";
 import { Loader2, Mail } from "lucide-react";
-import { Button } from "@/components/ui/button";
 import { useTranslationApp } from "@/hooks/useTranslationApp";
 import i18n from "@/i18n";
 
@@ -104,25 +103,22 @@ const Verify = () => {
   }, []);
 
   return (
-    <div className="flex min-h-screen items-center justify-center bg-background px-4">
-      <div className="w-full max-w-sm text-center space-y-6">
-        <Mail className="mx-auto w-12 h-12 text-primary" />
-        <div className="space-y-2">
-          <h2 className="text-2xl font-bold">{t("auth.verify.validating")}</h2>
-          <p className="text-sm text-muted-foreground">{t("auth.verify.checking")}</p>
-        </div>
-        <Button
+    <div className="flex min-h-screen items-center justify-center bg-hc-bg px-5 text-hc-text">
+      <div className="w-full max-w-sm rounded-card-lg border border-white/[.07] bg-hc-surface px-6 py-10 text-center">
+        <span className="mx-auto grid h-16 w-16 place-items-center rounded-full bg-hc-surface-2 text-hc-orange">
+          <Mail className="h-7 w-7" strokeWidth={1.8} aria-hidden />
+        </span>
+        <h2 className="mt-5 font-display text-[30px] font-extrabold uppercase leading-none">{t("auth.verify.validating")}</h2>
+        <p className="mt-2 text-[16px] text-hc-text-2">{t("auth.verify.checking")}</p>
+        <button
+          type="button"
           onClick={handleConfirm}
           disabled={loading || !token}
-          className="w-full h-12 font-bold btn-orange-gradient rounded-xl"
+          className="hc-press mt-6 flex h-[52px] w-full items-center justify-center gap-2 rounded-full bg-hc-orange text-[16px] font-bold text-hc-on-orange disabled:opacity-60"
         >
-          {loading ? (
-            <Loader2 className="w-5 h-5 mr-2 animate-spin" />
-          ) : (
-            <Mail className="w-5 h-5 mr-2" />
-          )}
+          {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : <Mail className="h-5 w-5" aria-hidden />}
           {t("auth.verify.validating")}
-        </Button>
+        </button>
       </div>
     </div>
   );
