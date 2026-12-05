@@ -1,11 +1,12 @@
 /**
  * PROJETO: Heart Club
  * ARQUIVO: supabase/functions/heart-club-auth/index.ts
- * DESCRIÇÃO: Disparo de e-mail com Design Premium (Dark Mode).
- * STATUS: Produção - Visual Atualizado
+ * DESCRIÇÃO: Envia o link de acesso por e-mail (visual único em _shared/email/layout.ts).
+ * Remetente: variável EMAIL_FROM (padrão admin@heartclubapp.com até o domínio votenoseutime.com.br ser verificado).
  */
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { DEFAULT_FROM, DEFAULT_REPLY_TO, MAGIC_LINK_SUBJECT, SITE_URL, magicLinkEmail } from '../_shared/email/layout.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -13,10 +14,9 @@ const corsHeaders = {
 }
 
 const resolveRedirectOrigin = (origin?: string) => {
-  const fallback = 'https://votenoseutime.com.br'
-
+  // Padrão: o endereço oficial (www), sem pulo de redirecionamento no link do e-mail.
+  const fallback = SITE_URL
   if (!origin) return fallback
-
   try {
     const url = new URL(origin)
     const isLovablePreview = url.hostname.endsWith('.lovableproject.com') || url.hostname.endsWith('.lovable.app')
@@ -24,14 +24,15 @@ const resolveRedirectOrigin = (origin?: string) => {
     const isVoteDomain =
       url.hostname === 'votenoseutime.com.br' || url.hostname === 'www.votenoseutime.com.br' ||
       url.hostname === 'votenoseuclube.com.br' || url.hostname === 'www.votenoseuclube.com.br'
-
     if (url.protocol === 'https:' && (isLovablePreview || isHeartClubDomain || isVoteDomain)) {
-      return url.origin
+      // votenoseutime sem www redireciona para o www: o link já sai no endereço final
+      return url.hostname === 'votenoseutime.com.br' ? SITE_URL : url.origin
     }
+    // Teste local (o link do e-mail volta para a máquina de quem pediu)
+    if (url.protocol === 'http:' && (url.hostname === 'localhost' || url.hostname === '127.0.0.1')) return url.origin
   } catch {
     return fallback
   }
-
   return fallback
 }
 
@@ -108,7 +109,8 @@ Deno.serve(async (req) => {
       }
     }
 
-    // --- DISPARO COM DESIGN PREMIUM ---
+    // --- DISPARO (visual único dos e-mails: _shared/email/layout.ts) ---
+    const { html, text } = magicLinkEmail(accessUrl, 15)
     const emailRes = await fetch('https://api.resend.com/emails', {
       method: 'POST',
       headers: {
@@ -116,52 +118,13 @@ Deno.serve(async (req) => {
         'Authorization': `Bearer ${RESEND_API_KEY}`
       },
       body: JSON.stringify({
-        from: 'Heart Club <admin@heartclubapp.com>',
+        from: Deno.env.get('EMAIL_FROM') || DEFAULT_FROM,
+        reply_to: Deno.env.get('EMAIL_REPLY_TO') || DEFAULT_REPLY_TO,
         to: [normalizedEmail],
-        subject: '⚽ Seu acesso ao Global Fan Census - Heart Club',
-        html: `
-          <div style="background-color: #000000; padding: 40px 10px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #ffffff;">
-            <div style="max-width: 480px; margin: 0 auto; background-color: #121212; border-radius: 20px; padding: 40px; border: 1px solid #222; text-align: center;">
-
-              <img src="https://heartclubapp.com/logo.png" alt="Heart Club" width="120" style="display: block; margin: 0 auto 24px auto; max-width: 120px; height: auto;" />
-
-              <h1 style="color: #ff4500; font-size: 26px; margin-bottom: 10px; font-weight: 800; letter-spacing: -0.5px; font-style: italic;">
-                HEART CLUB
-              </h1>
-
-              <p style="font-size: 16px; line-height: 1.5; color: #a1a1aa; margin-bottom: 30px;">
-                O maior censo de torcidas do mundo convida você para registrar sua paixão.
-              </p>
-
-              <div style="margin: 40px 0;">
-                <a href="${accessUrl}"
-                   style="background: #ff4500;
-                          color: #ffffff;
-                          padding: 16px 36px;
-                          text-decoration: none;
-                          border-radius: 999px;
-                          font-weight: 800;
-                          font-style: italic;
-                          font-size: 16px;
-                          display: inline-block;
-                          text-transform: uppercase;
-                          letter-spacing: 0.5px;">
-                   ENTRAR NO HEART CLUB
-                </a>
-              </div>
-
-              <p style="font-size: 13px; color: #52525b; line-height: 1.6; margin-top: 40px;">
-                Vote no seu clube do coração e em até 4 clubes de simpatia. Ajude a mapear a maior base de dados de torcedores do planeta.
-              </p>
-
-              <div style="margin-top: 30px; border-top: 1px solid #222; padding-top: 20px;">
-                <p style="font-size: 11px; color: #3f3f46;">
-                  Este link expira em 15 minutos e é de uso único.
-                </p>
-              </div>
-            </div>
-          </div>
-        `
+        subject: MAGIC_LINK_SUBJECT,
+        html,
+        text,
+        tags: [{ name: 'tipo', value: 'link_de_acesso' }],
       })
     })
 

@@ -14,8 +14,7 @@
 import { serve } from "https://deno.land/std@0.190.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2.45.0";
 import { sendLovableEmail } from "@lovable.dev/email-js";
-import { renderAsync } from "npm:@react-email/components@0.0.22";
-import CampaignEmail from "../_shared/email-templates/campaign.tsx";
+import { campaignEmail } from "../_shared/email/layout.ts";
 
 const MASTER_EMAIL = "betoborelli9@gmail.com";
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL")!;
@@ -77,8 +76,8 @@ serve(async (req) => {
       try {
         const runId = `campaign-${Date.now()}-${i}-${Math.random().toString(36).slice(2, 8)}`;
         const trackingPixelUrl = `${SUPABASE_URL}/functions/v1/track-email-open?id=${runId}`;
-        const component = CampaignEmail({ bodyLines: lines, trackingPixelUrl });
-        const html = await renderAsync(component);
+        // visual único dos e-mails (_shared/email/layout.ts): HTML e texto puro saem juntos
+        const { html, text } = campaignEmail(lines, trackingPixelUrl);
 
         await admin.from("email_campaign_sends").insert({
           id: runId,
@@ -95,7 +94,7 @@ serve(async (req) => {
             from: "Heart Club <admin@heartclubapp.com>",
             subject,
             html,
-            text: lines.join("\n\n"),
+            text,
             purpose: "marketing",
             idempotency_key: runId,
           },

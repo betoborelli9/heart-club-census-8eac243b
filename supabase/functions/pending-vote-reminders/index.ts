@@ -8,45 +8,15 @@
  */
 
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
+import { DEFAULT_FROM, DEFAULT_REPLY_TO, SITE_URL, pendingVoteReminderEmail, reminderSubject } from '../_shared/email/layout.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
-const SITE_ORIGIN = 'https://votenoseutime.com.br'
+const SITE_ORIGIN = SITE_URL
 const REMINDER_TOKEN_TTL_MS = 7 * 24 * 60 * 60 * 1000 // o link do lembrete vale por 7 dias
-
-const escapeHtml = (s: string) =>
-  s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;')
-
-const buildEmail = (club: string, accessUrl: string) => {
-  const safeClub = escapeHtml(club)
-  return `
-    <div style="background-color: #000000; padding: 40px 10px; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif; color: #ffffff;">
-      <div style="max-width: 480px; margin: 0 auto; background-color: #121212; border-radius: 20px; padding: 40px; border: 1px solid #222; text-align: center;">
-        <img src="https://heartclubapp.com/logo.png" alt="Heart Club" width="120" style="display: block; margin: 0 auto 24px auto; max-width: 120px; height: auto;" />
-        <h1 style="color: #ff4500; font-size: 24px; margin-bottom: 10px; font-weight: 800; letter-spacing: -0.5px; font-style: italic;">
-          Seu voto no ${safeClub} está esperando
-        </h1>
-        <p style="font-size: 16px; line-height: 1.5; color: #a1a1aa; margin-bottom: 30px;">
-          Falta só um toque para confirmar o seu voto e entrar para a torcida.
-        </p>
-        <div style="margin: 36px 0;">
-          <a href="${accessUrl}"
-             style="background: #ff4500; color: #ffffff; padding: 16px 36px; text-decoration: none; border-radius: 999px; font-weight: 800; font-style: italic; font-size: 16px; display: inline-block; text-transform: uppercase; letter-spacing: 0.5px;">
-             Toque para confirmar
-          </a>
-        </div>
-        <div style="margin-top: 30px; border-top: 1px solid #222; padding-top: 20px;">
-          <p style="font-size: 11px; color: #52525b; line-height: 1.6;">
-            Este é um lembrete único: você começou a votar no Heart Club e não chegamos a confirmar o seu voto.
-            O link vale por 7 dias e é de uso único. Se não foi você, é só ignorar este e-mail.
-          </p>
-        </div>
-      </div>
-    </div>`
-}
 
 Deno.serve(async (req) => {
   if (req.method === 'OPTIONS') {
@@ -72,7 +42,7 @@ Deno.serve(async (req) => {
     if (dueError) throw new Error(`pending_votes_due: ${dueError.message}`)
 
     const rows = (due ?? []) as { id: string; email: string; clube_nome: string; pv: string | null }[]
-    const preview = rows.map((r) => ({ id: r.id, email: r.email, club: r.clube_nome, subject: `Seu voto no ${r.clube_nome} está esperando` }))
+    const preview = rows.map((r) => ({ id: r.id, email: r.email, club: r.clube_nome, subject: reminderSubject(r.clube_nome) }))
     if (dryRun) return json(trusted ? { dry_run: true, due: rows.length, preview } : { dry_run: true, due: rows.length })
 
     let sent = 0
@@ -92,14 +62,18 @@ Deno.serve(async (req) => {
         const pv = row.pv && /^[A-Za-z0-9_-]+$/.test(row.pv) && row.pv.length <= 1800 ? `&pv=${row.pv}` : ''
         const accessUrl = `${SITE_ORIGIN}/voting?token=${token}${pv}`
 
+        const { html, text } = pendingVoteReminderEmail(row.clube_nome, accessUrl)
         const emailRes = await fetch('https://api.resend.com/emails', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${RESEND_API_KEY}` },
           body: JSON.stringify({
-            from: 'Heart Club <admin@heartclubapp.com>',
+            from: Deno.env.get('EMAIL_FROM') || DEFAULT_FROM,
+            reply_to: Deno.env.get('EMAIL_REPLY_TO') || DEFAULT_REPLY_TO,
             to: [row.email],
-            subject: `Seu voto no ${row.clube_nome} está esperando`,
-            html: buildEmail(row.clube_nome, accessUrl),
+            subject: reminderSubject(row.clube_nome),
+            html,
+            text,
+            tags: [{ name: 'tipo', value: 'lembrete_voto' }],
           }),
         })
         if (!emailRes.ok) throw new Error(`resend: ${emailRes.status} ${await emailRes.text()}`)
