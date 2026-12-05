@@ -44,7 +44,8 @@ interface UserContextType {
   realUser: User | null;
   signOut: () => Promise<void>;
   refreshProfile: () => Promise<void>;
-  updateProfile: (data: Partial<Profile>) => Promise<void>;
+  /** grava no perfil; devolve o erro (quem precisa avisar o torcedor confere, os outros podem ignorar) */
+  updateProfile: (data: Partial<Profile>) => Promise<{ error: unknown | null }>;
 }
 
 type ProfileUpdate = Partial<Profile> & { faixa_etaria?: string };
@@ -270,12 +271,12 @@ export function UserProvider({ children }: { children: ReactNode }) {
         } as User)
       : user;
 
-  const updateProfile = async (data: Partial<Profile>) => {
-    if (!user) return;
+  const updateProfile = async (data: Partial<Profile>): Promise<{ error: unknown | null }> => {
+    if (!user) return { error: new Error("sem_login") };
     if (simActive) {
       // simulação nunca grava no banco: o que o "torcedor novo" preenche fica só na memória da aba
       mergeSimPatch(data as Record<string, any>);
-      return;
+      return { error: null };
     }
 
     // Calculate faixa_etaria if birthdate provided
@@ -292,6 +293,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
     if (!error) {
       setProfile(await withAuthTimeout(fetchProfile(user.id), profile));
     }
+    return { error: error ?? null };
   };
 
   // Perfil é considerado completo quando o usuário preencheu os campos

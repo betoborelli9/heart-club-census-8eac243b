@@ -3,10 +3,12 @@
  * [DESCRIÇÃO]: Tela "Gerenciar meus Dados" — direitos do titular (LGPD).
  * Solicita exclusão de conta via RPC request_account_deletion (status pending_deletion).
  * Visual novo (03/12/2026): mesmos textos, mesmos e-mails e a mesma pergunta "Tem certeza?" antes de pedir.
+ * "Seu nome" (05/12/2026): o torcedor corrige o nome que veio do Google/e-mail (direito de correção da LGPD).
  */
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Navigate, useNavigate } from "react-router-dom";
-import { ArrowLeft, ShieldCheck, AlertTriangle, Loader2, Mail, Download, ChevronRight, CheckCircle2 } from "lucide-react";
+import { ArrowLeft, ShieldCheck, AlertTriangle, Loader2, Mail, Download, ChevronRight, CheckCircle2, UserRound } from "lucide-react";
+import { checkDisplayName, DISPLAY_NAME_ERRORS, DISPLAY_NAME_MAX } from "@/lib/display-name";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent,
   AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle, AlertDialogTrigger,
@@ -14,6 +16,80 @@ import {
 import { useUser } from "@/contexts/UserContext";
 import { useToast } from "@/hooks/use-toast";
 import { supabase } from "@/integrations/supabase/client";
+
+/** Cartão "Seu nome": o nome que aparece no perfil, na lista de embaixadores, nos convites e nos e-mails. */
+function DisplayNameCard() {
+  const { profile, updateProfile } = useUser() as any;
+  const { toast } = useToast();
+  const current = ((profile?.nome_exibicao as string | null) || "").trim();
+  const [value, setValue] = useState(current);
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  // o perfil pode chegar depois da tela: preenche com o nome atual se o torcedor ainda não digitou nada
+  useEffect(() => setValue((v) => (v ? v : current)), [current]);
+
+  const check = checkDisplayName(value);
+  const changed = check.ok ? check.value !== current : value.trim() !== current;
+
+  const save = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (check.ok === false) return setError(DISPLAY_NAME_ERRORS[check.reason]);
+    if (!changed) return;
+    setSaving(true);
+    setError(null);
+    const { error: err } = (await updateProfile({ nome_exibicao: check.value })) ?? { error: null };
+    setSaving(false);
+    if (err) return setError("Não foi possível salvar agora. Tente de novo em instantes.");
+    setValue(check.value);
+    toast({ title: "Nome atualizado", description: `Agora você aparece como ${check.value}.` });
+  };
+
+  return (
+    <section className="hc-reveal rounded-card-lg border border-white/[.07] bg-hc-surface p-[22px] lg:col-span-2 lg:p-8" data-testid="privacy-name">
+      <span className="grid h-12 w-12 place-items-center rounded-full bg-hc-surface-2 text-hc-orange">
+        <UserRound className="h-5 w-5" aria-hidden />
+      </span>
+      <h2 className="mt-4 font-display text-[22px] font-bold uppercase lg:text-[24px]">Seu nome</h2>
+      <p className="mt-1.5 text-[15px] leading-relaxed text-hc-muted">
+        Aparece no seu perfil, na lista de embaixadores, nos convites que você envia e nos e-mails do Heart Club.
+      </p>
+      <form onSubmit={save} className="mt-5 flex flex-col gap-3 sm:flex-row sm:items-start" noValidate>
+        <div className="min-w-0 flex-1">
+          <label htmlFor="display-name" className="sr-only">Seu nome</label>
+          <input
+            id="display-name"
+            value={value}
+            onChange={(e) => {
+              setValue(e.target.value);
+              setError(null);
+            }}
+            maxLength={DISPLAY_NAME_MAX + 10}
+            autoComplete="name"
+            placeholder="Como você quer ser chamado"
+            aria-invalid={!!error}
+            aria-describedby={error ? "display-name-error" : undefined}
+            className="h-[52px] w-full rounded-full border border-white/[.08] bg-hc-surface-2 px-5 text-[16px] text-hc-text placeholder:text-hc-muted focus:border-hc-orange focus:outline-none aria-[invalid=true]:border-hc-red"
+            data-testid="display-name-input"
+          />
+          {error && (
+            <p id="display-name-error" role="alert" className="mt-2 px-2 text-[14px] font-semibold text-hc-red-text" data-testid="display-name-error">
+              {error}
+            </p>
+          )}
+        </div>
+        <button
+          type="submit"
+          disabled={saving || !changed}
+          className="hc-press inline-flex h-[52px] flex-none items-center justify-center gap-2 rounded-full bg-hc-orange px-7 text-[16px] font-bold text-hc-bg disabled:opacity-40"
+          data-testid="display-name-save"
+        >
+          {saving && <Loader2 className="h-4 w-4 animate-spin" aria-hidden />}
+          Salvar
+        </button>
+      </form>
+    </section>
+  );
+}
 
 const PrivacyManagement = () => {
   const navigate = useNavigate();
@@ -75,6 +151,8 @@ const PrivacyManagement = () => {
         </div>
 
         <div className="mt-6 grid grid-cols-1 gap-5 lg:mt-10 lg:grid-cols-2 lg:items-start lg:gap-7">
+          <DisplayNameCard />
+
           {/* Direitos do titular */}
           <section className="hc-reveal rounded-card-lg border border-white/[.07] bg-hc-surface p-[22px] lg:p-8" data-testid="privacy-rights">
             <span className="grid h-12 w-12 place-items-center rounded-full bg-hc-surface-2 text-hc-orange">

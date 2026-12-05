@@ -25,7 +25,7 @@ export type SubmitVoteArgs = {
   profile: ProfileLike;
   heartClub: ClubSearchResult;
   sympathyClubs: ClubSearchResult[];
-  updateProfile: (data: any) => Promise<void>;
+  updateProfile: (data: any) => Promise<unknown>;
   refreshProfile: () => Promise<void>;
 };
 
