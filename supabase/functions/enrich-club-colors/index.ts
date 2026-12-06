@@ -343,6 +343,26 @@ serve(async (req) => {
     const tentouAgora =
       !!existing?.atualizado_em && Date.now() - new Date(existing.atualizado_em).getTime() < 10 * 60 * 1000;
     if (existing && (existing.api_id || existing.escudo_url) && (!semCor || tentouAgora)) {
+      // Sem cor mas COM escudo já cadastrado: as cores do próprio escudo são baratas (sem IA) e via
+      // rápida — era o caso do Goiânia (escudo Wikimedia com cores legíveis, cor_primaria nula):
+      // não devolver o cache sem cor sem ao menos tentar o escudo que já está no cadastro.
+      if (semCor && existing.escudo_url) {
+        const doEscudo = dedupeHex(await colorsFromCrest(existing.escudo_url));
+        if (doEscudo.length) {
+          const payloadCrest: Record<string, unknown> = {
+            cor_primaria: doEscudo[0] || null,
+            cor_secundaria: doEscudo[1] || null,
+            cor_terciaria: doEscudo[2] || null,
+            cores_fonte: "escudo",
+            cores_confianca: "baixa",
+            atualizado_em: new Date().toISOString(),
+          };
+          const { data: upd } = await supabase.from("clubes_cache").update(payloadCrest).eq("id", existing.id).select("*").single();
+          return new Response(JSON.stringify({ success: true, club: upd ?? { ...existing, ...payloadCrest }, source: "cache-escudo" }), {
+            headers: { ...corsHeaders, "Content-Type": "application/json" },
+          });
+        }
+      }
       return new Response(JSON.stringify({ success: true, club: existing, source: "cache" }), {
         headers: { ...corsHeaders, "Content-Type": "application/json" },
       });
@@ -399,7 +419,11 @@ serve(async (req) => {
     // CONFERÊNCIA COM O ESCUDO: a IA/Google pode errar (clube pequeno ou de mercado remoto).
     // O escudo é a prova visual: cor da IA que NÃO aparece no escudo é trocada pela cor que
     // aparece nele. Sem nenhuma cor da IA, usa só as do escudo.
-    const doEscudo = dedupeHex(await colorsFromCrest(team.logo));
+    let doEscudo = dedupeHex(await colorsFromCrest(team.logo));
+    if (!doEscudo.length && existing?.escudo_url) {
+      // Sem cor no escudo da API: tenta o escudo que já está no cadastro (ex.: Wikimedia).
+      doEscudo = dedupeHex(await colorsFromCrest(existing.escudo_url));
+    }
     const dist = (a: string, b: string) => {
       const p = (h: string) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
       const x = p(a), y = p(b);
