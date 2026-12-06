@@ -16,7 +16,7 @@
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams, Link } from "react-router-dom";
-import { Check, CheckCircle2, ChevronLeft, ChevronRight, Loader2, Lock, Mail, Search, Users } from "lucide-react";
+import { Check, CheckCircle2, ChevronLeft, Loader2, Lock, Mail, Search, Users } from "lucide-react";
 import { useUser } from "@/contexts/UserContext";
 import { supabase } from "@/integrations/supabase/client";
 import { useToast } from "@/hooks/use-toast";
@@ -35,7 +35,7 @@ import {
 } from "@/lib/entry-flow";
 import { buildChromeIntentUrl, detectInAppBrowser } from "@/lib/in-app-browser";
 import { GoogleIcon } from "@/components/GoogleIcon";
-import { buildGoogleAuthUrl, googleClientId } from "@/lib/google-identity";
+import { useTeamPalette } from "@/hooks/useTeamPalette";
 import { isSimActive, startSim } from "@/lib/sim-fan";
 import type { ClubSearchResult } from "@/lib/search-clubs";
 import { ClubLogo } from "@/components/ClubLogo";
@@ -101,6 +101,9 @@ const Entrar = () => {
   // Simpatias não são mais pedidas aqui (ficam para o painel); só preserva as que vierem num link antigo.
   const sympathies = useMemo<ClubSearchResult[]>(() => linkVote?.sympathies ?? [], [linkVote]);
   const heartSearch = useClubSearch();
+  // Cores do clube escolhido vindas do cadastro (clubes_cache/club_colors/enriquecimento): o cartão "Seu voto"
+  // não pode ficar laranja só porque o resultado da busca (API) veio sem cor — regra do dono p/ qualquer clube.
+  const fetchedTeam = useTeamPalette(heartClub?.name);
   const simStarted = useRef(false);
   const autoGoogleStarted = useRef(false);
 
@@ -175,22 +178,19 @@ const Entrar = () => {
     return () => clearTimeout(timer);
   }, [stage, finishIntro]);
 
-  // Design novo (tela 01): tocar num time só MARCA a escolha. O voto segue no botão "Votar no <Time>".
+  // Sem segundo botão (regra restaurada do site antigo): tocar no time já abre, na mesma tela (/entrar),
+  // as opções de entrar — Google ou link por e-mail. O torcedor novo não pode precisar adivinhar um
+  // botão "Votar no <Time>" depois de tocar no clube.
   const pickHeart = (club: ClubSearchResult) => {
     heartSearch.reset();
-    if (!sim) trackEntry("toque_time", originId);
-    setHeartClub(club);
-  };
-
-  // Botão "Votar no <Time>": vai para "Confirme que é você" (tela 02), com o Google e o link por e-mail.
-  const goVote = () => {
-    if (!heartClub) return;
     // Já logado e sem voto (caso raro): sem o aviso dos Termos na tela, vai pela confirmação normal.
     if (!sim && isAuthenticated) {
-      savePendingVote(heartClub, []);
+      savePendingVote(club, []);
       navigate("/confirmar-voto", { replace: true });
       return;
     }
+    if (!sim) trackEntry("toque_time", originId);
+    setHeartClub(club);
     setStage("login");
     window.scrollTo?.({ top: 0 });
   };
@@ -217,16 +217,9 @@ const Entrar = () => {
     }
     setBusy("google");
     trackEntry("google_iniciado", originId);
-    // Caminho direto (o Google mostra o nosso domínio, não o do Supabase): volta em /auth/google.
-    const clientId = googleClientId();
-    if (clientId) {
-      try {
-        window.location.assign(await buildGoogleAuthUrl(window.location.origin, clientId, language));
-        return;
-      } catch (err) {
-        console.error("[ENTRAR] login direto do Google indisponível, usando o caminho do Supabase", err);
-      }
-    }
+    // Login pelo Supabase (caminho antigo, que sempre funcionou). O caminho direto pelo Google
+    // (/auth/google) ficou desligado: depende de redirect/client-id configurados no Google Cloud e
+    // travava o voto se estivessem errados — funcional tem que estar impecável primeiro.
     const { error } = await supabase.auth.signInWithOAuth({
       provider: "google",
       options: { redirectTo: `${window.location.origin}/` },
@@ -419,7 +412,7 @@ const Entrar = () => {
   const titleHead = titleWords.length >= 3 ? titleWords.slice(0, -2).join(" ") + " " : "";
   const titleTail = titleWords.length >= 3 ? titleWords.slice(-2).join(" ") : t("entrar.pick_title");
   const clubLabel = clubDisplayName(heartClub?.name);
-  const clubPalette = teamPalette(heartClub); // mesmas cores e 3 listras do banner do Painel/Ranking/Embaixador
+  const clubPalette = fetchedTeam.palette.hasColors ? fetchedTeam.palette : teamPalette(heartClub); // cor principal no cartão, secundárias nas 3 listras
 
   // Logo do Heart Club (o original, sempre) + idioma
   const brand = <img src={logo} alt="Heart Club" className="h-12 w-12 object-contain mix-blend-screen" data-testid="entrar-logo" />;
@@ -443,7 +436,7 @@ const Entrar = () => {
       >
         <TeamStripes palette={clubPalette} testId="entrar-vote-stripes" />
         <div className="relative z-10 h-[58px] w-[58px] flex-none rounded-full p-1.5 shadow-crest lg:h-[110px] lg:w-[110px] lg:p-[13px]" style={{ background: crestPlateBg(clubPalette) }}>
-          <ClubLogo src={heartClub.logo} alt={t("entrar.crest_alt", { club: clubLabel })} clubName={heartClub.name} size="md" className="h-full w-full sm:h-full sm:w-full" />
+          <ClubLogo src={fetchedTeam.crest || heartClub.logo} alt={t("entrar.crest_alt", { club: clubLabel })} clubName={heartClub.name} size="md" className="h-full w-full sm:h-full sm:w-full" />
         </div>
         <div className="relative z-10 min-w-0 flex-1" data-testid="entrar-chosen-club">
           <div className="text-xs font-semibold uppercase tracking-[.06em] opacity-90 lg:text-sm">{t("entrar.your_vote")}</div>
@@ -544,22 +537,8 @@ const Entrar = () => {
     </>
   );
 
-  // ── TELA 01 · ENTRADA: escolher o time (tocar só marca; o botão vota)
+  // ── TELA 01 · ENTRADA: escolher o time (tocar no time já abre as opções de entrar — sem segundo botão)
   if (pickLayout) {
-    const voteButton = (extra: string, testId: string) => (
-      <button
-        type="button"
-        onClick={goVote}
-        disabled={!heartClub}
-        data-testid={testId}
-        className={`hc-press flex w-full items-center justify-center gap-2 rounded-full font-bold transition-colors ${
-          heartClub ? "bg-hc-orange text-hc-on-orange" : "cursor-not-allowed bg-hc-surface-3 text-hc-muted"
-        } ${extra}`}
-      >
-        {heartClub ? t("entrar.vote_for", { club: clubLabel }) : t("entrar.choose_team")}
-        {heartClub && <ChevronRight className="h-[18px] w-[18px]" strokeWidth={2.2} aria-hidden />}
-      </button>
-    );
     return (
       <div className="min-h-screen w-full max-w-full overflow-x-hidden bg-hc-bg text-hc-text" data-testid="entrar-pick">
         <header className="mx-auto flex max-w-container items-center justify-between px-5 pt-4 lg:px-8 lg:pt-5">
@@ -576,7 +555,7 @@ const Entrar = () => {
           </div>
         </header>
 
-        <main className="mx-auto max-w-container px-5 pb-[170px] pt-4 lg:flex lg:flex-wrap lg:items-center lg:gap-12 lg:px-8 lg:pb-0 lg:pt-10">
+        <main className="mx-auto max-w-container px-5 pb-[110px] pt-4 lg:flex lg:flex-wrap lg:items-center lg:gap-12 lg:px-8 lg:pb-0 lg:pt-10">
           <section className="min-w-0 lg:flex-[1_1_440px]">
             <StepIndicator step={1} label={t("entrar.step", { n: 1 })} />
             <h1 className="mt-3 font-display text-[42px] font-extrabold uppercase leading-[.95] lg:mt-5 lg:text-[96px] lg:leading-[.9]">
@@ -637,16 +616,13 @@ const Entrar = () => {
             )}
 
             <PopularClubs onPick={pickHeart} selectedId={heartClub?.id ?? null} onLoaded={setPopularIds} />
-
-            {voteButton("mt-[22px] hidden h-[58px] text-[17px] lg:flex", "entrar-vote-button-desktop")}
           </section>
         </main>
         {footer}
 
-        {/* barra de ação fixa (celular) */}
-        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/[.07] bg-hc-bg px-5 pt-4 lg:hidden" style={{ paddingBottom: "calc(24px + env(safe-area-inset-bottom))" }}>
-          {voteButton("h-14 text-base", "entrar-vote-button")}
-          <p className="mt-3 text-center text-sm text-hc-muted">
+        {/* barra fixa (celular): só o atalho "já votei" — o voto não tem segundo botão */}
+        <div className="fixed inset-x-0 bottom-0 z-40 border-t border-white/[.07] bg-hc-bg px-5 pt-3.5 lg:hidden" style={{ paddingBottom: "calc(14px + env(safe-area-inset-bottom))" }}>
+          <p className="text-center text-sm text-hc-muted">
             {t("entrar.already_voted")}{" "}
             <button type="button" onClick={() => setSigninMode(true)} className="font-semibold text-hc-orange-text">
               {t("entrar.signin_link")}

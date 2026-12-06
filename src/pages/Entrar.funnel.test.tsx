@@ -31,6 +31,7 @@ vi.mock("@/components/entrar/ClubSearchBox", () => ({
 }));
 vi.mock("@/lib/entry-flow", async (orig) => ({ ...(await orig<typeof import("@/lib/entry-flow")>()), NEW_ENTRY_FLOW_ENABLED: true }));
 
+vi.mock("@/hooks/useTeamPalette", () => ({ useTeamPalette: () => ({ palette: { hasColors: false }, crest: null }) }));
 import Entrar from "./Entrar";
 
 const CHROME = "Mozilla/5.0 (Linux; Android 13; SM-A546E) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Mobile Safari/537.36";
@@ -68,7 +69,7 @@ describe("Entrar — contador de passos da entrada", () => {
     renderEntrar();
     expect(steps()).toEqual(["abriu"]);
     fireEvent.click(await screen.findByText("escolher-vila-nova"));
-    fireEvent.click(screen.getByTestId("entrar-vote-button")); // design novo: tocar só marca, o botão "Votar no <Time>" segue
+    // tocar no clube já abre as opções de entrar (sem segundo botão)
     await screen.findByTestId("entrar-chosen-club");
     expect(steps()).toEqual(["abriu", "toque_time"]);
     for (const r of inserts) expect(Object.keys(r).sort()).toEqual(["p_etapa", "p_in_app", "p_origem_id", "p_plataforma", "p_visitor_id"]);
@@ -84,7 +85,7 @@ describe("Entrar — contador de passos da entrada", () => {
   it("Chrome normal: tocar no Google registra 'toque_google' e 'google_iniciado'", async () => {
     renderEntrar();
     fireEvent.click(await screen.findByText("escolher-vila-nova"));
-    fireEvent.click(screen.getByTestId("entrar-vote-button")); // design novo: tocar só marca, o botão "Votar no <Time>" segue
+    // tocar no clube já abre as opções de entrar (sem segundo botão)
     await screen.findByTestId("entrar-chosen-club");
     fireEvent.click(screen.getByText("entrar.google"));
     await vi.waitFor(() => expect(signInWithOAuth).toHaveBeenCalled());
@@ -96,7 +97,7 @@ describe("Entrar — contador de passos da entrada", () => {
     uaSpy.mockReturnValue(ANDROID_INSTAGRAM);
     renderEntrar();
     fireEvent.click(await screen.findByText("escolher-vila-nova"));
-    fireEvent.click(screen.getByTestId("entrar-vote-button")); // design novo: tocar só marca, o botão "Votar no <Time>" segue
+    // tocar no clube já abre as opções de entrar (sem segundo botão)
     await screen.findByTestId("entrar-chosen-club");
     const original = window.location;
     const hrefs: string[] = [];
@@ -126,7 +127,7 @@ describe("Entrar — contador de passos da entrada", () => {
     uaSpy.mockReturnValue(IPHONE_INSTAGRAM);
     renderEntrar();
     fireEvent.click(await screen.findByText("escolher-vila-nova"));
-    fireEvent.click(screen.getByTestId("entrar-vote-button")); // design novo: tocar só marca, o botão "Votar no <Time>" segue
+    // tocar no clube já abre as opções de entrar (sem segundo botão)
     await screen.findByTestId("entrar-chosen-club");
     fireEvent.click(screen.getByText("entrar.google"));
     expect(await screen.findByTestId("inapp-ios")).toBeTruthy();
@@ -142,7 +143,7 @@ describe("Entrar — contador de passos da entrada", () => {
     insertSpy.mockImplementation(() => Promise.reject(new Error("fora do ar")));
     renderEntrar();
     fireEvent.click(await screen.findByText("escolher-vila-nova"));
-    fireEvent.click(screen.getByTestId("entrar-vote-button")); // design novo: tocar só marca, o botão "Votar no <Time>" segue
+    // tocar no clube já abre as opções de entrar (sem segundo botão)
     expect(await screen.findByTestId("entrar-chosen-club")).toBeTruthy();
   });
 });

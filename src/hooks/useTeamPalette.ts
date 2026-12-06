@@ -1,7 +1,11 @@
 /**
  * [CAMINHO]: src/hooks/useTeamPalette.ts
  * [MÓDULO]: Cores oficiais, escudo e apelido do time (cadastro de clubes) para o visual novo.
- * `useTeamPalette("Vila Nova")` → { palette, crest, nickname, shortName, loaded }. Sem cor no cadastro: laranja do Heart Club.
+ * `useTeamPalette("Vila Nova")` → { palette, crest, nickname, shortName, loaded }.
+ * Regra do dono: qualquer clube do mundo tem as cores principais no banner e as secundárias nas 3 listras.
+ * Por isso, sem cor no `clubes_cache`, volta o comportamento de antes do layout novo (useClubTheme/ClubBanner):
+ * tenta `club_colors` e, não achando, chama `enrich-club-colors` (API + IA/Google + escudo) e busca de novo.
+ * Só com todas as fontes sem cor é que vale o laranja do Heart Club.
  */
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -23,6 +27,13 @@ export type TeamInfo = {
 
 const EMPTY: TeamInfo = { palette: teamPalette(null), crest: null, nickname: null, shortName: null, city: null, founded: null, stadium: null, stadiumCapacity: null, hasWomenTeam: null, apiId: null, loaded: false };
 const cache = new Map<string, TeamInfo>();
+/** Uma tentativa de enriquecimento por clube na sessão (a função também tem trava de 10 min no servidor). */
+const enrichAttempted = new Set<string>();
+
+const hashHex = (v: unknown): string => {
+  const s = String(v || "").trim();
+  return /^#?[0-9a-fA-F]{6}$/.test(s) ? (s.startsWith("#") ? s : `#${s}`) : s;
+};
 
 export function useTeamPalette(clubName?: string | null): TeamInfo {
   const key = (clubName || "").trim().toLowerCase();
@@ -41,15 +52,53 @@ export function useTeamPalette(clubName?: string | null): TeamInfo {
     void (async () => {
       let next: TeamInfo = { ...EMPTY, loaded: true };
       try {
+        const trimmed = (clubName || "").trim();
         // vários clubes podem ter nome parecido: vale a linha com escudo e cor preenchidos
-        const { data } = await (supabase as any)
-          .from("clubes_cache")
-          .select("nome_curto, mascote, cidade, fundado, estadio_nome, estadio_capacidade, tem_feminino, api_id, escudo_url, cor_primaria, cor_secundaria, cor_terciaria, cor_quarta")
-          .ilike("nome", (clubName || "").trim())
-          .order("escudo_url", { ascending: false, nullsFirst: false })
-          .order("cor_primaria", { ascending: false, nullsFirst: false })
-          .limit(1);
-        const row = Array.isArray(data) ? data[0] : null;
+        const fetchRow = async (): Promise<any> => {
+          const { data } = await (supabase as any)
+            .from("clubes_cache")
+            .select("nome_curto, mascote, cidade, fundado, estadio_nome, estadio_capacidade, tem_feminino, api_id, escudo_url, cor_primaria, cor_secundaria, cor_terciaria, cor_quarta")
+            .ilike("nome", trimmed)
+            .order("escudo_url", { ascending: false, nullsFirst: false })
+            .order("cor_primaria", { ascending: false, nullsFirst: false })
+            .limit(1);
+          return Array.isArray(data) ? data[0] : null;
+        };
+        let row: any = await fetchRow().catch(() => null);
+        if (!teamPalette(row).hasColors) {
+          // Sem cor no cadastro: tenta a tabela de cores (como fazia o useClubTheme de antes do layout novo).
+          try {
+            const { data: cc } = await (supabase as any)
+              .from("club_colors")
+              .select("primary_color, secondary_color")
+              .eq("club_name", trimmed)
+              .maybeSingle();
+            if (cc?.primary_color) {
+              row = { ...(row || {}), cor_primaria: hashHex(cc.primary_color), cor_secundaria: hashHex(cc.secondary_color) || row?.cor_secundaria || null };
+            }
+          } catch {
+            /* sem club_colors: segue para o enriquecimento */
+          }
+        }
+        if (!teamPalette(row).hasColors && trimmed && !/^selecione\b/i.test(trimmed) && !enrichAttempted.has(key)) {
+          // Nenhuma fonte com cor: enriquecer (API + IA/Google + escudo) e buscar de novo — regra do dono
+          // para qualquer clube do mundo. Uma tentativa por sessão/clube; a função trava 10 min no servidor.
+          enrichAttempted.add(key);
+          try {
+            const { data: enriched } = await supabase.functions.invoke("enrich-club-colors", {
+              body: { club_name: trimmed, ...(row?.api_id ? { api_id: Number(row.api_id) } : {}) },
+            });
+            const club = (enriched as any)?.club;
+            if (club && teamPalette(club).hasColors) {
+              row = { ...(row || {}), ...club };
+            } else {
+              const row2 = await fetchRow().catch(() => null);
+              if (row2) row = row2;
+            }
+          } catch {
+            /* enriquecimento falhou: vale o que já tinha (sem cor, laranja) */
+          }
+        }
         if (row) {
           next = {
             palette: teamPalette(row),
@@ -82,4 +131,5 @@ export function useTeamPalette(clubName?: string | null): TeamInfo {
 /** Só para testes. */
 export function __clearTeamPaletteCache() {
   cache.clear();
+  enrichAttempted.clear();
 }

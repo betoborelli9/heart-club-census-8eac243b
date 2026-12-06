@@ -40,6 +40,7 @@ vi.mock("@/components/entrar/ClubSearchBox", () => ({
 }));
 vi.mock("@/lib/entry-flow", async (orig) => ({ ...(await orig<typeof import("@/lib/entry-flow")>()), NEW_ENTRY_FLOW_ENABLED: true }));
 
+vi.mock("@/hooks/useTeamPalette", () => ({ useTeamPalette: () => ({ palette: { hasColors: false }, crest: null }) }));
 import Entrar from "./Entrar";
 import { clearVotedDevice, loadPendingVote, markDeviceVoted, readVotedDevice } from "@/lib/entry-flow";
 
@@ -146,7 +147,10 @@ describe("Entrar — 'Já votei — Entrar' e 'Bem-vindo de volta, torcedor do <
     expect(insert).not.toHaveBeenCalled();
   });
 
-  it("(c) com o ID do Google configurado: vai DIRETO ao Google, voltando para o próprio site (sem o endereço do Supabase)", async () => {
+  it("(c) mesmo com VITE_GOOGLE_CLIENT_ID no ambiente: o login volta ao caminho antigo do Supabase (o direto ficou desligado)", async () => {
+    // O caminho direto (/auth/google) saiu do ar de propósito: dependia de redirect/client-id
+    // configurados no Google Cloud e travava o voto se estivessem errados. O antigo (Supabase
+    // signInWithOAuth) é o que sempre funcionou — é esse que vale, tenha a env setada ou não.
     vi.stubEnv("VITE_GOOGLE_CLIENT_ID", "cliente.apps.googleusercontent.com");
     const assign = vi.fn();
     const original = window.location;
@@ -157,11 +161,9 @@ describe("Entrar — 'Já votei — Entrar' e 'Bem-vindo de volta, torcedor do <
     try {
       renderAt("/entrar?ja-votei=1");
       fireEvent.click(await screen.findByText("entrar.google"));
-      await waitFor(() => expect(assign).toHaveBeenCalledTimes(1));
-      const url = new URL(assign.mock.calls[0][0]);
-      expect(url.origin).toBe("https://accounts.google.com");
-      expect(url.searchParams.get("redirect_uri")).toBe("https://www.votenoseutime.com.br/auth/google");
-      expect(signInWithOAuth).not.toHaveBeenCalled();
+      await waitFor(() => expect(signInWithOAuth).toHaveBeenCalledTimes(1));
+      expect((signInWithOAuth.mock.calls[0] as any[])[0].provider).toBe("google");
+      expect(assign).not.toHaveBeenCalled(); // nada de montar URL direta do Google
     } finally {
       Object.defineProperty(window, "location", { configurable: true, value: original });
       vi.unstubAllEnvs();

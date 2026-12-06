@@ -41,6 +41,7 @@ vi.mock("@/components/entrar/ClubSearchBox", () => ({
 }));
 vi.mock("@/lib/entry-flow", async (orig) => ({ ...(await orig<typeof import("@/lib/entry-flow")>()), NEW_ENTRY_FLOW_ENABLED: true }));
 
+vi.mock("@/hooks/useTeamPalette", () => ({ useTeamPalette: () => ({ palette: { hasColors: false }, crest: null }) }));
 import Entrar from "./Entrar";
 import { clearVotedDevice, encodePendingVoteParam, loadPendingVote, markDeviceVoted, readVotedDevice } from "@/lib/entry-flow";
 
@@ -136,7 +137,7 @@ describe("Entrar — 'Bem-vindo de volta!' para aparelho que já teve um voto", 
     expect(await screen.findByText("entrar.pick_title")).toBeTruthy();
     expect(screen.queryByTestId("entrar-welcome-back")).toBeNull();
     fireEvent.click(screen.getByText("escolher-vila-nova"));
-    fireEvent.click(screen.getByTestId("entrar-vote-button")); // design novo: tocar só marca, o botão "Votar no <Time>" segue
+    // tocar no clube já abre as opções de entrar (sem segundo botão)
     expect(await screen.findByTestId("entrar-chosen-club")).toBeTruthy();
     expect(screen.getByTestId("entrar-terms-notice")).toBeTruthy(); // o aviso dos Termos volta no caminho de voto novo
   });

@@ -55,6 +55,23 @@ describe("números do hero (regra do dono: até 10.000 votos no censo, sem quant
     expect(rankOf([{ club: "Goiás", votes: 12 }], "Goias").position).toBe(1);
     expect(rankOf([], "X").position).toBeNull();
   });
+  it("posição vem da contagem (linhas fora de ordem) e casa a variante canônica do nome", () => {
+    const rows = [
+      { club: "Goias", votes: 12 },
+      { club: "Vila Nova", votes: 23 },
+      { club: "Goiânia", votes: 3 },
+    ];
+    expect(rankOf(rows, "Vila Nova")).toEqual({ position: 1, votes: 23, total: 38 });
+    expect(rankOf(rows, "Goiânia Esporte Clube")).toEqual({ position: 3, votes: 3, total: 38 });
+  });
+  it("clube além dos 200 primeiros também tem posição (o Dashboard busca todos os votados)", () => {
+    const rows = Array.from({ length: 250 }, (_, i) => ({ club: `Clube ${i + 1}`, votes: 300 - i }));
+    rows.push({ club: "Goiânia Esporte Clube", votes: 1 });
+    const r = rankOf(rows, "Goiânia Esporte Clube");
+    expect(r.votes).toBe(1);
+    expect(r.position).toBe(251);
+    expect(r.total).toBe(rows.reduce((a, x) => a + x.votes, 0));
+  });
 });
 
 describe("De olho nos rivais: frase de vantagem", () => {

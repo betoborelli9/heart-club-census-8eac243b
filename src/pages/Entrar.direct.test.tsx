@@ -36,6 +36,7 @@ vi.mock("@/components/entrar/ClubSearchBox", () => ({
 }));
 vi.mock("@/lib/entry-flow", async (orig) => ({ ...(await orig<typeof import("@/lib/entry-flow")>()), NEW_ENTRY_FLOW_ENABLED: true }));
 
+vi.mock("@/hooks/useTeamPalette", () => ({ useTeamPalette: () => ({ palette: { hasColors: false }, crest: null }) }));
 import Entrar from "./Entrar";
 import { decodePendingVoteParam, loadPendingVote } from "@/lib/entry-flow";
 
@@ -60,7 +61,7 @@ let uaSpy: ReturnType<typeof vi.spyOn>;
 
 const chooseClub = async () => {
   fireEvent.click(await screen.findByText("escolher-vila-nova"));
-  fireEvent.click(screen.getByTestId("entrar-vote-button")); // design novo: tocar só marca, o botão "Votar no <Time>" segue
+  // tocar no clube já abre as opções de entrar (sem segundo botão)
   await screen.findByTestId("entrar-chosen-club");
 };
 
@@ -187,7 +188,7 @@ describe("Entrar — fluxo direto (logo parado, busca, opções de entrar)", () 
       state.authed = true;
       renderAt();
       fireEvent.click(await screen.findByText("escolher-vila-nova"));
-      fireEvent.click(screen.getByTestId("entrar-vote-button")); // design novo: tocar só marca, o botão "Votar no <Time>" segue
+      // tocar no clube já abre as opções de entrar (sem segundo botão)
       await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/confirmar-voto"));
       expect(loadPendingVote()?.terms).toBe(false);
     });

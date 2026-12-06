@@ -42,6 +42,7 @@ vi.mock("@/components/entrar/ClubSearchBox", () => ({
 }));
 vi.mock("@/lib/entry-flow", async (orig) => ({ ...(await orig<typeof import("@/lib/entry-flow")>()), NEW_ENTRY_FLOW_ENABLED: true }));
 
+vi.mock("@/hooks/useTeamPalette", () => ({ useTeamPalette: () => ({ palette: { hasColors: false }, crest: null }) }));
 import Entrar from "./Entrar";
 
 const renderEntrar = (url = "/entrar") =>
@@ -55,7 +56,7 @@ const renderEntrar = (url = "/entrar") =>
   );
 const tiles = async () => await screen.findAllByTestId("entrar-popular-club");
 const pick = async (team: string) => fireEvent.click((await tiles()).find((x) => x.textContent === team)!);
-const vote = () => fireEvent.click(screen.getByTestId("entrar-vote-button"));
+const vote = () => {}; // sem segundo botão: tocar no time já abre as opções de entrar (regra restaurada)
 const cardBg = () => (screen.getByTestId("entrar-vote-card") as HTMLElement).style.backgroundColor;
 const stripeColors = () => [...screen.getByTestId("entrar-vote-stripes").querySelectorAll("polygon")].map((p) => p.getAttribute("fill"));
 
@@ -69,7 +70,7 @@ describe("Entrar — visual novo (mockup)", () => {
     topNamesAnswer.value = ["Goias", "Vila Nova", "Atletico Goianiense"];
   });
 
-  it("tela 01: passo 1 de 3, título, busca, 'Mais votados', idioma e botão desativado 'Escolha um time'", async () => {
+  it("tela 01: passo 1 de 3, título, busca, 'Mais votados', idioma e NENHUM segundo botão de votar", async () => {
     renderEntrar();
     await tiles();
     expect(screen.getAllByTestId("step-indicator")[0].textContent).toContain("entrar.step");
@@ -77,9 +78,8 @@ describe("Entrar — visual novo (mockup)", () => {
     expect(screen.getByPlaceholderText("entrar.search_placeholder")).toBeTruthy();
     expect(screen.getByText("entrar.popular_title")).toBeTruthy();
     expect(screen.getByTestId("entrar-lang")).toBeTruthy();
-    const btn = screen.getByTestId("entrar-vote-button") as HTMLButtonElement;
-    expect(btn.disabled).toBe(true);
-    expect(btn.textContent).toBe("entrar.choose_team");
+    expect(screen.queryByTestId("entrar-vote-button")).toBeNull();
+    expect(screen.queryByTestId("entrar-vote-button-desktop")).toBeNull();
     expect(screen.queryByTestId("entrar-vote-card")).toBeNull();
     expect(screen.queryByText("entrar.google")).toBeNull();
     // "Já votou? Entrar na sua conta" (mockup) leva ao modo entrar
@@ -95,26 +95,23 @@ describe("Entrar — visual novo (mockup)", () => {
     expect(inSpy.mock.calls.at(-1)![1]).toEqual(["Goias", "Vila Nova", "Atletico Goianiense"]);
   });
 
-  it("tocar no time só MARCA (borda laranja + check) e o botão vira 'Votar no <Time>'; o Google não abre", async () => {
+  it("tocar no time já abre as opções de entrar na mesma tela (sem segundo botão); o Google não abre sozinho", async () => {
     renderEntrar();
     await pick("Vila Nova");
-    expect(screen.getAllByTestId("entrar-popular-check")).toHaveLength(1);
-    const tile = (await tiles()).find((x) => x.textContent === "Vila Nova")!;
-    expect(tile.getAttribute("aria-pressed")).toBe("true");
-    expect(tile.className).toContain("border-hc-orange");
-    const btn = screen.getByTestId("entrar-vote-button") as HTMLButtonElement;
-    expect(btn.disabled).toBe(false);
-    expect(btn.textContent).toBe("entrar.vote_for");
-    expect(screen.queryByTestId("entrar-vote-card")).toBeNull(); // ainda na tela 01
-    expect(signInWithOAuth).not.toHaveBeenCalled();
+    expect(await screen.findByTestId("entrar-vote-card")).toBeTruthy();
+    expect(screen.getByText("entrar.google")).toBeTruthy();
+    expect(screen.queryByTestId("entrar-vote-button")).toBeNull();
+    expect(screen.queryByText("entrar.pick_title")).toBeNull(); // já está nas opções de entrar
+    expect(signInWithOAuth).not.toHaveBeenCalled(); // só abre ao tocar no Google
   });
 
-  it("trocar de time direto nos escudos muda a marca (só um marcado)", async () => {
+  it("trocar de time: 'Trocar time' volta à grade e o toque seguinte escolhe o novo clube", async () => {
     renderEntrar();
     await pick("Vila Nova");
+    fireEvent.click(await screen.findByText("entrar.change_club"));
+    expect(await screen.findByText("entrar.pick_title")).toBeTruthy();
     await pick("Goiás");
-    expect(screen.getAllByTestId("entrar-popular-check")).toHaveLength(1);
-    expect((await tiles()).find((x) => x.textContent === "Goiás")!.getAttribute("aria-pressed")).toBe("true");
+    expect((await screen.findByTestId("entrar-chosen-club")).textContent).toContain("Goiás");
   });
 
   it("tela 02: 'Votar' abre Confirme que é você, com passo 2, cartão do clube, Google, e-mail e Termos", async () => {
@@ -167,15 +164,16 @@ describe("Entrar — visual novo (mockup)", () => {
   it("'Trocar time' volta para a tela 01 sem time marcado; o voltar mantém a escolha", async () => {
     renderEntrar();
     await pick("Vila Nova");
-    vote();
     await screen.findByTestId("entrar-vote-card");
     fireEvent.click(screen.getByLabelText("entrar.back_aria"));
     expect(await screen.findByText("entrar.pick_title")).toBeTruthy();
-    expect((screen.getByTestId("entrar-vote-button") as HTMLButtonElement).disabled).toBe(false);
-    vote();
+    // voltar (seta) mantém o clube marcado na grade
+    expect((await tiles()).find((x) => x.textContent === "Vila Nova")!.getAttribute("aria-pressed")).toBe("true");
+    await pick("Vila Nova");
     fireEvent.click(await screen.findByText("entrar.change_club"));
     expect(await screen.findByText("entrar.pick_title")).toBeTruthy();
-    expect((screen.getByTestId("entrar-vote-button") as HTMLButtonElement).disabled).toBe(true);
+    expect((await tiles()).find((x) => x.textContent === "Vila Nova")!.getAttribute("aria-pressed")).toBe("false");
+    expect(screen.queryByTestId("entrar-vote-button")).toBeNull(); // nunca houve segundo botão
   });
 
   it("se a lista do censo não responder, entra a lista de reserva (grade 3 × 3)", async () => {
