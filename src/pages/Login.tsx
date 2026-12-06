@@ -15,13 +15,32 @@ import { GoogleIcon } from "@/components/GoogleIcon";
 import { useTranslationApp } from "@/hooks/useTranslationApp";
 import logo from "@/assets/logo.png";
 
+// Configuração de Resiliência: Torcedor não pode esperar preso no loading
+const NETWORK_TIMEOUT_MS = 3000;
+const SUPABASE_CONNECTION_ERROR = "Estamos com instabilidade na conexão com o banco de dados. Tente o acesso por e-mail.";
+
+const withTimeout = async <T,>(promise: Promise<T>, timeoutMs: number): Promise<T> => {
+  let timeoutId: number | undefined;
+  const timeout = new Promise<never>((_, reject) => {
+    timeoutId = window.setTimeout(() => reject(new Error("Tempo de conexão excedido")), timeoutMs);
+  });
+
+  try {
+    return await Promise.race([promise, timeout]);
+  } finally {
+    if (timeoutId) window.clearTimeout(timeoutId);
+  }
+};
+
 const Login = () => {
   const navigate = useNavigate();
   const { t } = useTranslationApp();
-  const { user, isAuthenticated, isProfileComplete, hasVoted, isLoading } = useUser();
+  const { user, isAuthenticated, isProfileComplete, hasVoted, isLoading, isAuthReady } = useUser();
   const { toast } = useToast();
   const [email, setEmail] = useState("");
   const [loadingProvider, setLoadingProvider] = useState<string | null>(null);
+  const [isConnectingSlow, setIsConnectingSlow] = useState(false);
+  const [connectionError, setConnectionError] = useState<string | null>(null);
   // Navegador interno (Instagram, Facebook, TikTok…): o Google bloqueia o login ali — mesmo cuidado da tela /entrar.
   const inApp = useMemo(() => detectInAppBrowser(), []);
 
@@ -34,8 +53,9 @@ const Login = () => {
     }
   };
 
+  // Monitor de redirecionamento: Se logou, despacha o torcedor para o lugar certo imediatamente
   useEffect(() => {
-    if (!isLoading && isAuthenticated) {
+    if (!isLoading && isAuthenticated && isAuthReady) {
       // Master Admin entra sempre direto no dashboard (como torcedor comum).
       // Os fluxos de "primeira vez" só são reabertos via MasterTestPanel.
       if (isMasterEmail(user?.email)) {
@@ -45,29 +65,73 @@ const Login = () => {
       if (!hasVoted) navigate(notVotedTarget(), { replace: true });
       else navigate("/dashboard", { replace: true });
     }
-  }, [user, isAuthenticated, isProfileComplete, hasVoted, isLoading, navigate]);
+  }, [user, isAuthenticated, isProfileComplete, hasVoted, isLoading, isAuthReady, navigate]);
 
-  const handleOAuth = async (provider: "google" | "azure") => {
+  // Monitor de lentidão: Feedback visual para não parecer que o site travou
+  useEffect(() => {
+    const isWaiting = !!loadingProvider || !isAuthReady || (isAuthenticated && isLoading);
+    if (!isWaiting) {
+      setIsConnectingSlow(false);
+      return;
+    }
+    const timer = window.setTimeout(() => setIsConnectingSlow(true), 3000);
+    return () => window.clearTimeout(timer);
+  }, [loadingProvider, isAuthReady, isAuthenticated, isLoading]);
+
+  // --- AUTH GOOGLE (OAUTH2 COM FIX DE DNS E FLUXO IMPLÍCITO) ---
+  const handleOAuth = async (provider: "google") => {
     setLoadingProvider(provider);
-    const { error } = await supabase.auth.signInWithOAuth({
-      provider,
-      options: { redirectTo: `${window.location.origin}/` },
-    });
-    if (error) {
-      toast({ variant: "destructive", title: t("common.error"), description: error.message });
+    setConnectionError(null);
+    try {
+      // Limpeza de barra final na URL para evitar erro de Redirect URI no Supabase
+      const safeRedirect = window.location.origin.replace(/\/$/, "");
+
+      const { data, error } = await withTimeout(
+        supabase.auth.signInWithOAuth({
+          provider,
+          options: {
+            redirectTo: safeRedirect,
+            skipBrowserRedirect: true,
+            flowType: "implicit",
+            queryParams: {
+              prompt: "select_account",
+              access_type: "offline",
+            },
+          } as Parameters<typeof supabase.auth.signInWithOAuth>[0]["options"] & { flowType: "implicit" },
+        }),
+        NETWORK_TIMEOUT_MS,
+      );
+
+      if (error) throw error;
+      if (!data?.url) throw new Error("URL de autenticação indisponível");
+
+      window.location.assign(data.url);
+    } catch (error: unknown) {
+      console.error("[LOGIN_ERROR] Falha no OAuth:", error instanceof Error ? error.message : error);
+      toast({ variant: "destructive", title: t("common.error"), description: SUPABASE_CONNECTION_ERROR });
+      setConnectionError(SUPABASE_CONNECTION_ERROR);
       setLoadingProvider(null);
     }
   };
 
-  const handleMagicLink = async (e: React.FormEvent) => {
+  // --- AUTH EMAIL (MAGIC LINK DIRETO) ---
+  const handleSendLink = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (!email.trim()) return;
-    setLoadingProvider("magic");
+    if (!email.trim() || loadingProvider) return;
+
+    setLoadingProvider("email");
+    setConnectionError(null);
+    const normalizedEmail = email.trim().toLowerCase();
+    const safeRedirect = window.location.origin.replace(/\/$/, "");
+
     try {
-      console.log("[LOGIN] → invocando heart-club-auth para", email.trim());
-      const { data, error } = await supabase.functions.invoke("heart-club-auth", {
-        body: { email: email.trim(), redirectOrigin: window.location.origin },
-      });
+      console.log("[LOGIN] → invocando heart-club-auth para", normalizedEmail);
+      const { data, error } = await withTimeout(
+        supabase.functions.invoke("heart-club-auth", {
+          body: { email: normalizedEmail, redirectOrigin: safeRedirect },
+        }),
+        NETWORK_TIMEOUT_MS,
+      );
       console.log("[LOGIN] ← resposta heart-club-auth", { data, error });
       if (error || (data && (data as any).error)) {
         throw new Error(((data as any)?.error as string) || error?.message || "auth_failed");
@@ -81,17 +145,29 @@ const Login = () => {
       toast({
         variant: "destructive",
         title: t("auth.login.error_title"),
-        description: t("auth.login.error_desc"),
+        description: SUPABASE_CONNECTION_ERROR,
       });
+      setConnectionError(SUPABASE_CONNECTION_ERROR);
     } finally {
       setLoadingProvider(null);
     }
   };
 
-  if (isLoading) {
+  // isAuthReady === false (não basta !isAuthReady): o contexto real é boolean e começa em false;
+  // já um undefined legado/mock não deve travar a tela no spinner para sempre.
+  if (isAuthReady === false || (isAuthenticated && isLoading)) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center">
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-4 px-6 text-center">
         <Loader2 className="w-8 h-8 animate-spin text-primary" />
+        {isConnectingSlow && (
+          <motion.p
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            className="max-w-xs text-sm text-muted-foreground"
+          >
+            Sincronizando com o estádio... A conexão está um pouco lenta.
+          </motion.p>
+        )}
       </div>
     );
   }
@@ -167,7 +243,13 @@ const Login = () => {
         </div>
         )}
 
-        <form onSubmit={handleMagicLink} className="space-y-4">
+        <form onSubmit={handleSendLink} className="space-y-4">
+          {connectionError && (
+            <p className="rounded-md border border-primary/25 bg-secondary/40 px-3 py-2 text-center text-xs text-foreground shadow-[0_0_24px_hsl(var(--primary)/0.16)]">
+              {connectionError}
+            </p>
+          )}
+
           <div className="space-y-2">
             <Label htmlFor="email" className="text-sm text-muted-foreground">
               {t("auth.login.email_label")}
@@ -186,7 +268,7 @@ const Login = () => {
             className={inApp.inApp ? "w-full h-14 font-bold btn-orange-gradient rounded-xl" : "w-full h-12 font-bold btn-orange-gradient rounded-xl"}
             disabled={!!loadingProvider || !email.trim()}
           >
-            {loadingProvider === "magic" ? (
+            {loadingProvider === "email" ? (
               <Loader2 className="w-5 h-5 mr-2 animate-spin" />
             ) : (
               <Mail className="w-5 h-5 mr-2" />
