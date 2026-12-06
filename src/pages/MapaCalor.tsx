@@ -41,6 +41,7 @@ import { fetchOfficialGoianiaNeighborhoodGeoJson, hasPreciseOverride } from "@/l
 import AddressModal from "@/components/AddressModal";
 import { useTranslationApp } from "@/hooks/useTranslationApp";
 import { countryNameToIso2, countryNameToIso3 } from "@/lib/country-iso";
+import { HEAT_PALETTE, INVADER_PALETTE, getColorByVotes } from "@/lib/heat-scale";
 import QuemManda from "@/components/mapa/QuemManda";
 
 /* ---------- Helpers ---------- */
@@ -119,30 +120,8 @@ function countryIso2FromName(country: string): string | null {
   return countryNameToIso2(country);
 }
 
-/* Paleta War Room (laranja imediato → laranja profundo) */
-
-// Escala laranja aprovada (visual novo): #F7A35C (pouco voto) -> #6E2A0B (muito voto). Sem brilho; com 1 voto o lugar já é pintado.
-// Escala do mockup aprovado (tela 08, tokens --heat-1 a --heat-7): escuro = poucos votos, laranja claro = muitos. Com 1 voto o lugar já é pintado.
-const HEAT_PALETTE = ["#2E1E14", "#3A2414", "#6B3210", "#8A3F0D", "#E85F00", "#FF6B00", "#FFB37A"];
-
-// Escala invasora (Time Consultado): Lilás → Roxo
-const INVADER_PALETTE = [
-  "#e9c2ff",
-  "#cf95ff",
-  "#b066ff",
-  "#9333ea",
-  "#7322c2",
-  "#561799",
-  "#380c66",
-];
-
-function getColorByVotes(value: number, max: number, palette: string[] = HEAT_PALETTE): string {
-  if (!value || !max) return "rgba(40,40,40,0.15)";
-  if (value <= 1 || max <= 1) return palette[0];
-  const t = Math.min(1, Math.max(0, Math.log(value) / Math.log(max)));
-  const idx = Math.min(palette.length - 1, Math.floor(t * palette.length));
-  return palette[idx];
-}
+/* Escala de cor do mapa: src/lib/heat-scale.ts (sem voto = cor natural; 1 voto já pinta claro
+   e vai escurecendo com os votos — regra do dono, restaurada do site antigo). */
 
 const COUNTRY_DB_TO_GEO: Record<string, string> = {
   Brazil: "Brazil",

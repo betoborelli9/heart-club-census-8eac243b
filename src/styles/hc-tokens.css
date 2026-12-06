@@ -41,9 +41,9 @@
   --hc-whatsapp:      #1F7A4D;
   --hc-telegram:      #1D6FA5;
 
-  /* Escala do mapa de calor (do vazio ao mais forte) */
-  --heat-0: #1E1E22; --heat-1: #2E1E14; --heat-2: #3A2414; --heat-3: #6B3210;
-  --heat-4: #8A3F0D; --heat-5: #E85F00; --heat-6: #FF6B00; --heat-7: #FFB37A;
+  /* Escala do mapa de calor: --heat-0 = cor natural (sem voto); --heat-1 (1 voto, claro) → --heat-7 (muitos votos, escuro) */
+  --heat-0: #1E1E22; --heat-1: #F7A35C; --heat-2: #E08F4F; --heat-3: #C97B41;
+  --heat-4: #B36734; --heat-5: #9C5226; --heat-6: #853E19; --heat-7: #6E2A0B;
 
   /* ---------- Camada 2: clube do torcedor (troca por usuário) ---------- */
   --club-primary:     #D7141A;  /* vem do cadastro do clube */
