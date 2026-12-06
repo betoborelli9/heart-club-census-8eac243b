@@ -50,14 +50,14 @@ Registro em português simples de cada mudança do design novo. Tudo isso está 
 ### Etapa 3 · Tela 03 (Times de simpatia), igual ao mockup aprovado (03/12/2026)
 
 > **Tela:** Times de simpatia (`/simpatias`, logo depois do voto)
-> **O que mudou:** no topo ficam "Passo 3 de 3" e "Pular". Logo abaixo vem o card verde "Voto registrado! Você agora faz parte da torcida do <apelido>.", com o escudo. Depois, o título "TIMES DE SIMPATIA", o aviso "Cada escolha é definitiva…", **4 vagas do mesmo tamanho** (preenchida com borda laranja e check; livre tracejada com o número), a busca "Buscar time de simpatia" e as "Sugestões" em lista (escudo, nome, cidade e "+ Adicionar"). No celular o botão "Ir para o meu painel" fica fixo embaixo. No computador são duas colunas, com "Ir para o meu painel" e "Pular por agora" ao lado.
+> **O que mudou:** no topo ficam "Passo 3 de 3" e "Pular". Logo abaixo vem o card "Voto registrado! Você agora faz parte da torcida do <apelido>." na cor predominante do time do coração, com o escudo. Depois, o título "TIMES DE SIMPATIA", o aviso "Cada escolha é definitiva…", **4 vagas do mesmo tamanho** (preenchida com borda laranja e check; livre tracejada com o número), a busca "Buscar time de simpatia" e as "Sugestões" em lista (escudo, nome, cidade e "+ Adicionar"). No celular o botão "Ir para o meu painel" fica fixo embaixo. No computador são duas colunas, com "Ir para o meu painel" e "Pular por agora" ao lado.
 > **Por quê:** como cada simpatia é **definitiva**, "Adicionar" agora pergunta antes de gravar: "Adicionar o Flamengo como simpatia? Não dá para desfazer." Antes, um toque já gravava. O aviso "Lealdade registrada!", que sumia rápido, saiu; a vaga preenchida já mostra que deu certo.
 > **Ficou igual:** o limite de 4, a regra de que não dá para trocar nem apagar, o time do coração nunca aparecendo nas sugestões e o teste do Master sem gravar nada.
 > **Testado:** sim. Ganhou testes novos: cancelar não grava; confirmar grava o mesmo nome de antes.
 
 > **Nomes e cidades escritos certo (bugs #23 e #25):** nas telas novas, "Goias" aparece como **Goiás**, "Sao Paulo" como **São Paulo**, "Vasco DA Gama" como **Vasco da Gama**, e "Rio de Janeiro, Rio de Janeiro, Brazil" como **Rio de Janeiro, RJ**. Muda só o que aparece na tela: o nome gravado no banco e nos votos continua o mesmo. Também ficou pronta a função "1 voto / 2 votos" (bug #22) para as próximas telas. Tudo com testes.
 
-**Para o dono decidir:** o card "Voto registrado!" é **verde**, como no mockup (verde = deu certo). Antes ele usava a cor do time. Se o dono preferir a cor do time, é só trocar.
+**Decidido pelo dono (06/12/2026):** o card "Voto registrado!" usa a **cor predominante do time do coração** do torcedor — vermelho no Vila Nova, nunca verde. O estilo do card não mudou, só a cor.
 
 ---
 
@@ -77,7 +77,7 @@ Registro em português simples de cada mudança do design novo. Tudo isso está 
 > **Tela:** Início (`/dashboard`)
 > **Ordem no celular:** topo (logo original · idioma · lupa · sino · iniciais) → "Boa tarde," + "TORCEDOR DO TIGRÃO" + cidade → hero do clube → Próximo jogo → Seus clubes → De olho nos rivais → Notícias do Tigrão → tabela do campeonato → Mais do seu clube.
 > **No computador:** saudação; hero (2/3) e próximo jogo (1/3) lado a lado; a faixa "Seus clubes"; 3 colunas (rivais, notícias e tabela).
-> **Hero do clube:** fundo na cor do time com as **3 listras** (regra do dono), "♥ CLUBE DO CORAÇÃO", o escudo, o nome grande, "Tigrão · Goiânia, GO · desde 1943 · Estádio…", 2 números e "Perfil do clube" (abre a Página do clube). Enquanto carrega aparece um esqueleto, e não mais o cartão cinza "O manto está chegando…".
+> **Hero do clube:** fundo na cor do time com as **3 listras** (regra do dono), "♥ CLUBE DO CORAÇÃO", o escudo, o nome grande, "Tigrão · Goiânia, GO · desde 1943 · Estádio… · capacidade · Time feminino: Sim/Não", 2 números, "Corrigir dados" (só no clube do coração) e "Perfil do clube" (abre a Página do clube). Enquanto carrega aparece um esqueleto, e não mais o cartão cinza "O manto está chegando…".
 > **Próximo jogo:** "Goiano · Rodada 1", escudos, data grande, contagem em **dias / horas / min** e "Transmissão ainda não confirmada" (antes ficava "Onde assistir:" vazio). Ao vivo e escalações continuam com os cartões de antes.
 > **Seus clubes:** coração (borda laranja) + simpatias + vaga "Adicionar". A vaga leva à tela de simpatias, que pede confirmação. Tocar num clube abre a página dele.
 > **De olho nos rivais:** clube + 2 rivais com barras, a frase "Sua torcida está à frente do maior rival" e "Convidar torcedores" (o mesmo convite de antes).
@@ -89,7 +89,7 @@ Registro em português simples de cada mudança do design novo. Tudo isso está 
 
 **Para o dono decidir:**
 1. **Números de votos:** o mockup mostra "23 votos no censo" e "23 / 12 / 11" nos rivais. Pela **regra do dono** (sem quantidade de votos até o censo passar de 10.000), o torcedor vê **porcentagem** ("21% dos votos do censo", "50% / 26% / 24%") e a frase sem número. Ao passar de 10.000 votos, os números aparecem sozinhos, como no mockup. Admin e Master já veem os números.
-2. **Faixa de dados do clube (cores, time feminino, competições):** saiu do Início, como manda o design. Vai para a Página do clube (próxima tela), que também terá o "Corrigir dados".
+2. **Faixa de dados do clube (cores, time feminino, competições):** saiu do Início, como manda o design. Vai para a Página do clube (próxima tela), que também terá o "Corrigir dados". **Atualização (06/12/2026):** decisão do dono — capacidade do estádio e time feminino voltaram ao banner do Início, com o botão "Corrigir dados" ao lado de "Perfil do clube"; a correção só grava após a IA conferir em fontes da internet (ver `docs/levantamento-regras-do-dono.md`, seção 4).
 
 ---
 

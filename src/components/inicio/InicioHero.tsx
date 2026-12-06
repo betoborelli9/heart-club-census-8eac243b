@@ -1,13 +1,14 @@
 /**
  * [CAMINHO]: src/components/inicio/InicioHero.tsx
  * [MÓDULO]: Hero do clube do coração no Início (mockup aprovado, tela 04): fundo na cor do time com as 3 listras (regra do dono),
- * pílula "♥ CLUBE DO CORAÇÃO", escudo num círculo branco, nome grande, "Apelido · Cidade, UF · desde Ano · Estádio",
- * 2 números (votos no censo e posição no ranking global) e "Perfil do clube".
+ * pílula "♥ CLUBE DO CORAÇÃO", escudo num círculo branco, nome grande,
+ * "Apelido · Cidade, UF · desde Ano · Estádio · capacidade · Time feminino: Sim/Não" (dados do cadastro),
+ * 2 números (votos no censo e posição no ranking global), "Corrigir dados" (só no clube do coração) e "Perfil do clube".
  * Regra do dono: até o censo passar de 10.000 votos o torcedor não vê a QUANTIDADE de votos; no lugar, a posição no Brasil.
  * Enquanto o cadastro do clube carrega, aparece um esqueleto (nunca cinza com "O manto está chegando…").
  */
 import { cn } from "@/lib/utils";
-import { Heart, Loader2 } from "lucide-react";
+import { Heart, Loader2, Pencil } from "lucide-react";
 import { TeamStripes } from "@/components/TeamHeroBanner";
 import { ClubLogo } from "@/components/ClubLogo";
 import { useTranslationApp } from "@/hooks/useTranslationApp";
@@ -25,6 +26,7 @@ export function InicioHero({
   stats,
   loaded,
   onProfile,
+  onFix,
   profileBusy,
   sympathy = false,
 }: {
@@ -35,6 +37,8 @@ export function InicioHero({
   stats: HeroStat[];
   loaded: boolean;
   onProfile: () => void;
+  /** Abrir "Corrigir dados" (/correcao). Só vem quando o clube em exibição é o do coração do torcedor. */
+  onFix?: () => void;
   profileBusy?: boolean;
   /** true quando o torcedor tocou numa simpatia em "Seus clubes": o selo diz "Simpatia" em vez de "Clube do coração". */
   sympathy?: boolean;
@@ -78,7 +82,7 @@ export function InicioHero({
         <h2 className={cn("mt-5 font-display font-extrabold uppercase leading-[.9] [overflow-wrap:break-word] lg:mt-[84px] lg:max-w-[62%]", nameSize(longestWord(name)))} data-testid="inicio-hero-name">
           {name}
         </h2>
-        {details.length > 0 && <p className="mt-2 text-[15px] opacity-90 lg:text-[17px]" data-testid="inicio-hero-details">{details.join(" · ")}</p>}
+        {details.length > 0 && <p className="mt-2 text-[15px] opacity-90 lg:max-w-[62%] lg:text-[17px]" data-testid="inicio-hero-details">{details.join(" · ")}</p>}
         <div className="mt-[18px] flex flex-wrap items-end justify-between gap-3 lg:mt-6">
           <div className="grid flex-1 grid-cols-2 gap-2.5 lg:flex lg:flex-none">
             {stats.map((s) => (
@@ -88,16 +92,31 @@ export function InicioHero({
               </div>
             ))}
           </div>
-          <button
-            type="button"
-            onClick={onProfile}
-            tabIndex={-1}
-            className="hc-press pointer-events-auto hidden h-12 items-center gap-2 rounded-full bg-white px-[22px] text-base font-bold text-[#0B0B0C] shadow-[0_8px_24px_rgba(0,0,0,.22)] lg:inline-flex"
-            data-testid="inicio-hero-profile"
-          >
-            {profileBusy && <Loader2 className="h-4 w-4 animate-spin" />}
-            {t("inicio.club_profile")}
-          </button>
+          <div className="flex flex-none items-center gap-2">
+            {onFix && (
+              <button
+                type="button"
+                onClick={onFix}
+                title={t("identity.fix_tooltip")}
+                className="hc-press pointer-events-auto inline-flex h-11 items-center gap-2 rounded-full border px-4 text-sm font-bold lg:h-12 lg:px-[22px] lg:text-base"
+                style={{ borderColor: `${palette.onPrimary}66` }}
+                data-testid="inicio-hero-fix"
+              >
+                <Pencil className="h-4 w-4" aria-hidden />
+                {t("inicio.fix_data")}
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={onProfile}
+              tabIndex={-1}
+              className="hc-press pointer-events-auto hidden h-12 items-center gap-2 rounded-full bg-white px-[22px] text-base font-bold text-[#0B0B0C] shadow-[0_8px_24px_rgba(0,0,0,.22)] lg:inline-flex"
+              data-testid="inicio-hero-profile"
+            >
+              {profileBusy && <Loader2 className="h-4 w-4 animate-spin" />}
+              {t("inicio.club_profile")}
+            </button>
+          </div>
         </div>
       </div>
     </section>

@@ -158,5 +158,20 @@ describe("cartão do clube no Início", () => {
     expect(onProfile).toHaveBeenCalledTimes(1);
     // o botão "Perfil do clube" do computador continua e não vira uma 2ª parada no Tab
     expect(screen.getByTestId("inicio-hero-profile").getAttribute("tabindex")).toBe("-1");
+    // sem onFix (clube em exibição não é o do coração): nenhum botão Corrigir
+    expect(screen.queryByTestId("inicio-hero-fix")).toBeNull();
+  });
+
+  it("com onFix, 'Corrigir dados' aparece ao lado do Perfil, chama onFix e não abre o Perfil; detalhes trazem estádio, capacidade e feminino", () => {
+    const onProfile = vi.fn();
+    const onFix = vi.fn();
+    render(
+      <InicioHero clubName="Vila Nova" palette={teamPalette({ cor_primaria: "#FF0000" })} crest={null} details={["Tigrão", "Estádio OBA · 11.788 lugares", "Time feminino: Sim"]} stats={[]} loaded onProfile={onProfile} onFix={onFix} />,
+    );
+    expect(screen.getByTestId("inicio-hero-details").textContent).toContain("11.788 lugares");
+    expect(screen.getByTestId("inicio-hero-details").textContent).toContain("Time feminino: Sim");
+    fireEvent.click(screen.getByTestId("inicio-hero-fix"));
+    expect(onFix).toHaveBeenCalledTimes(1);
+    expect(onProfile).not.toHaveBeenCalled();
   });
 });

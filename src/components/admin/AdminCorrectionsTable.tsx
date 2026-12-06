@@ -38,6 +38,7 @@ const verdictLabel = (v: string | null) => {
   if (v === "corrected") return "✎ IA ajustou";
   if (v === "rejected") return "✗ Torcedor errou";
   if (v === "user_override") return "★ Torcedor";
+  if (v === "unavailable") return "IA indisponível";
   return v || "—";
 };
 

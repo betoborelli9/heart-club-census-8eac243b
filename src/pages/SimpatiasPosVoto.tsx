@@ -4,8 +4,9 @@
  * O torcedor pode escolher até 4 times de simpatia: tocou no time (nos "Mais escolhidos" ou na busca), o voto de simpatia é
  * gravado na hora e é DEFINITIVO (sem remover — a trava antifraude do banco não deixa trocar nem apagar). "Ir para o meu painel"
  * (ou "Pular") leva ao Dashboard a qualquer momento, com 0 a 4 simpatias. No teste do Master (simulação) nada é gravado.
- * Design novo (mockup aprovado, tela 03): "Passo 3 de 3" + "Pular", card verde "Voto registrado!", 4 vagas iguais, busca e
- * "Sugestões" com "+ Adicionar". Como cada escolha é definitiva, "Adicionar" pede uma confirmação curta antes de gravar.
+ * Design novo (mockup aprovado, tela 03): "Passo 3 de 3" + "Pular", card "Voto registrado!" na cor predominante do time do
+ * coração (nunca verde no Vila Nova — a cor vem do cadastro do clube), 4 vagas iguais, busca e "Sugestões" com "+ Adicionar".
+ * Como cada escolha é definitiva, "Adicionar" pede uma confirmação curta antes de gravar.
  * Nunca aparece o time do coração entre as sugestões.
  */
 import { useEffect, useMemo, useState } from "react";
@@ -34,6 +35,8 @@ import { MAX_SYMPATHIES, checkSympathy, loadSympathies, normClubName, saveSympat
 import { ResultsList, useClubSearch } from "@/components/entrar/ClubSearchBox";
 import { POPULAR_CLUBS } from "@/components/entrar/PopularClubs";
 import { ClubLogo } from "@/components/ClubLogo";
+import { entryAccent } from "@/lib/entry-accent";
+import { textOn } from "@/lib/team-palette";
 import logo from "@/assets/logo-384.png";
 
 type Slot = { name: string; logo?: string | null };
@@ -51,6 +54,15 @@ async function mostChosenNames(): Promise<string[]> {
   }
   for (const p of POPULAR_CLUBS) if (!out.some((n) => normClubName(n) === normClubName(p.nome))) out.push(p.nome); // reserva: completa quando o censo ainda tem poucas simpatias
   return out.slice(0, 14);
+}
+
+/** Tom claro da cor do time para o subtítulo do card "Voto registrado!": 25% da cor + 75% branco — continua na família da
+ *  cor do clube, mas lê bem sobre o fundo escuro tingido dela (a cor pura, ex.: verde escuro do Goiás, sumiria no fundo). */
+function paleTint(hex: string): string {
+  const n = parseInt(hex.slice(1), 16);
+  const ch = (v: number) => Math.round(v * 0.25 + 255 * 0.75);
+  const r = ch((n >> 16) & 255), g = ch((n >> 8) & 255), b = ch(n & 255);
+  return `#${((1 << 24) | (r << 16) | (g << 8) | b).toString(16).slice(1).toUpperCase()}`;
 }
 
 const SimpatiasPosVoto = () => {
@@ -149,6 +161,9 @@ const SimpatiasPosVoto = () => {
   const left = MAX_SYMPATHIES - names.length;
   const nickname = (heartRow?.mascote && heartRow.mascote.trim()) || clubDisplayName(heartName);
   const heartLogo = navClub?.logo || heartRow?.escudo_url || null;
+  // Cor predominante do time do coração para o card "Voto registrado!" (do cadastro do clube; cor que não aparece no
+  // escuro — quase branca/preta — cai para a próxima cor visível e, sem nenhuma, para o laranja do Heart Club).
+  const heartColor = entryAccent(heartRow).main;
 
   // nunca o time do coração do próprio torcedor, nem um que já foi escolhido
   const visibleSuggestions = useMemo(
@@ -234,16 +249,17 @@ const SimpatiasPosVoto = () => {
       <main className="mx-auto max-w-container px-5 pb-[130px] pt-5 lg:px-8 lg:pb-0">
         {/* Voto registrado! */}
         <div
-          className="flex items-center gap-3.5 rounded-tile border border-hc-success/35 bg-hc-success-bg px-4 py-3.5 lg:max-w-[620px]"
+          className="flex items-center gap-3.5 rounded-tile border px-4 py-3.5 lg:max-w-[620px]"
+          style={{ borderColor: `${heartColor}59`, backgroundColor: `${heartColor}22` }}
           data-testid="heart-vote-ok"
           role="status"
         >
-          <span className="grid h-9 w-9 flex-none place-items-center rounded-full bg-hc-success text-hc-bg">
+          <span className="grid h-9 w-9 flex-none place-items-center rounded-full" style={{ backgroundColor: heartColor, color: textOn(heartColor) }}>
             <Check className="h-5 w-5" strokeWidth={3} aria-hidden />
           </span>
           <div className="min-w-0 flex-1">
             <div className="font-bold">{t("sympathy_page.registered_title")}</div>
-            <div className="text-sm text-hc-success-text">{t("sympathy_page.registered_sub", { club: nickname })}</div>
+            <div className="text-sm" style={{ color: paleTint(heartColor) }}>{t("sympathy_page.registered_sub", { club: nickname })}</div>
           </div>
           <span className="grid h-10 w-10 flex-none place-items-center rounded-full bg-white/[.06] p-[5px]">
             <ClubLogo src={heartLogo} alt={heartName ?? ""} clubName={heartName ?? undefined} size="sm" className="h-full w-full sm:h-full sm:w-full" />

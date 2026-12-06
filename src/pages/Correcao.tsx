@@ -5,9 +5,10 @@
  * feminino"), Rivais → barra "Cancelar" + "Enviar N correção(ões)". No computador: menu de seções à esquerda + formulário.
  * Os campos já vêm com o valor atual; o que foi alterado fica destacado com o valor antigo e o botão conta as alterações.
  *
- * Regra (NÃO mudou): só o clube do coração (is_original_vote = true); envia para a edge function apply-club-correction, que
- * APLICA na hora toda sugestão. A IA só deixa uma observação (não bloqueia) e cada mudança fica registrada em club_corrections
- * para o Admin conferir. Rivais entram como o torcedor indicou. Por isso o texto da tela diz "entra na hora e fica registrada".
+ * Regra: só o clube do coração (is_original_vote = true); envia para a edge function apply-club-correction, que só APLICA
+ * o que a IA conferiu em fontes da internet (site oficial do clube, Wikipedia, Google etc.): confirmed grava a sugestão,
+ * corrected grava o valor das fontes, rejected/unavailable não grava. Cada envio fica registrado em club_corrections
+ * para o Admin conferir. Rivais são a exceção deliberada: entram como o torcedor indicou.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -140,6 +141,7 @@ export default function Correcao() {
   const femChanged = feminino !== Boolean(cache?.tem_feminino);
   const count = changedText.length + colorState.filter((c) => c.changed).length + (rivaisChanged ? 1 : 0) + (femChanged ? 1 : 0);
   const hasInvalid = colorState.some((c) => c.invalid);
+  const anyRejected = (results ?? []).some((r: any) => r?.status === "rejected");
 
   const handleSubmit = async () => {
     if (!cache || count === 0) return;
@@ -443,14 +445,15 @@ export default function Correcao() {
             {results && results.length > 0 && (
               <section className="rounded-card-lg border border-hc-success/30 bg-hc-success-bg p-[22px]" data-testid="correcao-results">
                 <h2 className="flex items-center gap-2 font-display text-[22px] font-bold uppercase">
-                  <Check className="h-5 w-5 text-hc-success" aria-hidden /> {t("correction.sent_title")}
+                  {anyRejected ? <AlertTriangle className="h-5 w-5 text-hc-orange" aria-hidden /> : <Check className="h-5 w-5 text-hc-success" aria-hidden />} {t(anyRejected ? "correction.analyzed_title" : "correction.sent_title")}
                 </h2>
-                <p className="mt-1 text-[14px] text-hc-success-text">{t("correction.sent_note")}</p>
+                <p className="mt-1 text-[14px] text-hc-success-text">{t(anyRejected ? "correction.partial_note" : "correction.sent_note")}</p>
                 <ul className="mt-3 space-y-2">
                   {results.map((r, i) => (
                     <li key={i} className="rounded-row bg-black/25 px-4 py-3 text-[14px]">
                       <p className="font-semibold">
-                        {r.field}: <span className="text-hc-text-2">{String(r.applied ?? r.suggested ?? "")}</span>
+                        {r.field}: <span className={r.status === "rejected" ? "text-hc-text-2 line-through" : "text-hc-text-2"}>{String(r.status === "rejected" ? r.suggested ?? "" : r.applied ?? r.suggested ?? "")}</span>
+                        {r.status === "rejected" && <span className="text-hc-orange-text"> — {t("correction.rejected")}</span>}
                       </p>
                       {r.reasoning && r.verdict !== "confirmed" && r.verdict !== "user_override" && (
                         <p className="mt-1 flex items-start gap-1.5 text-[13px] text-hc-muted">

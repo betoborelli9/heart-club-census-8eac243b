@@ -228,7 +228,10 @@ const Dashboard = () => {
   const bannerName = effectiveHeartName || "";
   const apelido = team.nickname || clubDisplayName(bannerName);
   const where = cityUF(effectiveProfile.cidade, effectiveProfile.estado);
-  const details = [team.nickname, team.city ? placeDisplay(team.city) : null, team.founded ? t("inicio.since", { year: team.founded }) : null, team.stadium].filter(Boolean) as string[];
+  const seats = team.stadiumCapacity ? t("ficha.seats", { n: team.stadiumCapacity.toLocaleString("pt-BR") }) : null;
+  const stadiumDetail = team.stadium ? (seats ? `${team.stadium} · ${seats}` : team.stadium) : seats;
+  const womenDetail = team.hasWomenTeam == null ? null : `${t("ficha.women")}: ${t(team.hasWomenTeam ? "ficha.yes" : "ficha.no")}`;
+  const details = [team.nickname, team.city ? placeDisplay(team.city) : null, team.founded ? t("inicio.since", { year: team.founded }) : null, stadiumDetail, womenDetail].filter(Boolean) as string[];
   const stats = heroStats({ t, showNumbers, votes: rank?.votes ?? (rivalsData.ownVotes || null), total: rank?.total ?? 0, rankGlobal: rank?.position ?? null });
   const upcoming = fx.upcoming;
   const opponent = upcoming && fx.teamId ? (upcoming.home.id === fx.teamId ? upcoming.away : upcoming.home) : null;
@@ -298,6 +301,7 @@ const Dashboard = () => {
               stats={stats}
               loaded={team.loaded}
               onProfile={() => openClub({ name: bannerName, api_id: team.apiId })}
+              onFix={!viewingSymp && isViewingHeart ? () => navigate("/correcao") : undefined}
               profileBusy={openingClub === bannerName}
               sympathy={viewingSymp || (isMasterAdmin && !!effectiveHeartName && sympathies.includes(effectiveHeartName))}
             />

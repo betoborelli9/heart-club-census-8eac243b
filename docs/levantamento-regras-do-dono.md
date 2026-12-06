@@ -6,7 +6,7 @@ Nada disto foi para o ar: a branch não foi enviada ao GitHub.
 **Resumo:**
 - Nenhum arquivo do servidor (`supabase/`) foi alterado e nenhuma tabela ou função nova foi criada no banco.
 - Votar, escolher simpatia, criar perfil, indicar amigo e ocultar dados continuam gravando do mesmo jeito.
-- Há **3 pontos em que o mockup voltou atrás numa decisão do Beto** e **1 regra que precisa ser confirmada com ele** (correção de dados).
+- Há **3 pontos em que o mockup voltou atrás numa decisão do Beto** e **1 regra que precisava ser confirmada com ele** (correção de dados) — confirmada em 06/12/2026 (seção 4).
 
 ---
 
@@ -41,27 +41,21 @@ Nada disto foi para o ar: a branch não foi enviada ao GitHub.
 2. **"Já votei · Entrar".** Tinha saído em outubro. O mockup trouxe de volta, e hoje está como o mockup.
 3. **WhatsApp no Embaixador.** Na versão dele o Embaixador abre direto, sem pedir telefone. O mockup tem um cartão opcional "Avisos no WhatsApp". **Deixei desligado** até ele decidir: está pronto, mas só aparece se ele disser sim e a chave "Censo do Embaixador" do Admin estiver ligada.
 
-## 4. Correção de dados do clube: confirmar a regra com ele
+## 4. Correção de dados do clube: decidida pelo dono em 06/12/2026
 
-**O que o código faz hoje** (desde 22/05/2026, quando a função `apply-club-correction` foi alterada com o comentário "PERMISSÃO TOTAL AO TORCEDOR"):
-- Qualquer torcedor corrige os dados do **próprio** clube (cores, apelido, fundação, cidade, país, estádio, capacidade, nome curto, divisão, time feminino, rivais).
-- A correção **entra no app na hora**. A IA só deixa uma observação e não bloqueia nada. Antes de 22/05, a IA podia recusar.
-- Tudo fica registrado no Admin (Correções), mas o Admin **só mostra**: não tem botão para recusar nem desfazer.
+- Qualquer torcedor corrige os dados do **próprio** clube (cores, apelido, fundação, cidade, país, estádio, capacidade, nome curto, divisão, time feminino, rivais) — pelo botão "Corrigir dados" do banner do Início, da Ficha do clube ou do menu.
+- A IA do Heart Club confere cada campo em várias fontes da internet (site oficial do clube, Wikipedia, Google, CBF/federações) e **só grava o que foi conferido**: `confirmed` grava a sugestão, `corrected` grava o valor encontrado nas fontes. Sugestão não confirmada (`rejected`) ou conferência indisponível (`unavailable`) **não grava nada** — fica só o registro.
+- Rivais são a exceção deliberada: é a declaração do torcedor, entra na hora sinalizada (`user_override`).
+- Tudo continua registrado em `club_corrections` para o Admin conferir (o Admin só mostra, sem botões de aprovar/desfazer).
 
-**Risco:** um torcedor pode trocar a cor, o estádio ou os rivais do time para todo mundo na hora, e para voltar é preciso mexer no banco.
-
-**Opções para ele escolher:**
-- **A. Manter como está** (entra na hora). A tela já diz isso com honestidade.
-- **B. Só vale depois que ele aprovar.** A correção fica "pendente" e o Admin ganha botões **Aprovar** e **Recusar**. Precisa mudar a função do servidor e a tela do Admin.
-- **C. Meio-termo:** entra na hora, mas o Admin ganha um botão **Desfazer**. Ou só alguns campos (cores, rivais, estádio) passam por aprovação.
-
-Nada disso foi mudado: B e C mexem no servidor e no banco, e só fazemos com o "sim" dele.
+Antes (22/05/2026 a 06/12/2026) a função `apply-club-correction` tinha o comentário "PERMISSÃO TOTAL AO TORCEDOR": gravava sempre a sugestão e a IA só deixava uma observação. Essa regra caiu com a decisão acima.
+**Para valer em produção:** publicar a versão nova da edge function `apply-club-correction`.
 
 ## 5. Outras decisões pendentes
 
 1. **Números de votos:** o mockup mostra a quantidade ("23 votos"). Segue a regra dele: porcentagem até 10.000 votos. Confirmar se continua.
 2. **"Populares na sua região":** o app mostra os mais votados do **censo inteiro**, então o título ficou "Mais votados no censo". Para mostrar os populares da região é preciso criar isso no banco.
-3. **Card "Voto registrado!":** está verde, como no mockup. Antes usava a cor do time.
+3. **Card "Voto registrado!":** na cor predominante do time do coração (decisão do dono em 06/12/2026) — vermelho no Vila Nova, nunca verde. O mockup trazia verde, mas vale a cor do clube.
 4. **Ranking de embaixadores com abas Cidade · Estado · Brasil · Mundo** (mockup): hoje só existe a disputa dentro do time. Precisa de função nova no banco.
 5. **Prata e Ouro:** o mockup diz "a definir"; o código tem 50 e 100.
 6. **"BR", "Brasil" e "Brazil"** aparecem como países diferentes no mapa, porque os votos foram gravados com o nome escrito de jeitos diferentes. Arrumar exige corrigir os dados no banco.

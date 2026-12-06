@@ -86,6 +86,27 @@ describe("Corrigir dados (tela 10)", () => {
     ]);
   });
 
+  it("resultado: só o conferido aparece aplicado; o não conferido aparece rejeitado (riscado, sem aplicar)", async () => {
+    invoke.mockImplementationOnce(async () => ({
+      data: {
+        results: [
+          { field: "estadio_capacidade", suggested: "12000", applied: 12000, verdict: "confirmed", reasoning: "Fontes confirmam.", status: "applied" },
+          { field: "mascote", suggested: "Colorado", applied: null, verdict: "rejected", reasoning: "As fontes dizem Tigrão.", status: "rejected" },
+        ],
+      },
+      error: null,
+    }));
+    renderPage();
+    fireEvent.change(await screen.findByTestId("field-mascote"), { target: { value: "Colorado" } });
+    fireEvent.change(screen.getByTestId("field-estadio_capacidade"), { target: { value: "12.000" } });
+    fireEvent.click(screen.getByTestId("correcao-send"));
+    const box = await screen.findByTestId("correcao-results");
+    expect(box.textContent).toContain("correction.analyzed_title");
+    expect(box.textContent).toContain("correction.partial_note");
+    expect(box.textContent).toContain("correction.rejected");
+    expect(box.textContent).toContain("12000");
+  });
+
   it("comparação como o servidor: maiúsculas/espaços e números só pelos dígitos; vazio não conta", () => {
     expect(fieldChanged("mascote", " tigrão ", "Tigrão")).toBe(false);
     expect(fieldChanged("estadio_capacidade", "11.788", "11788")).toBe(false);

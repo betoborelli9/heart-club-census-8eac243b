@@ -5,11 +5,14 @@
  * [DESCRIÇÃO]:
  *  - Recebe sugestão do torcedor (cor, mascote, fundação, feminino, cidade,
  *    estádio etc.) para o SEU clube do coração.
- *  - Valida via Lovable AI Gateway (Gemini 2.5 Flash) com Google Search:
+ *  - Valida via Lovable AI Gateway (Gemini 2.5 Flash) com Google Search, conferindo em várias fontes
+ *    (site oficial do clube, Wikipedia, CBF/federações e veículos esportivos):
  *      * Se o torcedor errar (ex.: diz "Tigre" mas é "Raposa"),
- *        a IA corrige antes de gravar.
- *      * Se a sugestão for plausível e confirmada, grava como veio.
- *      * Se for absurdo, rejeita.
+ *        a IA indica o valor correto encontrado nas fontes.
+ *      * Se a sugestão for confirmada pelas fontes, grava como veio.
+ *      * Se for absurda ou não der para verificar, NÃO grava (rejected/unavailable).
+ *    Ou seja: só entra no cadastro o que a IA conferiu (confirmed/corrected). Rivais são exceção
+ *    deliberada: é a declaração do torcedor (user_override), registrada para a equipe conferir.
  *  - Atualiza clubes_cache (service role) e registra em club_corrections.
  *  - Garante que o user_id só pode corrigir o próprio clube do coração.
  * ═══════════════════════════════════════════════════════════════════
@@ -75,10 +78,11 @@ async function aiValidateField(
   country: string | null,
   field: string,
   suggested: string,
-): Promise<{ verdict: "confirmed" | "corrected" | "rejected"; value: string | null; reasoning: string }> {
+  current: string | null,
+): Promise<{ verdict: "confirmed" | "corrected" | "rejected" | "unavailable"; value: string | null; reasoning: string }> {
   if (!LOVABLE_KEY) {
-    // sem IA: aceita como "confirmed" (fallback honesto)
-    return { verdict: "confirmed", value: suggested, reasoning: "IA indisponível, aceito conforme sugestão." };
+    // Sem IA não há conferência: nada é gravado (só grava o que foi conferido).
+    return { verdict: "unavailable", value: null, reasoning: "Conferência automática indisponível no momento; correção não aplicada." };
   }
 
   const fieldDescriptions: Record<string, string> = {
@@ -101,19 +105,20 @@ async function aiValidateField(
   const desc = fieldDescriptions[field] || field;
   const ctx = country ? ` (${country})` : "";
 
-  const prompt = `Você é um auditor de dados de clubes de futebol. Use Google Search para checar fatos atuais.
+  const prompt = `Você é um auditor de dados de clubes de futebol. Use Google Search para checar fatos atuais e CONFRONTE várias fontes sempre que possível, priorizando nesta ordem: site oficial do clube, Wikipedia, CBF/federação/confederação e veículos esportivos confiáveis. Não confirme nada de memória: só vale o que as fontes encontradas sustentam.
 
 Clube: ${clubName}${ctx}
 Campo: ${field} — ${desc}
+Valor atual no cadastro: "${current || "(vazio)"}"
 Valor sugerido pelo torcedor: "${suggested}"
 
 Sua tarefa:
-1. Pesquise rapidamente a informação correta.
+1. Pesquise a informação correta nas fontes acima.
 2. Compare com o valor sugerido.
 3. Decida UMA das opções:
-   - "confirmed": o valor sugerido está correto.
-   - "corrected": o valor sugerido está errado, mas você sabe o correto.
-   - "rejected": a sugestão é absurda ou impossível de verificar.
+   - "confirmed": as fontes confirmam o valor sugerido.
+   - "corrected": o valor sugerido está errado e as fontes apontam o valor correto (informe-o em "value").
+   - "rejected": a sugestão é absurda ou você não conseguiu verificar nas fontes. Nesse caso NÃO invente valor.
 
 Responda APENAS em JSON válido, sem markdown, neste formato exato:
 {"verdict":"confirmed|corrected|rejected","value":"<valor final ou null>","reasoning":"<frase curta em PT-BR>"}
@@ -143,7 +148,7 @@ Regras de formato do "value":
     if (!res.ok) {
       const txt = await res.text();
       console.error("[apply-club-correction] AI error:", res.status, txt.slice(0, 200));
-      return { verdict: "confirmed", value: suggested, reasoning: "Falha na IA, aceito conforme sugestão." };
+      return { verdict: "unavailable", value: null, reasoning: "Falha na conferência automática; correção não aplicada." };
     }
 
     const data = await res.json();
@@ -151,18 +156,18 @@ Regras de formato do "value":
     const cleaned = raw.replace(/```json|```/g, "").trim();
     const jsonMatch = cleaned.match(/\{[\s\S]*\}/);
     if (!jsonMatch) {
-      return { verdict: "confirmed", value: suggested, reasoning: "Resposta da IA fora do formato, aceito conforme sugestão." };
+      return { verdict: "unavailable", value: null, reasoning: "Resposta da conferência fora do formato; correção não aplicada." };
     }
     const parsed = JSON.parse(jsonMatch[0]);
     const verdict = ["confirmed", "corrected", "rejected"].includes(parsed.verdict)
       ? parsed.verdict
-      : "confirmed";
+      : "unavailable";
     const value = parsed.value === null || parsed.value === undefined ? null : String(parsed.value);
     const reasoning = String(parsed.reasoning || "").slice(0, 280);
     return { verdict, value, reasoning };
   } catch (e) {
     console.error("[apply-club-correction] AI exception:", e);
-    return { verdict: "confirmed", value: suggested, reasoning: "Erro na IA, aceito conforme sugestão." };
+    return { verdict: "unavailable", value: null, reasoning: "Erro na conferência automática; correção não aplicada." };
   }
 }
 
@@ -174,7 +179,9 @@ function coerceValue(field: string, raw: string | null): unknown {
   if (COLOR_FIELDS.has(field)) return normalizeHex(raw);
   if (BOOL_FIELDS.has(field)) {
     const v = String(raw).toLowerCase().trim();
-    return v === "true" || v === "1" || v === "sim" || v === "yes";
+    if (["true", "1", "sim", "yes"].includes(v)) return true;
+    if (["false", "0", "não", "nao", "no"].includes(v)) return false;
+    return null;
   }
   if (NUMERIC_FIELDS.has(field)) {
     const n = parseInt(String(raw).replace(/\D/g, ""), 10);
@@ -300,11 +307,13 @@ serve(async (req) => {
         continue;
       }
 
-      // ── PERMISSÃO TOTAL AO TORCEDOR ──
-      // Aplica SEMPRE a sugestão. A IA agora só AUDITA (não bloqueia).
-      const verdict = await aiValidateField(clubName, country, field, suggested);
-      const finalValue = coerceValue(field, suggested);
-      const status = "applied";
+      // ── SÓ GRAVA O QUE A IA CONFERIU NAS FONTES ──
+      // confirmed → grava a sugestão; corrected → grava o valor encontrado nas fontes;
+      // rejected/unavailable (ou valor inválido) → não grava nada, só fica o registro.
+      const verdict = await aiValidateField(clubName, country, field, suggested, oldValue);
+      const iaValue = verdict.verdict === "confirmed" ? suggested : verdict.verdict === "corrected" ? verdict.value : null;
+      const finalValue = iaValue === null ? null : coerceValue(field, iaValue);
+      const status = finalValue !== null ? "applied" : "rejected";
 
       if (finalValue !== null) {
         updatePayload[field] = finalValue;

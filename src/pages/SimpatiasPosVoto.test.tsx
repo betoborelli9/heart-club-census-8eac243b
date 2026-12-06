@@ -3,7 +3,8 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 
-// Design novo (mockup aprovado, tela 03): card verde "Voto registrado!", 4 vagas iguais, busca, "Sugestões" com "+ Adicionar"
+// Design novo (mockup aprovado, tela 03): card "Voto registrado!" na cor predominante do time do coração (nunca verde no
+// Vila Nova), 4 vagas iguais, busca, "Sugestões" com "+ Adicionar"
 // (com confirmação, porque a escolha é definitiva) e "Ir para o meu painel".
 const state = { simActive: false, saved: [] as string[], ranking: [] as any[] };
 const saveSympathy = vi.fn(async (_uid: string, club: any) => {
@@ -96,12 +97,19 @@ describe("SimpatiasPosVoto — visual novo", () => {
     setSimSympathies.mockClear();
   });
 
-  it("card 'Voto registrado!' (verde, como no mockup) com o apelido do time; passo 3 de 3; botão laranja", async () => {
+  it("card 'Voto registrado!' na cor predominante do time (vermelho no Vila Nova, nunca verde) com o apelido; passo 3 de 3; botão laranja", async () => {
     renderPage();
     const banner = await screen.findByTestId("heart-vote-ok");
     expect(banner.textContent).toContain("sympathy_page.registered_title");
     expect(banner.textContent).toContain("Tigrão"); // apelido (mascote) do time
-    expect(banner.className).toContain("bg-hc-success-bg");
+    expect(banner.className).not.toContain("hc-success"); // nunca o verde de "deu certo"
+    const bannerEl = banner as HTMLElement;
+    await waitFor(() => expect(bannerEl.style.backgroundColor).toContain("255, 0, 0")); // Vila Nova: #FF0000 tingido
+    expect(bannerEl.style.borderColor.toLowerCase()).toBe("#ff000059"); // #FF0000 com 35% (mesma opacidade da borda verde)
+    const checkCircle = bannerEl.querySelector("span") as HTMLElement;
+    expect(checkCircle.style.backgroundColor).toBe("rgb(255, 0, 0)"); // círculo do check na cor do time
+    const sub = screen.getByText("sympathy_page.registered_sub:Tigrão") as HTMLElement;
+    expect(sub.style.color).toBe("rgb(255, 191, 191)"); // subtítulo: tom claro do vermelho do Vila Nova
     expect(screen.getByTestId("step-indicator")).toBeTruthy();
     expect(screen.getByTestId("go-dashboard").className).toContain("bg-hc-orange");
   });
