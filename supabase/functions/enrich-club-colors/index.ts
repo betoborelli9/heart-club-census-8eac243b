@@ -58,6 +58,15 @@ function normalizeName(value: unknown): string {
     .trim();
 }
 
+/** Nome sem os genéricos ("Goiânia Esporte Clube" → "goiania"; "Goiânia" → "goiania"): o voto e a
+ *  API podem guardar variantes do mesmo clube — elas têm que se encontrar, senão o clube fica sem cor. */
+function canonicalNameKey(value: unknown): string {
+  return normalizeName(value)
+    .replace(/\b(futebol clube|clube de futebol|esporte clube|esporte e clube|sport club|football club|clube atletico|atletico clube|associacao atletica|clube|atletico|fc|ec|sc|cf|ac)\b/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
 /* ═══════════════════════════════════════════════════════════
    COR PELO ESCUDO (plano B quando a IA/Google não acha a cor do clube)
    Lê o escudo (PNG), ignora fundo transparente e pega as cores que mais
@@ -323,6 +332,10 @@ serve(async (req) => {
         .select("*")
         .or(`nome.ilike.${club_name},nome_curto.ilike.${club_name}`);
       existing = (rows || []).find((r: any) => normalizeName(r.nome) === norm || normalizeName(r.nome_curto) === norm) || null;
+      if (!existing && club_name) {
+        const canon = canonicalNameKey(club_name);
+        existing = (rows || []).find((r: any) => canonicalNameKey(r.nome) === canon) || null;
+      }
     }
     // Clube já salvo SEM cor volta a ser enriquecido (antes ficava "preso" sem cor para sempre).
     // Para não gastar IA à toa, só tenta de novo se a última tentativa foi há mais de 10 minutos.
@@ -352,7 +365,7 @@ serve(async (req) => {
       });
     }
 
-    if (!api_id && club_name && normalizeName(team.name) !== normalizeName(club_name)) {
+    if (!api_id && club_name && canonicalNameKey(team.name) !== canonicalNameKey(club_name)) {
       return new Response(JSON.stringify({ success: false, error: "clube não confirmado pela API-Football", not_found: true }), {
         status: 200,
         headers: { ...corsHeaders, "Content-Type": "application/json" },
@@ -459,7 +472,8 @@ serve(async (req) => {
         .or(`api_id.eq.${payload.api_id ?? "__none__"},nome.ilike.${finalName}`);
       dupExisting = (rows || []).find((r: any) =>
         (payload.api_id && r.api_id && String(r.api_id) === String(payload.api_id)) ||
-        normalizeName(r.nome) === norm
+        normalizeName(r.nome) === norm ||
+        canonicalNameKey(r.nome) === canonicalNameKey(finalName)
       ) || null;
     }
 

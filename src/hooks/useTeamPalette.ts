@@ -10,6 +10,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { teamPalette, type TeamPalette } from "@/lib/team-palette";
+import { canonicalClubKey, canonicalTokens } from "@/lib/canonical-club";
 
 export type TeamInfo = {
   palette: TeamPalette;
@@ -55,14 +56,24 @@ export function useTeamPalette(clubName?: string | null): TeamInfo {
         const trimmed = (clubName || "").trim();
         // vários clubes podem ter nome parecido: vale a linha com escudo e cor preenchidos
         const fetchRow = async (): Promise<any> => {
+          const cols = "nome_curto, mascote, cidade, fundado, estadio_nome, estadio_capacidade, tem_feminino, api_id, escudo_url, cor_primaria, cor_secundaria, cor_terciaria, cor_quarta";
           const { data } = await (supabase as any)
             .from("clubes_cache")
-            .select("nome_curto, mascote, cidade, fundado, estadio_nome, estadio_capacidade, tem_feminino, api_id, escudo_url, cor_primaria, cor_secundaria, cor_terciaria, cor_quarta")
+            .select(cols)
             .ilike("nome", trimmed)
             .order("escudo_url", { ascending: false, nullsFirst: false })
             .order("cor_primaria", { ascending: false, nullsFirst: false })
             .limit(1);
-          return Array.isArray(data) ? data[0] : null;
+          const exact = Array.isArray(data) ? data[0] : null;
+          if (exact) return exact;
+          // Nome variante: o voto guarda "Goiânia Esporte Clube" e o cadastro pode estar como "Goiânia"
+          // (ou vice-versa). Sem este fallback o clube nunca achava a própria linha — e ficava laranja.
+          const token = canonicalTokens(trimmed).sort((a, b) => b.length - a.length)[0];
+          if (!token) return null;
+          const { data: hits } = await (supabase as any).from("clubes_cache").select(cols).ilike("nome", `%${token}%`).limit(10);
+          const list = Array.isArray(hits) ? hits : [];
+          const canon = canonicalClubKey(trimmed);
+          return list.find((r: any) => canonicalClubKey(r.nome) === canon) ?? [...list].sort((a: any, b: any) => String(a.nome || "").length - String(b.nome || "").length)[0] ?? null;
         };
         let row: any = await fetchRow().catch(() => null);
         if (!teamPalette(row).hasColors) {

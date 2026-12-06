@@ -24,6 +24,7 @@ vi.mock("@/integrations/supabase/client", () => ({
                 limit: async () => ({ data: cacheQueue.shift() ?? [] }),
               }),
             }),
+            limit: async () => ({ data: cacheQueue.shift() ?? [] }),
           }),
         }),
       };
@@ -68,6 +69,15 @@ describe("useTeamPalette — cores de qualquer clube", () => {
     expect(result.current.palette.primary).toBe("#111111");
     expect(result.current.palette.stripes).toEqual(["#FFFFFF", "#FFFFFF", "#FFFFFF"]);
     expect(result.current.crest).toBe("x/goiania.png");
+  });
+
+  it("nome variante: cadastro como 'Goiânia' é achado votando como 'Goiânia Esporte Clube'", async () => {
+    cacheQueue.push([]); // nome exato não acha
+    cacheQueue.push([{ ...baseRow, nome: "Goiânia", cor_primaria: "#111111", cor_secundaria: "#FFFFFF" }]); // fallback por token
+    const { result } = renderHook(() => useTeamPalette("Goiânia Esporte Clube"));
+    await waitFor(() => expect(result.current.loaded).toBe(true));
+    expect(result.current.palette.primary).toBe("#111111");
+    expect(invoke).not.toHaveBeenCalled();
   });
 
   it("sem cor no cache mas com cor em club_colors: usa a de lá, sem enriquecer", async () => {

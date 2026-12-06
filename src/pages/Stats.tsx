@@ -41,6 +41,7 @@ import { cn } from "@/lib/utils";
 import { useSlidingIndicator } from "@/hooks/useSlidingIndicator";
 import { useTeamPalette } from "@/hooks/useTeamPalette";
 import { useVoteNumbers } from "@/hooks/useVoteNumbers";
+import { canonicalClubKey } from "@/lib/canonical-club";
 import { ordinalPt, percentText } from "@/lib/vote-visibility";
 
 // ─────────────────────────────────────────────────────────
@@ -50,6 +51,25 @@ import { ordinalPt, percentText } from "@/lib/vote-visibility";
 const fmt = (n: number) => (n || 0).toLocaleString("pt-BR");
 const norm = (s: string) =>
   (s || "").toLowerCase().normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim();
+
+/** País canônico p/ o recorte: "BR", "Brazil" e "Brasil" são o mesmo país (os votos foram gravados
+ *  com as três grafias — sem unificar, o Ranking do Brasil subconta e o percentual infla). */
+const canonPais = (v?: string | null): string | undefined => {
+  const s = (v || "").trim();
+  if (!s) return undefined;
+  return /^(br|brazil|brasil)$/i.test(s) ? "Brasil" : s;
+};
+
+/** Índice do clube na lista: nome exato (sem acento/caixa) ou variante canônica ("Goiânia" × "Goiânia Esporte Clube"). */
+const findClubIdx = (rows: { club: string }[], name?: string | null): number => {
+  if (!name) return -1;
+  let i = rows.findIndex((r) => norm(r.club) === norm(name));
+  if (i < 0) {
+    const k = canonicalClubKey(name);
+    i = k ? rows.findIndex((r) => canonicalClubKey(r.club) === k) : -1;
+  }
+  return i;
+};
 
 // ─────────────────────────────────────────────────────────
 // Types
@@ -166,7 +186,7 @@ const Stats = () => {
   // ─── Compute scope value ───
   const scopeValue = useMemo(() => {
     if (level === "global") return null;
-    if (level === "country") return scope.country || userVote.pais || null;
+    if (level === "country") return canonPais(scope.country || userVote.pais) || null;
     if (level === "state") return scope.state || userVote.estado || null;
     if (level === "city") return scope.city || userVote.cidade || null;
     if (level === "neighborhood") return scope.neighborhood || userVote.bairro || null;
@@ -178,7 +198,9 @@ const Stats = () => {
     setLoadingRanking(true);
     setPrevRanking(new Map(ranking.map((r, i) => [r.club, i])));
     const { data, error } = await supabase.rpc("get_ranking_with_growth", {
-      p_level: level, p_value: scopeValue, p_limit: 50,
+      // Todos os clubes do recorte (o teto de 200 foi retirado na migration 2026120613/14):
+      // votou, o clube tem posição aqui — não só os 50 primeiros.
+      p_level: level, p_value: scopeValue, p_limit: 100000,
     });
     if (!error && data) {
       setRanking((data as any[]).map((r) => ({
@@ -195,7 +217,7 @@ const Stats = () => {
   useEffect(() => {
     if (level === "global") { setRegionOptions([]); return; }
     let parent: string | null = null;
-    if (level === "state") parent = scope.country || userVote.pais || null;
+    if (level === "state") parent = canonPais(scope.country || userVote.pais) || null;
     if (level === "city") parent = scope.state || userVote.estado || null;
     if (level === "neighborhood") parent = scope.city || userVote.cidade || null;
     let alive = true;
@@ -278,9 +300,9 @@ const Stats = () => {
   const logoFor = useCallback((club: string) => logoMap.get(norm(club)) || "", [logoMap]);
 
   // ─── Derived: position + targets ───
-  const myIdx = ranking.findIndex((r) => r.club === clubName);
-  // Fatia de cada clube nos votos do Heart Club neste recorte (só quando o total é conhecido: lista não cheia)
-  const rankTotal = scopeTotal(ranking, 50);
+  const myIdx = findClubIdx(ranking, clubName);
+  // Fatia de cada clube nos votos do Heart Club neste recorte (a lista agora vem completa: total conhecido)
+  const rankTotal = scopeTotal(ranking, Number.POSITIVE_INFINITY);
   const myRow = myIdx >= 0 ? ranking[myIdx] : null;
   const aboveRow = myIdx > 0 ? ranking[myIdx - 1] : null;
   const top10Row = ranking[9];
@@ -386,11 +408,11 @@ const Stats = () => {
   const showNumbers = useVoteNumbers();
   const team = useTeamPalette(clubName);
   const shown = mode === "heart" ? ranking : sympRows;
-  const shownIdx = shown.findIndex((r) => norm(r.club) === norm(clubName || ""));
+  const shownIdx = findClubIdx(shown, clubName);
   const shownRow = shownIdx >= 0 ? shown[shownIdx] : null;
   const shownAbove = shownIdx > 0 ? shown[shownIdx - 1] : null;
-  const shownTotal = scopeTotal(shown, 50);
-  const countryPt = (c?: string | null) => (c && /^brazil$/i.test(c.trim()) ? "Brasil" : c || "");
+  const shownTotal = scopeTotal(shown, mode === "heart" ? Number.POSITIVE_INFINITY : 50);
+  const countryPt = (c?: string | null) => canonPais(c) || "";
   const scopeName = level === "global" || mode === "sympathy" ? t("ranking.new.pill_world") : countryPt(scopeValue) || levelLabel(level);
   const posScopeText =
     mode === "sympathy" || level === "global"
@@ -403,7 +425,7 @@ const Stats = () => {
   const weekDelta = useMemo(() => {
     if (mode !== "heart" || shownIdx < 0) return null;
     const prev = [...ranking].map((r) => ({ club: r.club, v: r.votes - r.growth_7d })).sort((a, b) => b.v - a.v);
-    const prevIdx = prev.findIndex((r) => norm(r.club) === norm(clubName || ""));
+    const prevIdx = findClubIdx(prev, clubName);
     return prevIdx < 0 ? null : prevIdx - shownIdx;
   }, [mode, ranking, shownIdx, clubName]);
 

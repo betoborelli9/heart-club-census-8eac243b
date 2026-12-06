@@ -83,12 +83,12 @@ describe("Ranking: porcentagem dos votos do Heart Club", () => {
     await waitFor(() => expect(screen.getByTestId("my-share").textContent).toBe("15%"));
   });
 
-  it("lista cheia (50 clubes ou mais): não mostra porcentagem, porque o total real não é conhecido", async () => {
+  it("lista completa (todos os clubes votados): mostra porcentagem com o total real, mesmo passando de 50", async () => {
     state.rows = Array.from({ length: 50 }, (_, i) => row(`Clube ${i}`, 5));
     renderIt();
     await waitFor(() => expect(screen.getAllByText(/Clube 0/).length).toBeGreaterThan(0));
-    for (const el of screen.getAllByTestId("row-share")) expect(el.textContent).toBe("");
-    expect(screen.queryByTestId("share-note")).toBeNull();
+    for (const el of screen.getAllByTestId("row-share")) expect(el.textContent).toBe("2%"); // 5 de 250
+    expect(await screen.findByTestId("share-note")).toBeTruthy();
   });
 });
 
