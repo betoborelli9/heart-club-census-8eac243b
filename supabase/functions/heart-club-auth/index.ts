@@ -90,7 +90,17 @@ Deno.serve(async (req) => {
       .from('auth_tokens')
       .insert([{ email: normalizedEmail, token, expires_at: expiresAt }])
 
-    if (dbError) throw new Error(`Erro Banco: ${dbError.message}`)
+    if (dbError) {
+      // Limite anti-abuso do banco (trigger auth_tokens_magic_link_limit):
+      // devolve 429 com código próprio para a tela avisar em vez de erro genérico.
+      if (dbError.message?.includes('magic_link_rate_limited')) {
+        return new Response(JSON.stringify({ error: 'magic_link_rate_limited' }), {
+          status: 429,
+          headers: { ...corsHeaders, 'Content-Type': 'application/json' }
+        })
+      }
+      throw new Error(`Erro Banco: ${dbError.message}`)
+    }
 
     // VOTO PENDENTE: no toque em "Enviar link" já guardamos e-mail + clube escolhido (mesmo que ele nunca abra o e-mail).
     // Não é voto: fica em tabela à parte, fora de qualquer ranking, e serve só para UM lembrete 24h depois.

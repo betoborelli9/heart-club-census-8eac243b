@@ -345,11 +345,24 @@ const Entrar = () => {
           pendingVote: encodePendingVoteParam(heartClub, sympathies, flags),
         },
       });
-      if (error || (data && (data as any).error)) throw new Error("auth_failed");
+      if (error || (data && (data as any).error)) {
+        // 429 do limite de links (magic_link_rate_limited) vem no corpo do erro;
+        // preserva o código para o aviso específico lá no catch.
+        let code = (data as any)?.error as string | undefined;
+        if (!code && error) {
+          try { code = (await (error as any).context?.json())?.error; } catch { /* segue o genérico */ }
+        }
+        throw new Error(code === "magic_link_rate_limited" ? code : "auth_failed");
+      }
       setLinkSentTo(email.trim());
     } catch (err) {
       console.error("[ENTRAR] link por e-mail falhou", err);
-      toast({ variant: "destructive", title: t("entrar.login_error") });
+      toast({
+        variant: "destructive",
+        title: err instanceof Error && err.message === "magic_link_rate_limited"
+          ? t("entrar.magic_link_limit")
+          : t("entrar.login_error"),
+      });
     } finally {
       setBusy(null);
     }
@@ -364,11 +377,24 @@ const Entrar = () => {
       const { data, error } = await supabase.functions.invoke("heart-club-auth", {
         body: { email: email.trim(), redirectOrigin: window.location.origin },
       });
-      if (error || (data && (data as any).error)) throw new Error("auth_failed");
+      if (error || (data && (data as any).error)) {
+        // 429 do limite de links (magic_link_rate_limited) vem no corpo do erro;
+        // preserva o código para o aviso específico lá no catch.
+        let code = (data as any)?.error as string | undefined;
+        if (!code && error) {
+          try { code = (await (error as any).context?.json())?.error; } catch { /* segue o genérico */ }
+        }
+        throw new Error(code === "magic_link_rate_limited" ? code : "auth_failed");
+      }
       setLinkSentTo(email.trim());
     } catch (err) {
       console.error("[ENTRAR] link por e-mail (volta) falhou", err);
-      toast({ variant: "destructive", title: t("entrar.login_error") });
+      toast({
+        variant: "destructive",
+        title: err instanceof Error && err.message === "magic_link_rate_limited"
+          ? t("entrar.magic_link_limit")
+          : t("entrar.login_error"),
+      });
     } finally {
       setBusy(null);
     }

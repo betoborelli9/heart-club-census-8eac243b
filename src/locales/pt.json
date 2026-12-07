@@ -344,7 +344,8 @@
       "link_sent_title": "Link enviado! ✉️",
       "link_sent_desc": "Verifique seu email para acessar sua conta.",
       "error_title": "Estamos com problema",
-      "error_desc": "Não foi possível enviar o link. Tente novamente ou entre com o Google."
+      "error_desc": "Não foi possível enviar o link. Tente novamente ou entre com o Google.",
+      "magic_link_limit": "Muitos links foram pedidos para este e-mail. Aguarde um pouco e tente de novo — os links anteriores continuam valendo por 15 minutos."
     },
     "verify": {
       "validating": "Validando seu acesso...",
@@ -871,6 +872,7 @@
     "send_link": "Enviar link de acesso",
     "link_sent": "Pronto! Confira seu e-mail para confirmar seu voto.",
     "login_error": "Não foi possível entrar agora. Tente de novo ou use o Google.",
+    "magic_link_limit": "Muitos links foram pedidos para este e-mail. Aguarde um pouco e tente de novo — os links anteriores continuam valendo por 15 minutos.",
     "inapp_open_chrome": "Abrir no Chrome para votar",
     "inapp_open_chrome_hint": "O Google não deixa entrar por dentro do Instagram/Facebook. Abra no Chrome para votar em 1 toque — ou receba o link por e-mail aqui mesmo.",
     "inapp_ios_notice": "Para entrar com o Google, toque em ••• no canto e escolha 'Abrir no navegador'. Ou receba o link de acesso por e-mail logo abaixo.",

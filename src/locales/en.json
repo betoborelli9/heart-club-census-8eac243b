@@ -344,7 +344,8 @@
       "link_sent_title": "Link sent! ✉️",
       "link_sent_desc": "Check your email to access your account.",
       "error_title": "We're having a problem",
-      "error_desc": "Couldn't send the link. Try again or sign in with Google."
+      "error_desc": "Couldn't send the link. Try again or sign in with Google.",
+      "magic_link_limit": "Too many links were requested for this email. Wait a bit and try again — earlier links stay valid for 15 minutes."
     },
     "verify": {
       "validating": "Validating your access...",
@@ -871,6 +872,7 @@
     "send_link": "Send access link",
     "link_sent": "Done! Check your email to confirm your vote.",
     "login_error": "We couldn't sign you in right now. Try again or use Google.",
+    "magic_link_limit": "Too many links were requested for this email. Wait a bit and try again — earlier links stay valid for 15 minutes.",
     "inapp_open_chrome": "Open in Chrome to vote",
     "inapp_open_chrome_hint": "Google doesn't allow sign-in inside Instagram/Facebook. Open in Chrome to vote in 1 tap — or get the link by e-mail right here.",
     "inapp_ios_notice": "To sign in with Google, tap ••• in the corner and choose 'Open in browser'. Or get the access link by e-mail just below.",

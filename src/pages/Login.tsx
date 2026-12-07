@@ -134,7 +134,13 @@ const Login = () => {
       );
       console.log("[LOGIN] ← resposta heart-club-auth", { data, error });
       if (error || (data && (data as any).error)) {
-        throw new Error(((data as any)?.error as string) || error?.message || "auth_failed");
+        // 429 do limite de links (magic_link_rate_limited) vem no corpo do erro;
+        // preserva o código para o aviso específico lá no catch.
+        let code = (data as any)?.error as string | undefined;
+        if (!code && error) {
+          try { code = (await (error as any).context?.json())?.error; } catch { /* segue o genérico */ }
+        }
+        throw new Error(code === "magic_link_rate_limited" ? code : ((data as any)?.error as string) || error?.message || "auth_failed");
       }
       toast({
         title: t("auth.login.link_sent_title"),
@@ -142,12 +148,13 @@ const Login = () => {
       });
     } catch (err) {
       console.error("[LOGIN] magic link falhou", err);
+      const isLinkLimit = err instanceof Error && err.message === "magic_link_rate_limited";
       toast({
         variant: "destructive",
         title: t("auth.login.error_title"),
-        description: SUPABASE_CONNECTION_ERROR,
+        description: isLinkLimit ? t("auth.login.magic_link_limit") : SUPABASE_CONNECTION_ERROR,
       });
-      setConnectionError(SUPABASE_CONNECTION_ERROR);
+      setConnectionError(isLinkLimit ? t("auth.login.magic_link_limit") : SUPABASE_CONNECTION_ERROR);
     } finally {
       setLoadingProvider(null);
     }

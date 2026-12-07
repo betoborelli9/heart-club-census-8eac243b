@@ -113,11 +113,14 @@ export async function runSilentAudit(
     let ipDuplicates: any[] = [];
 
     if (ip) {
-      const { data } = await supabase
+      // A coluna em `votos` é `email` (user_email só existe como alias no retorno
+      // da RPC admin_get_votes_with_tracking). Selecionar user_email aqui fazia a
+      // query falhar em silêncio e o radar nunca marcava duplicidade.
+      const { data, error: ipError } = await supabase
         .from("votos")
         .select(`
           id,
-          user_email,
+          email,
           ip_address,
           fingerprint,
           created_at
@@ -125,6 +128,7 @@ export async function runSilentAudit(
         .eq("ip_address", ip)
         .neq("id", voteId);
 
+      if (ipError) console.error("[AUDITORIA IP ERROR]", ipError);
       ipDuplicates = data || [];
     }
 
@@ -135,11 +139,11 @@ export async function runSilentAudit(
     let fingerprintDuplicates: any[] = [];
 
     if (fingerprint) {
-      const { data } = await supabase
+      const { data, error: fpError } = await supabase
         .from("votos")
         .select(`
           id,
-          user_email,
+          email,
           ip_address,
           fingerprint,
           created_at
@@ -147,6 +151,7 @@ export async function runSilentAudit(
         .eq("fingerprint", fingerprint)
         .neq("id", voteId);
 
+      if (fpError) console.error("[AUDITORIA FINGERPRINT ERROR]", fpError);
       fingerprintDuplicates = data || [];
     }
 
@@ -213,11 +218,13 @@ export async function runSilentAudit(
        UPDATE FINAL NO BANCO
        ========================================= */
 
+    // Sem fraud_score: a coluna não existe em `votos` (o score exibido no Admin
+    // é calculado na RPC admin_get_votes_with_tracking). Incluir a coluna fazia
+    // o UPDATE inteiro falhar e o voto nunca ser marcado como suspeito.
     const { error } = await supabase
       .from("votos")
       .update({
         is_suspicious: isSuspicious,
-        fraud_score: fraudScore,
         motivo_suspicao: motivoFinal,
         status_aprovacao: isSuspicious
           ? "pendente"

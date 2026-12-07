@@ -7,7 +7,7 @@
         { "type": "header", "key": "x-vercel-ip-country", "value": "BR" }
       ],
       "destination": "https://votenoseutime.com.br/:path",
-      "permanent": false
+      "permanent": true
     },
     {
       "source": "/:path((?!api/|logos/|assets/|.*\\.(?:png|jpg|jpeg|gif|svg|webp|ico|css|js|map|woff2?|ttf|otf|mp4|webm|json|txt|xml)$).*)",
@@ -16,7 +16,7 @@
         { "type": "header", "key": "x-vercel-ip-country", "value": "BR" }
       ],
       "destination": "https://votenoseutime.com.br/:path",
-      "permanent": false
+      "permanent": true
     },
     {
       "source": "/:path((?!api/|logos/|assets/|.*\\.(?:png|jpg|jpeg|gif|svg|webp|ico|css|js|map|woff2?|ttf|otf|mp4|webm|json|txt|xml)$).*)",
@@ -25,7 +25,7 @@
         { "type": "header", "key": "x-vercel-ip-country", "value": "(?!BR$).*" }
       ],
       "destination": "https://heartclubapp.com/:path",
-      "permanent": false
+      "permanent": true
     },
     {
       "source": "/:path((?!api/|logos/|assets/|.*\\.(?:png|jpg|jpeg|gif|svg|webp|ico|css|js|map|woff2?|ttf|otf|mp4|webm|json|txt|xml)$).*)",
@@ -34,7 +34,7 @@
         { "type": "header", "key": "x-vercel-ip-country", "value": "(?!BR$).*" }
       ],
       "destination": "https://heartclubapp.com/:path",
-      "permanent": false
+      "permanent": true
     }
   ],
   "headers": [
