@@ -33,5 +33,9 @@ supabase/.temp/
 # Pacote de design (referencia local)
 heartclub-design.zip
 heartclub-design/
+
+# Backups locais (nunca versionar)
+backup-final.zip
+backup-seguro.tar.gz
 /*.pdf
 public/__preview/
