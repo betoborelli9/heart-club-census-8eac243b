@@ -29,11 +29,28 @@ export async function ensurePushSubscription(): Promise<{ ok: boolean; reason?: 
   const reg = await navigator.serviceWorker.register("/sw.js");
   await navigator.serviceWorker.ready;
 
+  const desiredKey = urlBase64ToUint8Array(VAPID_PUBLIC);
+
   let sub = await reg.pushManager.getSubscription();
+  if (sub) {
+    // A subscription fica presa à chave VAPID usada na assinatura. Se a chave
+    // pública atual for outra (ex.: rotação do par VAPID), a inscrição antiga
+    // é rejeitada pelo servidor de push — cancela e assina de novo com a nova.
+    const currentKey = sub.options?.applicationServerKey;
+    const keyMatches = currentKey != null
+      && currentKey.byteLength === desiredKey.byteLength
+      && Array.from(new Uint8Array(currentKey)).every((byte, i) => byte === desiredKey[i]);
+    if (!keyMatches) {
+      const staleEndpoint = sub.endpoint;
+      await sub.unsubscribe().catch(() => false);
+      sub = null;
+      await supabase.from("push_subscriptions").delete().eq("endpoint", staleEndpoint);
+    }
+  }
   if (!sub) {
     sub = await reg.pushManager.subscribe({
       userVisibleOnly: true,
-      applicationServerKey: urlBase64ToUint8Array(VAPID_PUBLIC),
+      applicationServerKey: desiredKey,
     });
   }
 
