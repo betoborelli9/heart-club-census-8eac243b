@@ -7,7 +7,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { norm as normalizeName } from "@/lib/rivalries";
-import { searchDue } from "../../supabase/functions/_shared/rivals-review";
+import { canonicalRival, clubWords, sameClub, searchDue } from "../../supabase/functions/_shared/rivals-review";
 
 export type RivalItem = {
   name: string;
@@ -37,15 +37,16 @@ export function useRivals(clubName?: string | null) {
       // 1) INSTANTÂNEO: mostra o que já está guardado em clubes_cache.rivais.
       const { data: cacheRow } = await supabase
         .from("clubes_cache")
-        .select("rivais, rivais_pesquisados_em" as any)
+        .select("rivais, rivais_pesquisados_em, pais" as any)
         .ilike("nome", clubName)
         .maybeSingle();
 
       const ownNameNorm = normalizeName(clubName);
       const cachedNames: string[] = Array.isArray((cacheRow as any)?.rivais)
-        ? ((cacheRow as any).rivais as string[]).filter(
-            (n) => Boolean(n) && normalizeName(n) !== ownNameNorm,
-          )
+        ? ((cacheRow as any).rivais as string[])
+            .filter(Boolean)
+            .map((n) => canonicalRival(n, (cacheRow as any).pais))
+            .filter((n) => normalizeName(n) !== ownNameNorm)
         : [];
 
       const renderWithVotes = async (list: RivalItem[]) => {
@@ -77,70 +78,30 @@ export function useRivals(clubName?: string | null) {
         const resolved = new Map<string, any>();
         (clubsExact || []).forEach((c: any) => resolved.set(c.nome, c));
 
-        // 1b) fallback fuzzy: usa apenas o token MAIS distintivo (nome próprio)
-        // Ex.: "Botafogo de Futebol e Regatas" → token "botafogo" → casa com "Botafogo".
-        const STOP = new Set([
-          "sport","club","clube","de","da","do","dos","das","e","futebol",
-          "esporte","esportes","sociedade","associacao","association","football","fc",
-          "cf","ec","sc","ac","u19","u20","u23","regatas","regata","atletico",
-          "atletica","gremio","real","city","united","junior","juniors","the",
-        ]);
-        const tokenize = (n: string) =>
-          n.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase()
-            .split(/[^a-z0-9]+/)
-            .filter((t) => t.length > 2 && !STOP.has(t))
-            .sort((a, b) => b.length - a.length);
-
+        // 1b) Nome escrito de outro jeito ("Goiás Esporte Clube" → "Goias"): procura pela palavra mais marcante, mas só
+        // aceita se for o MESMO clube. Sem certeza, o rival aparece sem escudo — nunca com o escudo de outro.
+        const same = (found: string | undefined, wanted: string) => !!found && sameClub(found, wanted) && normalizeName(found) !== ownNameNorm;
         const missing = cachedNames.filter((n) => !resolved.has(n));
         await Promise.all(
           missing.map(async (fullName) => {
-            const tokens = tokenize(fullName);
-            if (!tokens.length) return;
-            // Tenta token mais distintivo (mais longo) e escolhe a linha mais curta.
-            const primary = tokens[0];
-            const { data: hits } = await supabase
-              .from("clubes_cache")
-              .select("nome, escudo_url, cidade, pais")
-              .ilike("nome", `%${primary}%`)
-              .limit(10);
-            // Nunca deixa o "match aproximado" resolver pro próprio time do
-            // coração (ex.: "Club Atlético de Madrid" casando com "Real
-            // Madrid" só porque os dois têm "Madrid" no nome).
-            const safeHits = (hits || []).filter((h: any) => normalizeName(h.nome) !== ownNameNorm);
-            if (safeHits.length) {
-              const best = [...safeHits].sort((a: any, b: any) => a.nome.length - b.nome.length)[0];
-              resolved.set(fullName, best);
-              return;
-            }
-            // FALLBACK AUTOMÁTICO: consulta search-clubs (cache + API-Football)
-            // para puxar o escudo de clubes ainda não persistidos no cache.
-            try {
-              const { data: apiHits } = await supabase.functions.invoke("search-clubs", {
-                body: { query: fullName },
-              });
-              const list = Array.isArray(apiHits) ? apiHits : [];
-              if (list.length) {
-                const wantNorm = fullName.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-                const best = list
-                  .filter((c: any) => c?.logo && normalizeName(c?.name) !== ownNameNorm)
-                  .sort((a: any, b: any) => {
-                    const an = (a.name || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-                    const bn = (b.name || "").normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
-                    const sa = an.includes(wantNorm) || wantNorm.includes(an) ? 0 : 1;
-                    const sb = bn.includes(wantNorm) || wantNorm.includes(bn) ? 0 : 1;
-                    return sa - sb || an.length - bn.length;
-                  })[0];
-                if (best) {
-                  resolved.set(fullName, {
-                    nome: best.name,
-                    escudo_url: best.logo,
-                    cidade: best.city,
-                    pais: best.country,
-                  });
-                }
+            const plain = clubWords(fullName).split(" ").sort((x, y) => y.length - x.length)[0];
+            if (!plain) return;
+            const accented = fullName.split(/[\s()\-]+/).find((w) => clubWords(w) === plain);
+            for (const word of [...new Set([plain, accented || plain])]) {
+              const { data: hits } = await supabase.from("clubes_cache").select("nome, escudo_url, cidade, pais").ilike("nome", `%${word}%`).limit(50);
+              const best = (hits || []).find((c: any) => same(c.nome, fullName));
+              if (best) {
+                resolved.set(fullName, best);
+                return;
               }
+            }
+            // Ainda não está no cadastro: consulta search-clubs (cache + API-Football) para puxar o escudo.
+            try {
+              const { data: apiHits } = await supabase.functions.invoke("search-clubs", { body: { query: fullName } });
+              const best = (Array.isArray(apiHits) ? apiHits : []).find((c: any) => c?.logo && same(c.name, fullName));
+              if (best) resolved.set(fullName, { nome: best.name, escudo_url: best.logo, cidade: best.city, pais: best.country });
             } catch (e) {
-              console.warn("[RivalsColumn] fallback search-clubs falhou:", fullName, e);
+              console.warn("[useRivals] search-clubs falhou:", fullName, e);
             }
           }),
         );

@@ -74,6 +74,45 @@ export function searchDue(searchedAt: string | null | undefined, now = Date.now(
   return !Number.isFinite(at) || now - at > 60 * 24 * 60 * 60 * 1000;
 }
 
+/** O nome sem as palavras que todo clube tem ("Clube Atlético Mineiro" → "atletico mineiro"). */
+export function clubWords(name: unknown): string {
+  return String(name || "")
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, " ")
+    .replace(/\b(clube|club|futebol|futbol|football|fc|ec|sc|ac|cf|cr|se|fr|sport|esporte|esportivo|esportiva|sociedade|associacao|regatas|de|da|do|e)\b/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+}
+
+/** Só é o mesmo clube se as palavras que sobram são as MESMAS: melhor ficar sem escudo do que mostrar o de outro. */
+export function sameClub(a: unknown, b: unknown): boolean {
+  const words = clubWords(a);
+  return !!words && words === clubWords(b);
+}
+
+/** Nomes por extenso que o nosso cadastro escreve de outro jeito. */
+const ALIASES: Record<string, string> = {
+  "atletico mineiro": "Atletico-MG",
+  "atletico mg": "Atletico-MG",
+  "america mineiro": "America Mineiro",
+  "america mg": "America Mineiro",
+  "america rj": "América RJ",
+  "america rn": "America-RN",
+  "corinthians paulista": "Corinthians",
+  "athletico paranaense": "Atletico Paranaense",
+  "atletico pr": "Atletico Paranaense",
+};
+
+/** O nome do rival como está no cadastro. O país do clube desfaz homônimos (Athletic, de Bilbau ou de Minas). */
+export function canonicalRival(name: string, clubCountry?: string | null): string {
+  const words = clubWords(name);
+  if (words === "athletic" && /spain|espanha/i.test(clubCountry || "")) return "Athletic Bilbao";
+  if (words === "america" && /football/i.test(name)) return "América RJ";
+  return ALIASES[words] || name;
+}
+
 /**
  * Lê a resposta da IA. Só conta o que veio claro (concorda: true/false) para um pedido que existe;
  * o que faltar fica sem parecer e vai para o administrador.

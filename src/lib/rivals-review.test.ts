@@ -1,6 +1,6 @@
 /** Regras da correção de rivais: o que muda, o que a IA confirmou e o que fica para o administrador. */
 import { describe, expect, it } from "vitest";
-import { applyRivalChanges, diffRivals, mergeRivals, parseRivals, readRivalChecks, rivalKey, searchDue, MAX_RIVALS } from "../../supabase/functions/_shared/rivals-review";
+import { applyRivalChanges, canonicalRival, sameClub, diffRivals, mergeRivals, parseRivals, readRivalChecks, rivalKey, searchDue, MAX_RIVALS } from "../../supabase/functions/_shared/rivals-review";
 
 const atual = ["Goiás Esporte Clube", "Atlético Clube Goianiense"];
 
@@ -37,6 +37,26 @@ describe("rivais: o que o torcedor pediu", () => {
     expect(searchDue(null, agora)).toBe(true);
     expect(searchDue("2026-12-01T12:00:00Z", agora)).toBe(false);
     expect(searchDue("2026-09-01T12:00:00Z", agora)).toBe(true);
+  });
+
+  it("nunca troca um clube por outro de nome parecido", () => {
+    expect(sameClub("Clube Atlético Mineiro", "Mineiros")).toBe(false);
+    expect(sameClub("Ferroviário", "Operario Ferroviario")).toBe(false);
+    expect(sameClub("Associação Atlética Portuguesa", "Portuguesa")).toBe(false);
+    expect(sameClub("América Futebol Clube (MG)", "America-RN")).toBe(false);
+    expect(sameClub("Goiás Esporte Clube", "Goias")).toBe(true);
+    expect(sameClub("CR Vasco da Gama", "Vasco DA Gama")).toBe(true);
+    expect(sameClub("Real Madrid Club de Fútbol", "Real Madrid")).toBe(true);
+  });
+
+  it("nome por extenso vira o nome do cadastro", () => {
+    expect(canonicalRival("Clube Atlético Mineiro")).toBe("Atletico-MG");
+    expect(canonicalRival("América Futebol Clube (MG)")).toBe("America Mineiro");
+    expect(canonicalRival("America Football Club")).toBe("América RJ");
+    expect(canonicalRival("Sport Club Corinthians Paulista")).toBe("Corinthians");
+    expect(canonicalRival("Athletic Club", "Spain")).toBe("Athletic Bilbao");
+    expect(canonicalRival("Athletic Club", "Brazil")).toBe("Athletic Club");
+    expect(canonicalRival("Goiânia Esporte Clube")).toBe("Goiânia Esporte Clube");
   });
 
   it("parecer da IA: o que não vier claro fica sem parecer (vai para o administrador)", () => {

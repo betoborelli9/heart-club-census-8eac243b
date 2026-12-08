@@ -15,7 +15,9 @@ import {
   RIVAL_FIELD,
   actionOfField,
   applyRivalChanges,
+  canonicalRival,
   mergeRivals,
+  sameClub,
   rivalKey,
   searchDue,
   type RivalChange,
@@ -175,8 +177,10 @@ async function resolveRivalDetail(admin: any, rivalName: string): Promise<RivalD
     };
   }
 
-  const api = await apiFootballSearch(requested) || await wikipediaLogoSearch(requested);
-  if (api?.logo) {
+  // Resultado de busca só vale se for o mesmo clube (nunca um de nome parecido).
+  const match = (d: RivalDetail | null) => (d?.logo && sameClub(d.name, requested) ? d : null);
+  const api = match(await apiFootballSearch(requested)) || match(await wikipediaLogoSearch(requested));
+  if (api) {
     await admin.from("clubes_cache").upsert(
       {
         nome: api.name,
@@ -384,13 +388,16 @@ serve(async (req) => {
       .maybeSingle();
 
     const cityCtx = row?.cidade || row?.estadio_cidade || null;
-    const stored: string[] = Array.isArray(row?.rivais) ? row.rivais.filter(Boolean).slice(0, MAX_RIVALS) : [];
+    const clubCountry = country || row?.pais || null;
+    const asRegistered = (name: string) => canonicalRival(name, clubCountry);
+    const stored: string[] = Array.isArray(row?.rivais) ? mergeRivals(row.rivais.filter(Boolean).map(asRegistered), []) : [];
     let rivals = stored;
     let source = rivals.length ? "cache" : "empty";
 
     if (!stored.length || searchDue(row?.rivais_pesquisados_em)) {
-      const found = await aiFetchRivals(clubName, country || row?.pais || null, cityCtx, stored);
-      rivals = applyRivalChanges(mergeRivals(stored, found), await approvedChanges(admin, clubName));
+      const found = (await aiFetchRivals(clubName, clubCountry, cityCtx, stored)).map(asRegistered);
+      const approved = (await approvedChanges(admin, clubName)).map((c) => ({ ...c, name: asRegistered(c.name) }));
+      rivals = applyRivalChanges(mergeRivals(stored, found), approved);
       source = !rivals.length ? "empty" : found.length ? "ai_validated" : "cache";
       // Pesquisa sem resultado (falha) não marca a data: tenta de novo na próxima visita.
       if (row?.id && found.length > 0) {
