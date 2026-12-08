@@ -24,6 +24,7 @@ import FanaticCities from "@/components/ambassador/FanaticCities";
 import ExecutiveReportButton from "@/components/admin/ExecutiveReportButton";
 import ResetTestDataButton from "@/components/admin/ResetTestDataButton";
 import ResetMyVoteButton from "@/components/admin/ResetMyVoteButton";
+import RankingTextButton from "@/components/admin/RankingTextButton";
 import logo from "@/assets/logo.png";
 
 const Admin = () => {
@@ -95,6 +96,7 @@ const Admin = () => {
             </span>
           </div>
           <div className="flex items-center gap-2 flex-wrap justify-end">
+            <RankingTextButton />
             <ExecutiveReportButton days={30} />
             {user?.email === "betoborelli9@gmail.com" && (
               <>
