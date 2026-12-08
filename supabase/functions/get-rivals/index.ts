@@ -5,9 +5,21 @@
  *  - Consulta cache primeiro, mas valida/gera rivais reais com Gemini + Google Search + Wikipédia.
  *  - Resolve escudos via clubes_cache e API-Football, persistindo rivais canônicos.
  *  - Retorna nomes e detalhes para o dashboard renderizar escudos reais.
+ *  - A pesquisa é automática (nunca pesquisada ou há mais de 60 dias) e só ACRESCENTA rivais à lista.
+ *  - Uma nova pesquisa nunca desfaz o que já foi confirmado ou decidido nas correções dos torcedores.
  */
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
+import {
+  MAX_RIVALS,
+  RIVAL_FIELD,
+  actionOfField,
+  applyRivalChanges,
+  mergeRivals,
+  rivalKey,
+  searchDue,
+  type RivalChange,
+} from "../_shared/rivals-review.ts";
 
 const corsHeaders = {
   "Access-Control-Allow-Origin": "*",
@@ -20,9 +32,6 @@ const LOVABLE_KEY = Deno.env.get("LOVABLE_API_KEY") || "";
 const API_FOOTBALL = Deno.env.get("API_FOOTBALL_KEY") || Deno.env.get("FOOTBALL_API_KEY") || "";
 
 const HITS = new Map<string, number[]>();
-
-/** Todos os rivais entram; o número só serve de trava contra resposta absurda. */
-const MAX_RIVALS = 20;
 
 type RivalCandidate = {
   name: string;
@@ -218,10 +227,8 @@ function filterCandidates(candidates: RivalCandidate[], clubName: string): strin
       return scopeWeight(b.scope) - scopeWeight(a.scope) || Number(b.confidence) - Number(a.confidence);
     });
 
-  const localRegional = clean.filter((r) => r.scope === "local" || r.scope === "regional");
-  const preferred = localRegional.length >= 2 ? localRegional : clean;
-
-  for (const rival of preferred) {
+  // Locais primeiro (ordenação acima), mas ninguém fica de fora por ser de outro estado.
+  for (const rival of clean) {
     const key = norm(rival.name);
     if (!key || seen.has(key)) continue;
     seen.add(key);
@@ -229,16 +236,18 @@ function filterCandidates(candidates: RivalCandidate[], clubName: string): strin
   }
 
   return Array.from(seen)
-    .map((key) => preferred.find((r) => norm(r.name) === key)?.name)
+    .map((key) => clean.find((r) => norm(r.name) === key)?.name)
     .filter(Boolean) as string[];
 }
 
-async function aiFetchRivals(clubName: string, country?: string | null, city?: string | null): Promise<string[]> {
+async function aiFetchRivals(clubName: string, country?: string | null, city?: string | null, known: string[] = []): Promise<string[]> {
   if (!LOVABLE_KEY) return [];
   const ctx = [city && `cidade: ${city}`, country && `país: ${country}`].filter(Boolean).join("; ");
   const prompt = `Você é o pesquisador sênior oficial de rivalidades históricas do futebol mundial do Heart Club. Sua reputação exige PRECISÃO ABSOLUTA — zero invenção.
 
 CLUBE CONSULTADO: ${clubName}${ctx ? ` (${ctx})` : ""}
+JÁ CADASTRADOS: ${known.join("; ") || "(nenhum)"}
+Quando um rival que você encontrar for um dos já cadastrados, repita em "canonical_name" EXATAMENTE o texto cadastrado. Procure com atenção os que estão faltando.
 
 OBJETIVO: identificar os rivais REAIS, consagrados e documentados desse clube — em qualquer país, divisão ou era.
 
@@ -251,20 +260,20 @@ PROCESSO OBRIGATÓRIO (siga em ordem):
    • Site oficial do clube
    • Federação/liga oficial (CBF, FIFA, UEFA, CONMEBOL, FA, RFEF, etc.)
    • Globo Esporte, ESPN, BBC Sport, Marca, AS, Olé, Goal.com
-4. Priorize derbies LOCAIS (mesma cidade) e REGIONAIS (mesmo estado). Se existirem 2+ rivais locais/regionais consagrados, NÃO inclua rivais nacionais.
-5. NUNCA invente rival com base em: tamanho de torcida, confronto recente, polêmica em rede social, jogo isolado, tabela atual, ou rivalidade "moderna" sem documentação histórica.
+4. Comece pelos derbies LOCAIS (mesma cidade) e REGIONAIS (mesmo estado) e inclua TAMBÉM os rivais ferrenhos de outros estados ou países, mesmo que já existam rivais locais. Vale rivalidade antiga ou recente, desde que seja amplamente reconhecida e documentada pela imprensa (ex.: Flamengo x Palmeiras, disputando títulos nos últimos anos).
+5. NUNCA invente rival com base em: tamanho de torcida, polêmica em rede social, jogo isolado ou tabela atual. Rivalidade de fora precisa ser notória; na dúvida, não inclua.
 6. Clubes pequenos da mesma cidade SÓ entram se houver clássico oficial documentado (com nome próprio do clássico).
 7. Se o clube for muito pequeno/desconhecido e não houver fontes sólidas, retorne lista VAZIA. É melhor vazio do que errado.
 
 VALIDAÇÃO ANTI-ERRO (exemplos de referência absolutos):
-• Flamengo → Fluminense (Fla-Flu), Vasco (Clássico dos Milhões), Botafogo (Clássico da Rivalidade). NUNCA Corinthians.
+• Flamengo → Fluminense (Fla-Flu), Vasco (Clássico dos Milhões), Botafogo (Clássico da Rivalidade), Palmeiras (rivalidade nacional recente), Atlético-MG (rivalidade nacional histórica).
 • Vasco da Gama → Flamengo, Fluminense, Botafogo. NUNCA Corinthians.
 • Corinthians → Palmeiras (Derby Paulista), São Paulo (Majestoso), Santos (Clássico Alvinegro).
-• Palmeiras → Corinthians, São Paulo (Choque-Rei), Santos (Clássico da Saudade).
-• Atlético-MG → Cruzeiro (Clássico Mineiro), América-MG (Clássico das Multidões).
-• Goiás → Vila Nova (Clássico Goianiense), Atlético-GO.
-• Vila Nova-GO → Goiás, Atlético-GO. NUNCA Anápolis sem documentação.
-• Atlético-GO → Goiás, Vila Nova.
+• Palmeiras → Corinthians, São Paulo (Choque-Rei), Santos (Clássico da Saudade), Flamengo (rivalidade nacional recente).
+• Atlético-MG → Cruzeiro (Clássico Mineiro), América-MG (Clássico das Multidões), Flamengo (rivalidade nacional histórica).
+• Goiás → Vila Nova (Clássico Goianiense), Atlético-GO, Goiânia.
+• Vila Nova-GO → Goiás, Atlético-GO, Goiânia. NUNCA Anápolis sem documentação.
+• Atlético-GO → Goiás, Vila Nova, Goiânia.
 • Bahia → Vitória (Ba-Vi). 
 • Sport → Náutico (Clássico dos Clássicos), Santa Cruz.
 • Ceará → Fortaleza (Clássico-Rei).
@@ -332,6 +341,18 @@ Confiança mínima aceitável: 0.80. Abaixo disso, NÃO inclua.
   }
 }
 
+/** Inclusões e retiradas já aprovadas para este clube, da mais antiga para a mais nova. */
+async function approvedChanges(admin: any, clubName: string): Promise<RivalChange[]> {
+  const { data } = await admin
+    .from("club_corrections")
+    .select("field_name, suggested_value")
+    .ilike("clube_nome", clubName)
+    .eq("status", "applied")
+    .in("field_name", [RIVAL_FIELD.incluir, RIVAL_FIELD.retirar])
+    .order("created_at", { ascending: true });
+  return (data || []).map((r: any) => ({ action: actionOfField(r.field_name)!, name: String(r.suggested_value || "") }));
+}
+
 serve(async (req) => {
   if (req.method === "OPTIONS") return new Response("ok", { headers: corsHeaders });
 
@@ -347,7 +368,6 @@ serve(async (req) => {
     const body = await req.json().catch(() => ({}));
     const clubName = cleanName(body?.club_name);
     const country = body?.country ? cleanName(body.country) : null;
-    const forceRefresh = Boolean(body?.force_refresh);
 
     if (!clubName || clubName.length > 120) {
       return new Response(JSON.stringify({ error: "invalid_input" }), {
@@ -359,23 +379,31 @@ serve(async (req) => {
     const admin = createClient(SUPABASE_URL, SERVICE_ROLE);
     const { data: row } = await admin
       .from("clubes_cache")
-      .select("id, rivais, pais, cidade, estadio_cidade")
+      .select("id, rivais, rivais_pesquisados_em, pais, cidade, estadio_cidade")
       .ilike("nome", clubName)
       .maybeSingle();
 
     const cityCtx = row?.cidade || row?.estadio_cidade || null;
-    let rivals: string[] = !forceRefresh && Array.isArray(row?.rivais) ? row.rivais.filter(Boolean).slice(0, MAX_RIVALS) : [];
+    const stored: string[] = Array.isArray(row?.rivais) ? row.rivais.filter(Boolean).slice(0, MAX_RIVALS) : [];
+    let rivals = stored;
     let source = rivals.length ? "cache" : "empty";
 
-    if (!rivals.length) {
-      rivals = await aiFetchRivals(clubName, country || row?.pais || null, cityCtx);
-      source = rivals.length ? "ai_validated" : "empty";
-      if (row?.id && rivals.length > 0) {
-        await admin.from("clubes_cache").update({ rivais: rivals, atualizado_em: new Date().toISOString() }).eq("id", row.id);
+    if (!stored.length || searchDue(row?.rivais_pesquisados_em)) {
+      const found = await aiFetchRivals(clubName, country || row?.pais || null, cityCtx, stored);
+      rivals = applyRivalChanges(mergeRivals(stored, found), await approvedChanges(admin, clubName));
+      source = !rivals.length ? "empty" : found.length ? "ai_validated" : "cache";
+      // Pesquisa sem resultado (falha) não marca a data: tenta de novo na próxima visita.
+      if (row?.id && found.length > 0) {
+        const now = new Date().toISOString();
+        await admin.from("clubes_cache").update({ rivais: rivals, rivais_pesquisados_em: now, atualizado_em: now }).eq("id", row.id);
       }
     }
 
-    const rivalDetails = await Promise.all(rivals.map((name) => resolveRivalDetail(admin, name)));
+    const resolved = await Promise.all(rivals.map((name) => resolveRivalDetail(admin, name)));
+    // Dois jeitos de escrever o mesmo clube (mesmo nome ou mesmo escudo) viram um só.
+    const rivalDetails = resolved.filter(
+      (r, i) => resolved.findIndex((o) => rivalKey(o.name) === rivalKey(r.name) || (!!r.logo && o.logo === r.logo)) === i,
+    );
     const canonicalRivals = rivalDetails.map((r) => r.name).filter(Boolean).slice(0, MAX_RIVALS);
 
     if (row?.id && canonicalRivals.length && canonicalRivals.join("|") !== rivals.join("|")) {

@@ -1,7 +1,8 @@
 /**
  * [CAMINHO]: src/components/clube/ClubFicha.tsx
  * [MÓDULO]: "FICHA DO CLUBE" da Página do clube (mockup aprovado, tela 06): cores, apelido, fundação, cidade, estádio e
- * capacidade, competição (todas as competições ativas, como a faixa antiga do Início), time feminino e "Corrigir" (tela 10).
+ * capacidade, competição (todas as competições ativas, como a faixa antiga do Início), time feminino e "Corrigir" (tela 10,
+ * só na página do clube do coração: o torcedor não corrige o clube dos outros).
  * Nenhum dado da faixa de informações antiga (ClubIdentityCard) falta aqui. Só leitura (clubes_cache).
  */
 import { Link } from "react-router-dom";
@@ -39,7 +40,7 @@ export function fichaCity(r: FichaRow | null): string {
   return `${city}, ${country}`;
 }
 
-export default function ClubFicha({ row, loading, competitions }: { row: FichaRow | null; loading: boolean; competitions: string[] }) {
+export default function ClubFicha({ row, loading, competitions, canFix = false }: { row: FichaRow | null; loading: boolean; competitions: string[]; canFix?: boolean }) {
   const { t, language } = useTranslationApp();
   if (loading) return <div className="h-[420px] animate-pulse rounded-card-lg bg-hc-surface" data-testid="ficha-loading" />;
 
@@ -97,9 +98,11 @@ export default function ClubFicha({ row, loading, competitions }: { row: FichaRo
     <section className="rounded-card-lg border border-white/[.07] bg-hc-surface p-5 lg:p-7" data-testid="club-ficha">
       <div className="mb-2 flex items-center justify-between gap-3">
         <h2 className="font-display text-[26px] font-extrabold uppercase lg:text-[30px]">{t("ficha.title")}</h2>
-        <Link to="/correcao" className="flex items-center gap-1.5 text-[16px] font-semibold text-hc-orange-text" data-testid="ficha-fix">
-          <Pencil className="h-4 w-4" aria-hidden /> {t("ficha.fix")}
-        </Link>
+        {canFix && (
+          <Link to="/correcao" className="flex items-center gap-1.5 text-[16px] font-semibold text-hc-orange-text" data-testid="ficha-fix">
+            <Pencil className="h-4 w-4" aria-hidden /> {t("ficha.fix")}
+          </Link>
+        )}
       </div>
       {items.length === 0 ? (
         <p className="py-4 text-[15px] text-hc-muted">{t("ficha.empty")}</p>

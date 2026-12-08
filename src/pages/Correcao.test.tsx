@@ -107,6 +107,25 @@ describe("Corrigir dados (tela 10)", () => {
     expect(box.textContent).toContain("12000");
   });
 
+  it("o que a IA não confirmou aparece como 'a equipe vai decidir', sem riscar", async () => {
+    invoke.mockImplementationOnce(async () => ({
+      data: {
+        results: [
+          { field: "rivais_incluir", suggested: "Atlético-GO", applied: null, verdict: "rejected", reasoning: "Não achei rivalidade.", status: "pending" },
+        ],
+      },
+      error: null,
+    }));
+    renderPage();
+    await screen.findByTestId("field-mascote");
+    fireEvent.click(screen.getByTestId("mock-add-rival"));
+    fireEvent.click(screen.getByTestId("correcao-send"));
+    const box = await screen.findByTestId("correcao-results");
+    expect(box.textContent).toContain("correction.field_add_rival: Atlético-GO — correction.pending");
+    expect(box.textContent).toContain("correction.review_note");
+    expect(box.querySelector(".line-through")).toBeNull();
+  });
+
   it("comparação como o servidor: maiúsculas/espaços e números só pelos dígitos; vazio não conta", () => {
     expect(fieldChanged("mascote", " tigrão ", "Tigrão")).toBe(false);
     expect(fieldChanged("estadio_capacidade", "11.788", "11788")).toBe(false);

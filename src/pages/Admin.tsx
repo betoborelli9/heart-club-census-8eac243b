@@ -30,6 +30,17 @@ const Admin = () => {
   const navigate = useNavigate();
   const { user, profile, isLoading } = useUser();
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
+  const [pendingFixes, setPendingFixes] = useState(0);
+
+  // Correções que a IA não confirmou: o número na aba avisa que há decisão esperando.
+  useEffect(() => {
+    if (!isAdmin) return;
+    void supabase
+      .from("club_corrections")
+      .select("id", { count: "exact", head: true })
+      .eq("status", "pending")
+      .then(({ count }) => setPendingFixes(count || 0));
+  }, [isAdmin]);
 
   useEffect(() => {
     if (isLoading) return;
@@ -173,6 +184,11 @@ const Admin = () => {
             </TabsTrigger>
             <TabsTrigger value="corrections" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
               📝 Correções
+              {pendingFixes > 0 && (
+                <span className="ml-1.5 rounded-full bg-red-600 px-1.5 text-[11px] font-bold leading-4 text-white" data-testid="pending-fixes">
+                  {pendingFixes}
+                </span>
+              )}
             </TabsTrigger>
           </TabsList>
 
@@ -237,7 +253,7 @@ const Admin = () => {
           </TabsContent>
 
           <TabsContent value="corrections">
-            <AdminCorrectionsTable />
+            <AdminCorrectionsTable onPending={setPendingFixes} />
           </TabsContent>
         </Tabs>
       </main>

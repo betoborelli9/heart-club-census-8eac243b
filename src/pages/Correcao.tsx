@@ -5,10 +5,9 @@
  * feminino"), Rivais → barra "Cancelar" + "Enviar N correção(ões)". No computador: menu de seções à esquerda + formulário.
  * Os campos já vêm com o valor atual; o que foi alterado fica destacado com o valor antigo e o botão conta as alterações.
  *
- * Regra: só o clube do coração (is_original_vote = true); envia para a edge function apply-club-correction, que só APLICA
- * o que a IA conferiu em fontes da internet (site oficial do clube, Wikipedia, Google etc.): confirmed grava a sugestão,
- * corrected grava o valor das fontes, rejected/unavailable não grava. Cada envio fica registrado em club_corrections
- * para o Admin conferir. Rivais são a exceção deliberada: entram como o torcedor indicou.
+ * Regra: só o clube do coração (is_original_vote = true); envia para a edge function apply-club-correction, que só APLICA na
+ * hora o que a IA CONFIRMOU em fontes da internet (site oficial do clube, Wikipedia, Google etc.). O que ela não confirmar —
+ * inclusive cada rival incluído ou retirado — fica "pending" para o administrador dar o veredito no Admin.
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
@@ -142,6 +141,9 @@ export default function Correcao() {
   const count = changedText.length + colorState.filter((c) => c.changed).length + (rivaisChanged ? 1 : 0) + (femChanged ? 1 : 0);
   const hasInvalid = colorState.some((c) => c.invalid);
   const anyRejected = (results ?? []).some((r: any) => r?.status === "rejected");
+  const anyPending = (results ?? []).some((r: any) => r?.status === "pending");
+  const allApplied = !anyRejected && !anyPending;
+  const fieldLabel = (f: string) => (f === "rivais_incluir" ? t("correction.field_add_rival") : f === "rivais_retirar" ? t("correction.field_remove_rival") : f);
 
   const handleSubmit = async () => {
     if (!cache || count === 0) return;
@@ -161,7 +163,8 @@ export default function Correcao() {
       const { data, error } = await supabase.functions.invoke("apply-club-correction", { body: { corrections } });
       if (error) throw error;
       setResults(data?.results || []);
-      toast({ title: t("correction.sent_title"), description: t("correction.sent_note") });
+      const waiting = (data?.results || []).some((r: any) => r?.status === "pending");
+      toast({ title: t("correction.sent_title"), description: t(waiting ? "correction.review_note" : "correction.sent_note") });
       const { data: fresh } = await supabase.from("clubes_cache").select("*").ilike("nome", cache.nome).maybeSingle();
       fill((fresh as CacheRow) || null);
     } catch (e: any) {
@@ -445,17 +448,18 @@ export default function Correcao() {
             {results && results.length > 0 && (
               <section className="rounded-card-lg border border-hc-success/30 bg-hc-success-bg p-[22px]" data-testid="correcao-results">
                 <h2 className="flex items-center gap-2 font-display text-[22px] font-bold uppercase">
-                  {anyRejected ? <AlertTriangle className="h-5 w-5 text-hc-orange" aria-hidden /> : <Check className="h-5 w-5 text-hc-success" aria-hidden />} {t(anyRejected ? "correction.analyzed_title" : "correction.sent_title")}
+                  {allApplied ? <Check className="h-5 w-5 text-hc-success" aria-hidden /> : <AlertTriangle className="h-5 w-5 text-hc-orange" aria-hidden />} {t(allApplied ? "correction.sent_title" : "correction.analyzed_title")}
                 </h2>
-                <p className="mt-1 text-[14px] text-hc-success-text">{t(anyRejected ? "correction.partial_note" : "correction.sent_note")}</p>
+                <p className="mt-1 text-[14px] text-hc-success-text">{t(anyPending ? "correction.review_note" : anyRejected ? "correction.partial_note" : "correction.sent_note")}</p>
                 <ul className="mt-3 space-y-2">
                   {results.map((r, i) => (
                     <li key={i} className="rounded-row bg-black/25 px-4 py-3 text-[14px]">
                       <p className="font-semibold">
-                        {r.field}: <span className={r.status === "rejected" ? "text-hc-text-2 line-through" : "text-hc-text-2"}>{String(r.status === "rejected" ? r.suggested ?? "" : r.applied ?? r.suggested ?? "")}</span>
+                        {fieldLabel(r.field)}: <span className={r.status === "rejected" ? "text-hc-text-2 line-through" : "text-hc-text-2"}>{String(r.status === "applied" ? r.applied ?? r.suggested ?? "" : r.suggested ?? "")}</span>
                         {r.status === "rejected" && <span className="text-hc-orange-text"> — {t("correction.rejected")}</span>}
+                        {r.status === "pending" && <span className="text-hc-orange-text"> — {t("correction.pending")}</span>}
                       </p>
-                      {r.reasoning && r.verdict !== "confirmed" && r.verdict !== "user_override" && (
+                      {r.reasoning && r.verdict !== "confirmed" && (
                         <p className="mt-1 flex items-start gap-1.5 text-[13px] text-hc-muted">
                           <Sparkles className="mt-0.5 h-3.5 w-3.5 flex-none text-hc-orange" aria-hidden /> {t("correction.ai_note", { text: r.reasoning })}
                         </p>

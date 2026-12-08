@@ -265,6 +265,7 @@ describe("Página do clube — temporada completa", () => {
   });
 
   it("FICHA DO CLUBE: cores, apelido, fundação, cidade, estádio com capacidade, competição, time feminino e 'Corrigir'", async () => {
+    state.viewed = { heartClubName: "Vila Nova", heartClubId: 142 };
     renderAt();
     const ficha = await screen.findByTestId("club-ficha");
     await waitFor(() => expect(within(ficha).getByTestId("ficha-apelido").textContent).toContain("Tigrão"));
@@ -276,6 +277,13 @@ describe("Página do clube — temporada completa", () => {
     expect(within(ficha).getByTestId("ficha-competicao").textContent).toContain("Serie B");
     expect(within(ficha).getByTestId("ficha-feminino").textContent).toContain("ficha.yes");
     expect(within(ficha).getByTestId("ficha-fix").getAttribute("href")).toBe("/correcao");
+  });
+
+  it("na página de outro clube não existe 'Corrigir': o torcedor só corrige o clube do coração", async () => {
+    state.viewed = { heartClubName: "Flamengo", heartClubId: 127 };
+    renderAt();
+    const ficha = await screen.findByTestId("club-ficha");
+    expect(within(ficha).queryByTestId("ficha-fix")).toBeNull();
   });
 
   it("estádio que já começa com 'Estádio' não repete a palavra no topo", async () => {

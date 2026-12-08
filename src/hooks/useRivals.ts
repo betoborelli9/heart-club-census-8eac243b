@@ -1,11 +1,13 @@
 /**
  * [CAMINHO]: src/hooks/useRivals.ts
- * [MÓDULO]: Rivais do clube + votos de cada um e do próprio clube (mesma lógica que estava em RivalsColumn: cache validado pela IA
- * há menos de 60 dias, senão pesquisa nova em get-rivals). Usado no "De olho nos rivais" do Início e no pódio antigo.
+ * [MÓDULO]: Rivais do clube + votos de cada um e do próprio clube. Mostra na hora a lista já guardada; se ela nunca foi
+ * pesquisada (ou há mais de 60 dias), o get-rivals pesquisa sozinho e a tela se atualiza. Usado no "De olho nos rivais" do
+ * Início e no pódio antigo.
  */
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { norm as normalizeName } from "@/lib/rivalries";
+import { searchDue } from "../../supabase/functions/_shared/rivals-review";
 
 export type RivalItem = {
   name: string;
@@ -32,22 +34,15 @@ export function useRivals(clubName?: string | null) {
 
       setLoading(true);
 
-      // 1) INSTANTÂNEO: tenta cache local em clubes_cache.rivais — mas só usa
-      // se foi validado pela IA (pesquisa real) há menos de 60 dias. Rivais
-      // salvos há mais tempo (ou nunca validados pela IA) são tratados como
-      // "vazios" abaixo, disparando uma nova pesquisa real em vez de repetir
-      // pra sempre uma lista antiga/incompleta.
-      const STALE_MS = 60 * 24 * 60 * 60 * 1000;
+      // 1) INSTANTÂNEO: mostra o que já está guardado em clubes_cache.rivais.
       const { data: cacheRow } = await supabase
         .from("clubes_cache")
-        .select("rivais, atualizado_em")
+        .select("rivais, rivais_pesquisados_em" as any)
         .ilike("nome", clubName)
         .maybeSingle();
 
       const ownNameNorm = normalizeName(clubName);
-      const updatedAt = (cacheRow as any)?.atualizado_em ? new Date((cacheRow as any).atualizado_em).getTime() : 0;
-      const isFresh = updatedAt > 0 && Date.now() - updatedAt < STALE_MS;
-      const cachedNames: string[] = isFresh && Array.isArray((cacheRow as any)?.rivais)
+      const cachedNames: string[] = Array.isArray((cacheRow as any)?.rivais)
         ? ((cacheRow as any).rivais as string[]).filter(
             (n) => Boolean(n) && normalizeName(n) !== ownNameNorm,
           )
@@ -163,22 +158,18 @@ export function useRivals(clubName?: string | null) {
         });
         await renderWithVotes(baseList);
         setLoading(false);
-        return;
+        if (cancelled || !searchDue((cacheRow as any)?.rivais_pesquisados_em)) return;
       }
 
-
-      // 2) FALLBACK: sem cache válido (vazio ou desatualizado) → consultar
-      // Gemini/Wikipedia via edge function, forçando pesquisa nova quando o
-      // motivo foi apenas "estava desatualizado" (senão a função reaproveita
-      // o mesmo cache velho internamente e nada muda).
+      // 2) Sem lista, ou pesquisa vencida: o get-rivals pesquisa sozinho (a lista guardada continua na tela).
       const { data, error } = await supabase.functions.invoke("get-rivals", {
-        body: { club_name: clubName, force_refresh: !isFresh },
+        body: { club_name: clubName },
       });
       if (cancelled) return;
 
       if (error) {
-        console.error("[RivalsColumn] get-rivals", error);
-        setRivals([]);
+        console.error("[useRivals] get-rivals", error);
+        if (!cachedNames.length) setRivals([]);
       } else {
         const details = Array.isArray((data as any)?.rivalDetails) ? (data as any).rivalDetails : [];
         const names = Array.isArray((data as any)?.rivals) ? (data as any).rivals : [];

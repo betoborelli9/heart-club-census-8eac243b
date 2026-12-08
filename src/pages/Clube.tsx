@@ -576,7 +576,7 @@ const Clube = () => {
             <aside className="mt-8 space-y-5 lg:mt-0">
               {/* Computador (mockup): Chances e "Quanto falta" na coluna da direita, acima da ficha */}
               {isDesktop && data && <ClubChances teamId={teamId} leagueId={leagueId} season={season} accent={accent} leagueName={lp.name || undefined} division={lp.division} variant="side" />}
-              <ClubFicha row={club} loading={clubLoading && !error} competitions={fichaComps} />
+              <ClubFicha row={club} loading={clubLoading && !error} competitions={fichaComps} canFix={viewingHeart} />
             </aside>
           </main>
         </div>
