@@ -1609,6 +1609,12 @@
     "rules_close": "Close",
     "abbr": "P points · J played · V wins · E draws · D losses · GP goals for · GC goals against · SG goal difference",
     "sum": "Each chance column already adds the bands above it ({{col}} includes {{zone}}).",
-    "estimate": "Estimate from simulating the remaining games: it is a probability, not a guarantee."
+    "estimate": "Estimate from simulating the remaining games: it is a probability, not a guarantee.",
+    "share": "Share",
+    "share_making": "Preparing…",
+    "share_send": "Send image",
+    "share_text": "{{club}}: table and next match",
+    "next_match": "Next match",
+    "share_slogan": "Vote for your club and show your fans' strength"
   }
 }

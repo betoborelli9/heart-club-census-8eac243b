@@ -21,6 +21,8 @@ import { cn } from "@/lib/utils";
 import StandingsGrid, { type GridChances } from "./StandingsGrid";
 import ChanceCards from "./ChanceCards";
 import RulesCard from "./RulesCard";
+import ShareButton from "./ShareButton";
+import ShareCard from "./ShareCard";
 
 /** Botões das competições do clube (a escolhida em branco, com a taça). */
 export function CompetitionChips({
@@ -98,6 +100,7 @@ function KnockoutCard({ match }: { match: TableMatch | null }) {
 export default function ClubTable({
   teamId,
   teamName,
+  teamLogo,
   primary,
   tables,
   comp,
@@ -105,6 +108,7 @@ export default function ClubTable({
 }: {
   teamId: number;
   teamName: string;
+  teamLogo?: string | null;
   /** Cor principal do clube (destaque da linha). */
   primary: string;
   tables: ClubTables;
@@ -172,6 +176,29 @@ export default function ClubTable({
       </p>
     );
 
+  const share = (className?: string) => (
+    <ShareButton
+      key={comp.leagueId}
+      className={className}
+      fileName={`heart-club-tabela-${(teamName || "time").toLowerCase().replace(/\s+/g, "-")}`}
+      text={t("tabela.share_text", { club: clubDisplayName(teamName) })}
+      card={(ref) => (
+        <ShareCard
+          ref={ref}
+          club={{ id: teamId, name: teamName, logo: teamLogo }}
+          title={fullName}
+          leftText={leftText}
+          match={view.focus}
+          rows={view.rows}
+          zones={zones}
+          chances={chances}
+          primary={primary}
+          highlight={highlightBg(primary)}
+        />
+      )}
+    />
+  );
+
   return (
     <div className="space-y-4" data-testid="club-table">
       <CompetitionChips comps={tables.comps} selected={comp.leagueId} onSelect={onSelectComp} className="lg:hidden" />
@@ -180,11 +207,12 @@ export default function ClubTable({
       <div className={cn(!view.knockout && "lg:hidden")} data-testid="table-header">
         {liveBadge("table-live", "mb-1")}
         <h2 className="font-display text-[40px] font-extrabold uppercase leading-none">{t("tabela.title")}</h2>
-        {subtitle && (
-          <p className="mt-1 text-[15px] leading-snug text-hc-muted" data-testid="table-subtitle">
+        <div className="mt-1 flex items-center justify-between gap-3">
+          <p className="min-w-0 text-[15px] leading-snug text-hc-muted" data-testid="table-subtitle">
             {subtitle}
           </p>
-        )}
+          {!view.knockout && view.rows.length > 0 && share()}
+        </div>
       </div>
 
       {view.knockout ? (
@@ -217,6 +245,7 @@ export default function ClubTable({
                 <div className="flex flex-none items-center gap-4">
                   {liveBadge("table-live-wide")}
                   {leftText && <p className="text-[14px] text-hc-muted">{leftText}</p>}
+                  {view.rows.length > 0 && share("!h-10 !text-[14px]")}
                 </div>
               </div>
               {view.notStarted && (

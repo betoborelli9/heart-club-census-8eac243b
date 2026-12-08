@@ -498,7 +498,7 @@ const Clube = () => {
           {/* Tabela do campeonato (carrega só quando a aba é aberta) */}
           {tab === "tabela" && (
             <main data-testid="tab-tabela">
-              <ClubTable teamId={teamId} teamName={data?.team.name ?? ""} primary={palette.primary} tables={tables} comp={tableComp} onSelectComp={setCompPick} />
+              <ClubTable teamId={teamId} teamName={data?.team.name ?? ""} teamLogo={data?.team.logo} primary={palette.primary} tables={tables} comp={tableComp} onSelectComp={setCompPick} />
             </main>
           )}
 

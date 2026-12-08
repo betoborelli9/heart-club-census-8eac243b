@@ -48,6 +48,7 @@ export default function StandingsGrid({
   stats = ALL_STATS,
   chances,
   onOpenTeam,
+  forImage = false,
 }: {
   rows: StandingRow[];
   zones: TableZone[];
@@ -58,19 +59,21 @@ export default function StandingsGrid({
   stats?: StatKey[];
   chances?: GridChances | null;
   onOpenTeam?: (teamId: number) => void;
+  /** Para a imagem de compartilhar: sem rolagem, o nome ocupa a sobra e os escudos carregam na hora. */
+  forImage?: boolean;
 }) {
   const { t } = useTranslationApp();
   const zoneAt = (pos: number) => zones.find((z) => z.positions.includes(pos)) ?? null;
   const chanceCols = chances?.columns ?? [];
   const columns = 1 + stats.length + chanceCols.length;
   const head = "pb-2 pt-1 text-[12px] font-bold uppercase tracking-[.06em] text-hc-muted";
-  const num = "h-12 px-1 text-center text-[15px] tabular-nums";
+  const num = cn(forImage ? "h-10" : "h-12", "px-1 text-center text-[15px] tabular-nums");
 
   return (
     <table className="w-full border-separate border-spacing-0 text-left">
       <thead>
         <tr>
-          <th className={cn(head, "sticky left-0 z-20 pl-3 text-left")} style={{ background: SURFACE }} data-testid="grid-head-team">
+          <th className={cn(head, "pl-3 text-left", forImage ? "w-full" : "sticky left-0 z-20")} style={{ background: SURFACE }} data-testid="grid-head-team">
             <span className="inline-block w-7">#</span>
             {t("competitions.team_col")}
           </th>
@@ -98,7 +101,7 @@ export default function StandingsGrid({
                 <tr data-testid="zone-head">
                   <td colSpan={columns} className="pb-1.5 pt-3">
                     <span
-                      className={cn("sticky left-3 inline-flex items-center gap-2 pl-3 text-[12px] font-extrabold uppercase tracking-[.08em]", !zone.color && "text-hc-muted")}
+                      className={cn("inline-flex items-center gap-2 pl-3 text-[12px] font-extrabold uppercase tracking-[.08em]", !forImage && "sticky left-3", !zone.color && "text-hc-muted")}
                       style={zone.color ? { color: zone.color } : undefined}
                     >
                       {zone.color && <span className="h-2 w-2 flex-none rounded-full" style={{ background: zone.color }} aria-hidden />}
@@ -109,8 +112,8 @@ export default function StandingsGrid({
               )}
               <tr data-testid="grid-row" data-team-id={r.teamId} data-mine={mine ? "true" : undefined}>
                 <td
-                  className="sticky left-0 z-10 h-12 w-[168px] min-w-[168px] max-w-[168px] border-b border-white/[.05] pl-3 pr-1 lg:pr-2 lg:w-[210px] lg:min-w-[210px] lg:max-w-[210px]"
-                  style={{ background: bg, boxShadow: `${zone?.color ? `inset 3px 0 0 ${zone.color}, ` : ""}10px 0 10px -10px rgba(0,0,0,.7)` }}
+                  className={cn("border-b border-white/[.05] pl-3 pr-1", forImage ? "h-10 w-full" : "sticky left-0 z-10 h-12 w-[168px] min-w-[168px] max-w-[168px] lg:w-[210px] lg:min-w-[210px] lg:max-w-[210px] lg:pr-2")}
+                  style={{ background: bg, boxShadow: `${zone?.color ? `inset 3px 0 0 ${zone.color}, ` : ""}${forImage ? "0 0 0 0 transparent" : "10px 0 10px -10px rgba(0,0,0,.7)"}` }}
                   data-testid="grid-team-cell"
                 >
                   <button
@@ -119,7 +122,7 @@ export default function StandingsGrid({
                     className="flex w-full min-w-0 items-center gap-1.5 text-left lg:gap-2"
                   >
                     <span className={cn("w-5 flex-none text-[14px] font-bold tabular-nums", mine ? "text-hc-text" : "text-hc-muted")}>{r.position}</span>
-                    <ClubLogo src={r.logo || undefined} alt={r.name} clubName={r.name} size="xs" className="!h-6 !w-6 shrink-0" />
+                    <ClubLogo src={r.logo || undefined} alt={r.name} clubName={r.name} size="xs" className="!h-6 !w-6 shrink-0" loading={forImage ? "eager" : "lazy"} />
                     <span className={cn("line-clamp-2 min-w-0 break-words text-[14px] leading-tight", mine && "font-bold")}>{clubDisplayName(r.name)}</span>
                     {r.isLive && <span className="h-1.5 w-1.5 flex-none animate-pulse rounded-full bg-red-500" title={t("competitions.live")} data-testid="grid-live" />}
                   </button>

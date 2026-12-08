@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 /** Aba "Tabela" da Página do clube (roteiro visual-novo/tabela). */
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, within } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 
 const state: { standings: any; prog: Record<number, any> } = { standings: null, prog: {} };
@@ -32,6 +32,9 @@ vi.mock("@/hooks/useClubTheme", () => ({ useClubTheme: () => ({ primaryHex: "#11
 vi.mock("@/components/ClubLogo", () => ({ ClubLogo: () => null }));
 vi.mock("@/contexts/ViewedClubContext", () => ({ useViewedClubOptional: () => null }));
 vi.mock("@/components/hc/ClubSearchSheet", () => ({ ClubSearchSheet: () => null }));
+const img = vi.hoisted(() => ({ toPng: vi.fn(), toast: vi.fn() }));
+vi.mock("html-to-image", () => ({ toPng: img.toPng }));
+vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: img.toast }) }));
 
 import { clearPrognosisCache } from "@/hooks/useLeaguePrognosis";
 import Clube from "./Clube";
@@ -229,8 +232,74 @@ describe("Página do clube — aba Tabela", () => {
     state.prog[72] = prog(72, table());
     renderAt();
     await screen.findByTestId("table-cards");
-    expect(within(panel()).getByTestId("table-card-header").textContent).toBe('tabela.title · Série B 2026tabela.left:{"count":1}');
+    expect(within(panel()).getByTestId("table-card-header").textContent).toBe('tabela.title · Série B 2026tabela.left:{"count":1}📤tabela.share');
     expect(within(panel()).getByTestId("table-chances-title").textContent).toBe('tabela.chances_of:{"club":"Vila Nova"}');
     expect(within(panel()).getByTestId("table-header").className).toContain("lg:hidden");
+  });
+
+  describe("compartilhar", () => {
+    const shareButton = () => within(within(panel()).getByTestId("table-header")).getByTestId("table-share");
+    // a imagem só é "tirada" quando o teste libera, para dar tempo de olhar o cartão
+    let release: (url: string) => void;
+    const share = vi.fn();
+    beforeEach(() => {
+      img.toPng.mockReset().mockImplementation(() => new Promise<string>((r) => (release = r)));
+      img.toast.mockReset();
+      share.mockReset().mockResolvedValue(undefined);
+      Object.assign(navigator, { share, canShare: () => true });
+      vi.stubGlobal("fetch", vi.fn(async () => ({ blob: async () => new Blob(["x"], { type: "image/png" }) })));
+      state.prog[72] = prog(72, table());
+      // o ambiente de teste não carrega imagens: considera que já carregaram
+      vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockReturnValue(true);
+    });
+
+    it("a imagem tem o próximo jogo, a tabela só com P e J + chances e a assinatura com votenoseutime.com.br", async () => {
+      renderAt();
+      await screen.findByTestId("table-cards");
+      expect(screen.queryByTestId("share-card")).toBeNull();
+      fireEvent.click(shareButton());
+      const card = screen.getByTestId("share-card");
+      expect(card.textContent).toContain("Série B 2026");
+      expect(within(card).getByTestId("share-next").textContent).toContain("tabela.next_match · Rodada 38");
+      expect(within(card).getByTestId("share-next").textContent).toContain("Estádio OBA");
+      expect(within(card).getAllByTestId("grid-head-stat").map((h) => h.textContent)).toEqual(["P", "J"]);
+      expect(within(card).getAllByTestId("grid-head-chance")).toHaveLength(3);
+      expect(within(card).getAllByTestId("grid-row")).toHaveLength(20);
+      const signature = within(card).getByTestId("share-signature").textContent;
+      expect(signature).toContain("votenoseutime.com.br");
+      expect(signature).toContain("tabela.share_slogan");
+      expect(card.textContent).not.toContain("heartclubapp");
+
+      await waitFor(() => expect(img.toPng).toHaveBeenCalledTimes(1), { timeout: 3000 });
+      release("data:image/png;base64,eA==");
+      await waitFor(() => expect(share).toHaveBeenCalledTimes(1));
+      expect(share.mock.calls[0][0].files[0].name).toBe("heart-club-tabela-vila-nova.png");
+      await waitFor(() => expect(screen.queryByTestId("share-card")).toBeNull());
+      expect(img.toast).not.toHaveBeenCalled();
+    });
+
+    it("se o celular recusar abrir o menu, o botão vira 'Enviar imagem' e o próximo toque envia", async () => {
+      share.mockRejectedValueOnce(Object.assign(new Error("gesto"), { name: "NotAllowedError" }));
+      renderAt();
+      await screen.findByTestId("table-cards");
+      fireEvent.click(shareButton());
+      await waitFor(() => expect(img.toPng).toHaveBeenCalled(), { timeout: 3000 });
+      release("data:image/png;base64,eA==");
+      await waitFor(() => expect(shareButton().textContent).toContain("tabela.share_send"));
+      fireEvent.click(shareButton());
+      await waitFor(() => expect(shareButton().textContent).toContain("tabela.share"));
+      expect(share).toHaveBeenCalledTimes(2);
+      expect(img.toPng).toHaveBeenCalledTimes(1);
+    });
+
+    it("erro ao fazer a imagem mostra o aviso", async () => {
+      img.toPng.mockReset().mockRejectedValue(new Error("falhou"));
+      vi.spyOn(console, "error").mockImplementation(() => {});
+      renderAt();
+      await screen.findByTestId("table-cards");
+      fireEvent.click(shareButton());
+      await waitFor(() => expect(img.toast).toHaveBeenCalledWith(expect.objectContaining({ title: "competitions.share_error_title" })), { timeout: 3000 });
+      expect(share).not.toHaveBeenCalled();
+    });
   });
 });

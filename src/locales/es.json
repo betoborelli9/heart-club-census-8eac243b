@@ -1609,6 +1609,12 @@
     "rules_close": "Cerrar",
     "abbr": "P puntos · J jugados · V victorias · E empates · D derrotas · GP goles a favor · GC goles en contra · SG diferencia",
     "sum": "Cada columna de posibilidad ya suma las franjas de arriba ({{col}} incluye {{zone}}).",
-    "estimate": "Estimación por simulación de los partidos que faltan: es probabilidad, no garantía."
+    "estimate": "Estimación por simulación de los partidos que faltan: es probabilidad, no garantía.",
+    "share": "Compartir",
+    "share_making": "Preparando…",
+    "share_send": "Enviar imagen",
+    "share_text": "Tabla y próximo partido de {{club}}",
+    "next_match": "Próximo partido",
+    "share_slogan": "Vota por tu club y muestra la fuerza de tu afición"
   }
 }

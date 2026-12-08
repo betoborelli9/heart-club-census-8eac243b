@@ -1609,6 +1609,12 @@
     "rules_close": "Fechar",
     "abbr": "P pontos · J jogos · V vitórias · E empates · D derrotas · GP gols pró · GC gols contra · SG saldo",
     "sum": "Cada coluna de chance já soma as faixas de cima ({{col}} inclui {{zone}}).",
-    "estimate": "Estimativa por simulação dos jogos que faltam: é probabilidade, não garantia."
+    "estimate": "Estimativa por simulação dos jogos que faltam: é probabilidade, não garantia.",
+    "share": "Compartilhar",
+    "share_making": "Preparando…",
+    "share_send": "Enviar imagem",
+    "share_text": "Tabela e próximo jogo do {{club}}",
+    "next_match": "Próximo jogo",
+    "share_slogan": "Vote no seu time e mostre a força da sua torcida"
   }
 }
