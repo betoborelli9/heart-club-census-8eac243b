@@ -245,7 +245,7 @@
       "remove_aria": "Quitar {{name}}",
       "add_manual_prefix": "Agregar",
       "add_manual_suffix": "de todos modos",
-      "hint": "Selecciona del banco para garantizar el escudo correcto. Máx. 6 rivales."
+      "hint": "Selecciona del banco para garantizar el escudo correcto."
     },
     "ambassador_card": {
       "share_title": "Heart Club — Censo Global del Hincha",
@@ -510,7 +510,7 @@
     "changed_before": "Cambiado · antes {{old}}",
     "changed_empty": "Nuevo",
     "add_rival": "Agregar rival",
-    "rivals_note2": "Hasta 6 rivales. El cambio entra al instante y queda registrado para que el equipo lo revise.",
+    "rivals_note2": "Pon todos los rivales de tu club. El cambio entra al instante y queda registrado para que el equipo lo revise.",
     "cancel": "Cancelar",
     "undo_all": "Deshacer",
     "send_n_one": "Enviar {{count}} corrección",

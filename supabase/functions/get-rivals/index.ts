@@ -21,6 +21,9 @@ const API_FOOTBALL = Deno.env.get("API_FOOTBALL_KEY") || Deno.env.get("FOOTBALL_
 
 const HITS = new Map<string, number[]>();
 
+/** Todos os rivais entram; o número só serve de trava contra resposta absurda. */
+const MAX_RIVALS = 20;
+
 type RivalCandidate = {
   name: string;
   canonical_name?: string | null;
@@ -222,7 +225,7 @@ function filterCandidates(candidates: RivalCandidate[], clubName: string): strin
     const key = norm(rival.name);
     if (!key || seen.has(key)) continue;
     seen.add(key);
-    if (seen.size >= 4) break;
+    if (seen.size >= MAX_RIVALS) break;
   }
 
   return Array.from(seen)
@@ -275,7 +278,7 @@ VALIDAÇÃO ANTI-ERRO (exemplos de referência absolutos):
 • Inter → Milan (Derby della Madonnina), Juventus (Derby d'Italia).
 • Roma → Lazio (Derby della Capitale).
 
-SAÍDA: APENAS JSON puro (sem markdown, sem comentários), com 0 a 4 candidatos em ordem de importância.
+SAÍDA: APENAS JSON puro (sem markdown, sem comentários), com TODOS os rivais ferrenhos e documentados, em ordem de importância (não deixe nenhum de fora; lista vazia se não houver).
 Cada candidato precisa ter nome canônico, nome do clássico/rivalidade quando houver, escopo, urls de evidência e confiança 0-1.
 Confiança mínima aceitável: 0.80. Abaixo disso, NÃO inclua.
 {
@@ -361,7 +364,7 @@ serve(async (req) => {
       .maybeSingle();
 
     const cityCtx = row?.cidade || row?.estadio_cidade || null;
-    let rivals: string[] = !forceRefresh && Array.isArray(row?.rivais) ? row.rivais.filter(Boolean).slice(0, 4) : [];
+    let rivals: string[] = !forceRefresh && Array.isArray(row?.rivais) ? row.rivais.filter(Boolean).slice(0, MAX_RIVALS) : [];
     let source = rivals.length ? "cache" : "empty";
 
     if (!rivals.length) {
@@ -373,7 +376,7 @@ serve(async (req) => {
     }
 
     const rivalDetails = await Promise.all(rivals.map((name) => resolveRivalDetail(admin, name)));
-    const canonicalRivals = rivalDetails.map((r) => r.name).filter(Boolean).slice(0, 4);
+    const canonicalRivals = rivalDetails.map((r) => r.name).filter(Boolean).slice(0, MAX_RIVALS);
 
     if (row?.id && canonicalRivals.length && canonicalRivals.join("|") !== rivals.join("|")) {
       await admin.from("clubes_cache").update({ rivais: canonicalRivals, atualizado_em: new Date().toISOString() }).eq("id", row.id);

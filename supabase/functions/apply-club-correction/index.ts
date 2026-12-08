@@ -281,7 +281,7 @@ serve(async (req) => {
             .split(",")
             .map((s) => s.trim())
             .filter((s) => s.length > 0 && s.length <= 80)
-            .slice(0, 6);
+            .slice(0, 20);
         }
         updatePayload[field] = finalArr;
 

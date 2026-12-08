@@ -32,6 +32,9 @@ interface Props {
 const norm = (s: string) =>
   s.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
 
+/** Sem limite prático: serve só de trava contra preenchimento abusivo (o servidor usa o mesmo número). */
+const MAX_RIVALS = 20;
+
 export default function RivalsCombobox({ value, onChange, excludeName, placeholder, addLabel = "Adicionar rival" }: Props) {
   const { t } = useTranslationApp();
   const [query, setQuery] = useState("");
@@ -83,7 +86,7 @@ export default function RivalsCombobox({ value, onChange, excludeName, placehold
     const clean = name.trim();
     if (!clean) return;
     if (value.some((v) => norm(v) === norm(clean))) return;
-    if (value.length >= 6) return;
+    if (value.length >= MAX_RIVALS) return;
     onChange([...value, club?.nome || clean]);
     setQuery("");
     setResults([]);
@@ -118,7 +121,7 @@ export default function RivalsCombobox({ value, onChange, excludeName, placehold
     return true;
   }, [query, value, results]);
 
-  const full = value.length >= 6;
+  const full = value.length >= MAX_RIVALS;
 
   return (
     <div className="relative" ref={wrapRef}>

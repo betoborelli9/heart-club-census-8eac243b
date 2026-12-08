@@ -245,7 +245,7 @@
       "remove_aria": "Remover {{name}}",
       "add_manual_prefix": "Adicionar",
       "add_manual_suffix": "mesmo assim",
-      "hint": "Selecione no banco para garantir o escudo certo. Máx. 6 rivais."
+      "hint": "Selecione no banco para garantir o escudo certo."
     },
     "ambassador_card": {
       "share_title": "Heart Club — Censo Global do Torcedor",
@@ -510,7 +510,7 @@
     "changed_before": "Alterado · antes {{old}}",
     "changed_empty": "Novo",
     "add_rival": "Adicionar rival",
-    "rivals_note2": "Até 6 rivais. A mudança entra na hora e fica registrada para a equipe conferir.",
+    "rivals_note2": "Coloque todos os rivais do seu clube. A mudança entra na hora e fica registrada para a equipe conferir.",
     "cancel": "Cancelar",
     "undo_all": "Desfazer",
     "send_n_one": "Enviar {{count}} correção",

@@ -245,7 +245,7 @@
       "remove_aria": "Remove {{name}}",
       "add_manual_prefix": "Add",
       "add_manual_suffix": "anyway",
-      "hint": "Pick from the database to guarantee the right crest. Max 6 rivals."
+      "hint": "Pick from the database to guarantee the right crest."
     },
     "ambassador_card": {
       "share_title": "Heart Club — Global Fan Census",
@@ -510,7 +510,7 @@
     "changed_before": "Changed · was {{old}}",
     "changed_empty": "New",
     "add_rival": "Add rival",
-    "rivals_note2": "Up to 6 rivals. Changes go live right away and are logged for the team to check.",
+    "rivals_note2": "Add all of your club's rivals. Changes go live right away and are logged for the team to check.",
     "cancel": "Cancel",
     "undo_all": "Undo",
     "send_n_one": "Send {{count}} correction",

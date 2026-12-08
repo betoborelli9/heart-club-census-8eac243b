@@ -53,7 +53,9 @@ export function useRivals(clubName?: string | null) {
           )
         : [];
 
-      const renderWithVotes = async (baseList: RivalItem[]) => {
+      const renderWithVotes = async (list: RivalItem[]) => {
+        // dois jeitos de escrever o mesmo clube viram uma linha só
+        const baseList = list.filter((r, i) => list.findIndex((o) => normalizeName(o.name) === normalizeName(r.name)) === i);
         const rivalNames = baseList.map((r) => r.name);
         let votesMap: Record<string, number> = {};
         if (rivalNames.length) {
@@ -148,7 +150,7 @@ export function useRivals(clubName?: string | null) {
           }),
         );
 
-        const baseList: RivalItem[] = cachedNames.slice(0, 4).map((name) => {
+        const baseList: RivalItem[] = cachedNames.map((name) => {
           const c = resolved.get(name);
           return {
             // Prefere o nome curto/canônico do cache (evita truncar "AMÉRICA FUTEBOL CLU...")
@@ -181,8 +183,7 @@ export function useRivals(clubName?: string | null) {
         const details = Array.isArray((data as any)?.rivalDetails) ? (data as any).rivalDetails : [];
         const names = Array.isArray((data as any)?.rivals) ? (data as any).rivals : [];
         const baseList: RivalItem[] = (details.length ? details : names.map((name: string) => ({ name, logo: null })))
-          .filter((r: RivalItem) => r?.name && normalizeName(r.name) !== ownNameNorm)
-          .slice(0, 4);
+          .filter((r: RivalItem) => r?.name && normalizeName(r.name) !== ownNameNorm);
         await renderWithVotes(baseList);
       }
       setLoading(false);
