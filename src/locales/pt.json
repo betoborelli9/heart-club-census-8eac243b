@@ -1094,7 +1094,8 @@
     "sg_full": "Saldo",
     "season_title": "Temporada",
     "see_n_games": "Ver os {{n}} jogos",
-    "next_game": "Próximo jogo"
+    "next_game": "Próximo jogo",
+    "tab_table": "Tabela"
   },
   "squad": {
     "error": "Não foi possível carregar o elenco agora. Tente de novo em instantes.",
@@ -1581,5 +1582,8 @@
     "title": "Página não encontrada",
     "desc": "Esse endereço não existe ou mudou de lugar. Volte para o início e siga torcendo.",
     "home": "Voltar ao início"
+  },
+  "tabela": {
+    "neutral": "Zona neutra"
   }
 }

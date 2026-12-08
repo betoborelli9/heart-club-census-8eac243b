@@ -1094,7 +1094,8 @@
     "sg_full": "Diferencia",
     "season_title": "Temporada",
     "see_n_games": "Ver los {{n}} partidos",
-    "next_game": "Próximo partido"
+    "next_game": "Próximo partido",
+    "tab_table": "Tabla"
   },
   "squad": {
     "error": "No se pudo cargar la plantilla ahora. Inténtalo de nuevo en unos instantes.",
@@ -1581,5 +1582,8 @@
     "title": "Página no encontrada",
     "desc": "Esta dirección no existe o cambió de lugar. Vuelve al inicio y sigue alentando.",
     "home": "Volver al inicio"
+  },
+  "tabela": {
+    "neutral": "Zona media"
   }
 }

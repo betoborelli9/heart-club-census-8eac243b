@@ -1094,7 +1094,8 @@
     "sg_full": "Goal diff.",
     "season_title": "Season",
     "see_n_games": "See all {{n}} games",
-    "next_game": "Next game"
+    "next_game": "Next game",
+    "tab_table": "Table"
   },
   "squad": {
     "error": "Couldn't load the squad right now. Please try again shortly.",
@@ -1581,5 +1582,8 @@
     "title": "Page not found",
     "desc": "This address doesn't exist or has moved. Head back home and keep cheering.",
     "home": "Back to home"
+  },
+  "tabela": {
+    "neutral": "Mid-table"
   }
 }

@@ -3,8 +3,8 @@
  * [MÓDULO]: PÁGINA DO CLUBE (mockup aprovado, tela 06) — temporada completa de qualquer time de qualquer campeonato.
  * Topo na cor do clube com as 3 listras: voltar · "Seu clube do coração" (ou "Ir para o meu clube") · busca → escudo, nome,
  * competição e estádio → Pontos, Jogos, Vitórias, Empates, Derrotas, Saldo → forma recente e "Aproveitamento N%".
- * Abas: Jogos (próximo jogo em destaque + "TEMPORADA" com Todos/Próximos/Jogados) · Chances · Play-off (quando existe) ·
- * Simular · Elenco. "Ficha do clube" embaixo dos jogos no celular e na coluna da direita no computador.
+ * Abas: Jogos (próximo jogo em destaque + "TEMPORADA" com Todos/Próximos/Jogados) · Tabela · Chances · Play-off (quando
+ * existe) · Simular · Elenco. "Ficha do clube" embaixo dos jogos no celular e na coluna da direita no computador.
  * Dados como antes: club-season (nosso banco), atualização sozinha só com jogo ao vivo, cores do cadastro do clube.
  */
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
@@ -28,6 +28,8 @@ import { clubDisplayName } from "@/lib/display-names";
 import { leagueTitle } from "@/components/inicio/TabelaCard";
 import { useViewedClubOptional } from "@/contexts/ViewedClubContext";
 import ClubPlayoff from "@/components/clube/ClubPlayoff";
+import ClubTable, { CompetitionChips } from "@/components/clube/tabela/ClubTable";
+import { useClubTables } from "@/hooks/useClubTables";
 import { useLeaguePrognosis } from "@/hooks/useLeaguePrognosis";
 import { leagueHasPlayoff } from "@/lib/playoff-view";
 import type { DayGame } from "@/hooks/useDayGames";
@@ -61,7 +63,8 @@ type Payload = {
   liveSummary?: Summary | null;
   games: Game[];
 };
-type Tab = "jogos" | "chances" | "simular" | "elenco" | "playoff";
+type Tab = "jogos" | "tabela" | "chances" | "simular" | "elenco" | "playoff";
+const TABS: Tab[] = ["jogos", "tabela", "chances", "simular", "elenco", "playoff"];
 
 const LIVE = new Set(["1H", "2H", "ET", "LIVE"]);
 const BREAK = new Set(["HT", "BT"]);
@@ -147,7 +150,7 @@ const Clube = () => {
   const [error, setError] = useState(false);
   const [filter, setFilter] = useState<"all" | "done" | "next" | null>(null);
   const [expanded, setExpanded] = useState(false);
-  const [tab, setTab] = useState<Tab>(sp.get("aba") === "elenco" ? "elenco" : sp.get("aba") === "chances" ? "chances" : sp.get("aba") === "simular" ? "simular" : sp.get("aba") === "playoff" ? "playoff" : "jogos");
+  const [tab, setTab] = useState<Tab>(TABS.find((k) => k === sp.get("aba")) ?? "jogos");
   const [now, setNow] = useState(() => Date.now());
   // Trocar de aba (Jogos, Chances, Simular, Elenco) também começa no topo, como qualquer página
   // trocar de aba não sobe a página (antes voltava ao topo e dava um tranco): ver keepMenuInView
@@ -254,6 +257,12 @@ const Clube = () => {
   const { data: poData } = useLeaguePrognosis<any>(leagueId, season, poLeague) as { data: { groups?: { playoff?: { series?: unknown[] } }[] } | null };
   const hasPlayoffTab = poLeague && !!poData?.groups?.some((g) => g.playoff?.series?.length);
   const games = useMemo(() => data?.games ?? [], [data]);
+
+  // Aba Tabela: competições do clube com a tabela. Começa na competição do endereço; o torcedor troca nos botões
+  const tables = useClubTables(data?.team.name, teamId, tab === "tabela");
+  const [compPick, setCompPick] = useState<number | null>(null);
+  useEffect(() => setCompPick(null), [teamId, leagueId]);
+  const tableComp = tables.comps?.find((c) => c.leagueId === compPick) ?? tables.comps?.find((c) => c.leagueId === leagueId) ?? tables.comps?.[0] ?? null;
   const sum = (data?.liveSummary ?? data?.summary) as Summary;
   const nextGame = useMemo(() => games.find((g) => LIVE.has(g.st) || BREAK.has(g.st)) || games.find((g) => g.st === "NS" || g.st === "TBD"), [games]);
   const upcoming = useMemo(
@@ -316,7 +325,7 @@ const Clube = () => {
 
   const heroTopBtn = "hc-press grid h-12 w-12 flex-none place-items-center rounded-full";
   const tabInd = useSlidingIndicator<HTMLElement>(tab);
-  const tabs = [["jogos", t("clube.tab_games")], ["chances", t("clube.tab_chances")], ...(hasPlayoffTab ? [["playoff", t("clube.tab_playoff")]] : []), ["simular", t("clube.tab_sim")], ["elenco", t("clube.tab_squad")]] as [Tab, string][];
+  const tabs = [["jogos", t("clube.tab_games")], ["tabela", t("clube.tab_table")], ["chances", t("clube.tab_chances")], ...(hasPlayoffTab ? [["playoff", t("clube.tab_playoff")]] : []), ["simular", t("clube.tab_sim")], ["elenco", t("clube.tab_squad")]] as [Tab, string][];
 
   const filterChips = (cls = "") => (
     <div className={cn("flex gap-2", cls)} role="group" aria-label={t("clube.games")}>
@@ -482,9 +491,17 @@ const Clube = () => {
             ))}
           </nav>
           {tab === "jogos" && data && filterChips("hidden lg:flex")}
+          {tab === "tabela" && <CompetitionChips comps={tables.comps ?? []} selected={tableComp?.leagueId ?? null} onSelect={setCompPick} className="hidden lg:flex" />}
         </div>
 
         <div className="min-h-[100svh] px-5 pb-10 pt-5 lg:px-0 lg:pt-6" data-testid="club-tab-panel">
+          {/* Tabela do campeonato (carrega só quando a aba é aberta) */}
+          {tab === "tabela" && (
+            <main data-testid="tab-tabela">
+              <ClubTable teamId={teamId} primary={palette.primary} tables={tables} comp={tableComp} onSelectComp={setCompPick} />
+            </main>
+          )}
+
           {/* Chances (carrega só quando a aba é aberta) */}
           {tab === "chances" && (
             <main data-testid="tab-chances">

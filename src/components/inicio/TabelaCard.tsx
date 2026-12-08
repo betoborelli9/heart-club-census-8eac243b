@@ -2,7 +2,7 @@
  * [CAMINHO]: src/components/inicio/TabelaCard.tsx
  * [MÓDULO]: Tabela resumida do campeonato principal no Início (mockup aprovado, tela 04): só os "times do radar" — o clube do
  * torcedor (laranja), o próximo adversário e os rivais que estão no mesmo campeonato — com J e P. "Tabela" abre a Página do clube,
- * onde está a tabela completa (com o compartilhar de sempre). Dados: função league-standings (só leitura), igual à de antes.
+ * onde a aba "Tabela" mostra a tabela completa (com o compartilhar). Dados: função league-standings (só leitura), igual à de antes.
  */
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -82,7 +82,7 @@ export function TabelaCard({
   const title = `${leagueTitle(comp.leagueName)} ${comp.season}`;
   const tagText = (r: RadarRow) => (r.tag === "opponent" ? (firstGame ? t("inicio.first_opponent") : t("inicio.next_opponent")) : r.tag === "rival" ? t("inicio.rival") : null);
   const link = (cls: string, label: string) => (
-    <button type="button" onClick={() => openClub({ name: clubName, api_id: teamId ?? null }, "chances")} className={cn("text-[15px] font-semibold text-hc-orange-text lg:text-[17px]", cls)} data-testid="tabela-link">
+    <button type="button" onClick={() => openClub({ name: clubName, api_id: teamId ?? null }, "tabela")} className={cn("text-[15px] font-semibold text-hc-orange-text lg:text-[17px]", cls)} data-testid="tabela-link">
       {label}
     </button>
   );

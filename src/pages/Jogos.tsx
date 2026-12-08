@@ -436,7 +436,7 @@ export default function Jogos() {
                         {team && competitions.some((x) => x.leagueId === c.leagueId) && (
                           <button
                             type="button"
-                            onClick={() => navigate(`/clube/${team.id}?liga=${c.leagueId}&temp=${c.season}&aba=chances`)}
+                            onClick={() => navigate(`/clube/${team.id}?liga=${c.leagueId}&temp=${c.season}&aba=tabela`)}
                             data-testid="table-link"
                             className="flex flex-none items-center gap-1 text-[15px] font-semibold text-hc-orange-text"
                           >

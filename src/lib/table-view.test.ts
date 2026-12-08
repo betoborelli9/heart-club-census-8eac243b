@@ -1,0 +1,121 @@
+// @vitest-environment jsdom
+import { describe, expect, it, vi } from "vitest";
+
+vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
+
+import { LEAGUE_RULES } from "@/data/leagueRules";
+import { competitionName, competitionView, highlightBg, tableZones, zoneKind, type StandingRow, type TableCompetition } from "./table-view";
+
+const rows = (n: number, extra: (i: number) => Partial<StandingRow> = () => ({})): StandingRow[] =>
+  Array.from({ length: n }, (_, i) => ({ position: i + 1, teamId: 100 + i, name: `Time ${i + 1}`, points: 60 - i, played: 20, ...extra(i) }));
+
+const comp = (over: Partial<TableCompetition> = {}): TableCompetition => ({
+  leagueId: 999,
+  leagueName: "Liga",
+  leagueType: "League",
+  season: 2026,
+  standings: rows(10),
+  nextMatch: null,
+  liveMatch: null,
+  ...over,
+});
+
+describe("faixas da tabela", () => {
+  it("campeonato fora das regras escritas monta as faixas pela descrição da própria tabela", () => {
+    const zones = tableZones(
+      999,
+      10,
+      [
+        { label: "Promotion - Copa Libertadores (Group Stage: )", positions: [1, 2] },
+        { label: "Promotion - Copa Sudamericana (Group Stage: )", positions: [3, 4] },
+        { label: "Relegation - Segunda", positions: [9, 10] },
+      ],
+      "pt",
+      "Zona neutra",
+    );
+    expect(zones.map((z) => [z.kind, z.positions, z.color])).toEqual([
+      ["lib", [1, 2], "#818CF8"],
+      ["sul", [3, 4], "#38BDF8"],
+      ["neutral", [5, 6, 7, 8], null],
+      ["relegation", [9, 10], "#EF4444"],
+    ]);
+    expect(zones[0].name).toBe("Copa Libertadores (fase de grupos)");
+    expect(zones[3].name).toBe("Rebaixamento");
+  });
+
+  it("sem regra e sem descrição, a tabela fica sem faixas", () => {
+    expect(tableZones(999, 10, [], "pt", "Zona neutra")).toEqual([]);
+    expect(tableZones(999, 10, undefined, "pt", "Zona neutra")).toEqual([]);
+  });
+
+  it("Série A e Série B usam as regras escritas, com as cores do roteiro", () => {
+    expect(tableZones(71, 20, null, "pt", "Zona neutra").map((z) => [z.name, z.color])).toEqual([
+      ["Libertadores · Fase de grupos", "#818CF8"],
+      ["Pré-Libertadores", "#3B82F6"],
+      ["Copa Sul-Americana", "#38BDF8"],
+      ["Zona neutra", null],
+      ["Rebaixamento", "#EF4444"],
+    ]);
+    expect(tableZones(72, 20, null, "pt", "Zona neutra").map((z) => [z.kind, z.color])).toEqual([
+      ["access", "#FF6B00"],
+      ["playoff", "#FF9147"],
+      ["neutral", null],
+      ["relegation", "#EF4444"],
+    ]);
+  });
+
+  it("Sul-Americana, Europa e Conference nunca ficam verdes", () => {
+    for (const [id, r] of Object.entries(LEAGUE_RULES)) {
+      for (const z of r.zones) expect(z.style.color.toLowerCase()).not.toBe("#10b981");
+      for (const z of tableZones(Number(id), 20, null, "pt", "n")) {
+        expect(["#10b981", "#22c55e", "#34d399"]).not.toContain(z.color?.toLowerCase());
+        if (["sul", "uel", "uecl"].includes(z.kind)) expect(z.color).toBe("#38BDF8");
+      }
+    }
+  });
+
+  it("reconhece o tipo da faixa pelo texto da API", () => {
+    expect(zoneKind("Promotion - Champions League (League phase)")).toBe("ucl");
+    expect(zoneKind("Promotion - Champions League (Qualification)")).toBe("uclpre");
+    expect(zoneKind("Promotion - Conference League (Qualification)")).toBe("uecl");
+    expect(zoneKind("Promotion - Premier League (Promotion Play-offs)")).toBe("playoff");
+    expect(zoneKind("Promotion - Goiano (Play Offs: Quarter-finals)")).toBe("playoff");
+    expect(zoneKind("Promotion - Serie A")).toBe("access");
+    expect(zoneKind("Relegation Play-offs")).toBe("relplayoff");
+  });
+});
+
+describe("o que mostrar de cada competição", () => {
+  const match = (round: string) => ({ id: 1, date: new Date().toISOString(), league: { id: 999, name: "L", round }, home: { id: 100, name: "A", logo: "" }, away: { id: 101, name: "B", logo: "" }, goals: { home: null, away: null } });
+
+  it("copa em mata-mata não tem tabela", () => {
+    const v = competitionView(comp({ leagueType: "Cup", nextMatch: match("Quarter-finals") }), 100);
+    expect(v.knockout).toBe(true);
+    expect(v.rows).toEqual([]);
+  });
+
+  it("fase de grupos mostra só o grupo do clube", () => {
+    const standings = [...rows(4, () => ({ group: "Grupo 1" })), ...rows(4, (i) => ({ group: "Grupo 2", teamId: 200 + i }))];
+    const v = competitionView(comp({ leagueType: "Cup", standings, nextMatch: match("Group Stage - 2") }), 201);
+    expect(v.group).toBe("Grupo 2");
+    expect(v.rows.map((r) => r.teamId)).toEqual([200, 201, 202, 203]);
+  });
+
+  it("campeonato que não começou fica em ordem alfabética", () => {
+    const v = competitionView(comp({ standings: rows(3, (i) => ({ name: ["Zeta", "Alfa", "Meio"][i], points: 0, played: 0 })) }), 100);
+    expect(v.notStarted).toBe(true);
+    expect(v.rows.map((r) => [r.position, r.name])).toEqual([[1, "Alfa"], [2, "Meio"], [3, "Zeta"]]);
+  });
+
+  it("nome: Série B do Brasil ganha acento; a Serie A da Itália não muda", () => {
+    expect(competitionName({ leagueName: "Serie B", country: "Brazil" })).toBe("Série B");
+    expect(competitionName({ leagueName: "Serie A", country: "Italy" })).toBe("Serie A");
+    expect(competitionName({ leagueName: "Goiano - 1", country: "Brazil" })).toBe("Goiano");
+  });
+
+  it("destaque do clube é uma cor clara dele, e não some quando o clube é preto", () => {
+    expect(highlightBg("#E30613")).toBe("#3e1216");
+    expect(highlightBg("#000000")).not.toBe("#151517");
+    expect(highlightBg(null)).toMatch(/^#[0-9a-f]{6}$/);
+  });
+});

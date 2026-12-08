@@ -262,7 +262,7 @@ describe("Tela Jogos (mockup aprovado, tela 05)", () => {
     renderPage();
     await screen.findAllByTestId("sec-league");
     fireEvent.click(screen.getByTestId("table-link"));
-    expect((await screen.findByTestId("where")).textContent).toBe("/clube/142?liga=72&temp=2026&aba=chances");
+    expect((await screen.findByTestId("where")).textContent).toBe("/clube/142?liga=72&temp=2026&aba=tabela");
   });
 
   it("setas do computador trocam de semana e pedem os jogos da nova semana", async () => {

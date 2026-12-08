@@ -14,6 +14,7 @@ export type ZoneStyle = { color: string; pulse: boolean };
 export interface LeagueZone {
   key: string;
   header?: string; // subcabeçalho exibido logo antes da 1ª linha da zona
+  tableName?: string; // subcabeçalho na aba "Tabela" da Página do clube (sem ele, usa o header)
   legend: string;
   style: ZoneStyle;
   /** Zona neutra: exibe apenas o subcabeçalho, sem colchete/cor de fundo/legenda. */
@@ -41,6 +42,7 @@ const C = {
   orangeL: "#ff9147",
   green:   "#10b981",
   greenL:  "#34d399",
+  sky:     "#38bdf8", // Sul-Americana e Conference: azul-claro, nunca verde
   blue:    "#3b82f6",
   blueD:   "#818cf8", // era #1e40af (azul-marinho): ilegível sobre o fundo preto
   red:     "#ef4444",
@@ -52,14 +54,14 @@ const C = {
 const serieA: LeagueRules = {
   displayName: "Brasileirão Série A",
   zones: [
-    { key: "lib_g",  header: "Fase de Grupos da Libertadores",  legend: "Libertadores (Grupos)",
+    { key: "lib_g",  header: "Fase de Grupos da Libertadores",  legend: "Libertadores (Grupos)", tableName: "Libertadores · Fase de grupos",
       style: { color: C.blueD, pulse: true },
       match: (p) => p <= 4 },
-    { key: "lib_p",  header: "Qualificatória da Libertadores",  legend: "Libertadores (Pré)",
+    { key: "lib_p",  header: "Qualificatória da Libertadores",  legend: "Libertadores (Pré)", tableName: "Pré-Libertadores",
       style: { color: C.blue, pulse: true },
       match: (p) => p >= 5 && p <= 6 },
     { key: "sul",    header: "Copa Sul-Americana",              legend: "Sul-Americana",
-      style: { color: C.green, pulse: false },
+      style: { color: C.sky, pulse: false },
       match: (p) => p >= 7 && p <= 12 },
     { key: "neutra_a", header: "Zona Neutra", legend: "Zona Neutra",
       style: { color: "rgba(255,255,255,0.35)", pulse: false }, neutral: true,
@@ -127,7 +129,7 @@ const premier: LeagueRules = {
       style: { color: C.orange, pulse: false },
       match: (p) => p === 5 },
     { key: "uecl", header: "Conference League", legend: "Conference League",
-      style: { color: C.green, pulse: false },
+      style: { color: C.sky, pulse: false },
       match: (p) => p === 6 },
     { key: "neutra_pl", header: "Zona Neutra", legend: "Zona Neutra",
       style: { color: "rgba(255,255,255,0.35)", pulse: false }, neutral: true,
@@ -156,7 +158,7 @@ const laLiga: LeagueRules = {
     { key: "uel_es", header: "Europa League",    legend: "Europa League",
       style: { color: C.orange, pulse: false }, match: (p) => p === 5 },
     { key: "uecl_es", header: "Conference League", legend: "Conference League",
-      style: { color: C.green, pulse: false }, match: (p) => p === 6 },
+      style: { color: C.sky, pulse: false }, match: (p) => p === 6 },
     { key: "neutra_es", header: "Zona Neutra", legend: "Zona Neutra",
       style: { color: "rgba(255,255,255,0.35)", pulse: false }, neutral: true,
       match: (p, t) => p >= 7 && p <= t - 3 },
@@ -180,7 +182,7 @@ const serieAIt: LeagueRules = {
     { key: "uel_it", header: "Europa League",    legend: "Europa League",
       style: { color: C.orange, pulse: false }, match: (p) => p === 5 },
     { key: "uecl_it", header: "Conference League", legend: "Conference League",
-      style: { color: C.green, pulse: false }, match: (p) => p === 6 },
+      style: { color: C.sky, pulse: false }, match: (p) => p === 6 },
     { key: "neutra_it", header: "Zona Neutra", legend: "Zona Neutra",
       style: { color: "rgba(255,255,255,0.35)", pulse: false }, neutral: true,
       match: (p, t) => p >= 7 && p <= t - 3 },
@@ -204,7 +206,7 @@ const bundes: LeagueRules = {
     { key: "uel_de", header: "Europa League",    legend: "Europa League",
       style: { color: C.orange, pulse: false }, match: (p) => p === 5 },
     { key: "uecl_de", header: "Conference League", legend: "Conference League",
-      style: { color: C.green, pulse: false }, match: (p) => p === 6 },
+      style: { color: C.sky, pulse: false }, match: (p) => p === 6 },
     { key: "neutra_de", header: "Zona Neutra", legend: "Zona Neutra",
       style: { color: "rgba(255,255,255,0.35)", pulse: false }, neutral: true,
       match: (p, t) => p >= 7 && p <= t - 3 },
@@ -233,7 +235,7 @@ const ligue1: LeagueRules = {
     { key: "uel_fr", header: "Europa League",    legend: "Europa League",
       style: { color: C.orange, pulse: false }, match: (p) => p === 5 },
     { key: "uecl_fr", header: "Conference League", legend: "Conference League",
-      style: { color: C.green, pulse: false }, match: (p) => p === 6 },
+      style: { color: C.sky, pulse: false }, match: (p) => p === 6 },
     { key: "neutra_fr", header: "Zona Neutra", legend: "Zona Neutra",
       style: { color: "rgba(255,255,255,0.35)", pulse: false }, neutral: true,
       match: (p, t) => p >= 7 && p <= t - 3 },
