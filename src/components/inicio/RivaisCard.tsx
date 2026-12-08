@@ -1,7 +1,8 @@
 /**
  * [CAMINHO]: src/components/inicio/RivaisCard.tsx
  * [MÓDULO]: "DE OLHO NOS RIVAIS" do Início (mockup aprovado, tela 04): o clube do torcedor + TODOS os rivais (ordem do dono: nenhum
- * fica de fora, seja 1 ou 10), cada um com barra
+ * fica de fora, seja 1 ou 10), sempre do mais votado para o menos votado (o clube do torcedor entra na posição em que
+ * estiver; empate em ordem alfabética), cada um com barra
  * (o clube em laranja), a frase "Sua torcida está N votos à frente do maior rival." e "Convidar torcedores" (mesmo convite de antes).
  * Regra do dono: até o censo passar de 10.000 votos, no lugar do número aparece a porcentagem entre os que aparecem e a frase sem número.
  */
@@ -35,7 +36,9 @@ export function RivaisCard({ clubName, crest, refCode, showNumbers, data }: { cl
   const { rivals, ownVotes, loading } = data;
   const [shareOpen, setShareOpen] = useState(false);
 
-  const rows: RivalRow[] = [{ name: clubName, logo: crest, votes: ownVotes, mine: true }, ...rivals.map((r) => ({ name: r.name, logo: r.logo, votes: r.votes ?? 0, mine: false }))];
+  const rows: RivalRow[] = [{ name: clubName, logo: crest, votes: ownVotes, mine: true }, ...rivals.map((r) => ({ name: r.name, logo: r.logo, votes: r.votes ?? 0, mine: false }))].sort(
+    (a, b) => b.votes - a.votes || clubDisplayName(a.name).localeCompare(clubDisplayName(b.name), "pt-BR"),
+  );
   const max = Math.max(1, ...rows.map((r) => r.votes));
   const total = rows.reduce((a, r) => a + r.votes, 0);
   const lead = leadSentence(rows, showNumbers);

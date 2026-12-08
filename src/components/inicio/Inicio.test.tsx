@@ -103,12 +103,12 @@ describe("tabela do Início: só os times do radar", () => {
     { position: 4, name: "Atletico Goianiense", teamId: 40, points: 0, played: 1 },
     { position: 5, name: "Anápolis", teamId: 50, points: 0, played: 1 },
   ];
-  it("clube, próximo adversário e rivais, nessa ordem, sem os outros", () => {
+  it("clube, próximo adversário e rivais, na ordem da tabela, sem os outros", () => {
     const r = radarRows(st, { mine: { name: "Vila Nova", teamId: 30 }, opponent: { name: "Jataiense", teamId: 20 }, rivals: ["Goiás", "Atletico Goianiense", "Flamengo"] });
     expect(r.map((x) => [x.name, x.tag])).toEqual([
-      ["Vila Nova", "mine"],
-      ["Jataiense", "opponent"],
       ["Goias", "rival"],
+      ["Jataiense", "opponent"],
+      ["Vila Nova", "mine"],
       ["Atletico Goianiense", "rival"],
     ]);
   });

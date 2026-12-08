@@ -17,20 +17,23 @@ type Standing = { position: number; name: string; teamId?: number; points: numbe
 type Comp = { leagueId: number; leagueName: string; season: number; country?: string; standings: Standing[] };
 export type RadarRow = { name: string; played: number; points: number; tag: "mine" | "opponent" | "rival" };
 
-/** Escolhe as linhas do radar na tabela: o clube, o próximo adversário e os rivais (sem repetir). */
+/** Escolhe as linhas do radar na tabela (o clube, o próximo adversário e os rivais, sem repetir), na ordem da tabela:
+ *  quem tem mais pontos vem primeiro, seja ou não o clube do torcedor. */
 export function radarRows(standings: Standing[], opts: { mine: { name: string; teamId?: number | null }; opponent?: { name: string; teamId?: number | null } | null; rivals: string[] }): RadarRow[] {
   const find = (n: string, id?: number | null) => standings.find((s) => (id && s.teamId === id) || norm(s.name) === norm(n));
-  const out: RadarRow[] = [];
+  const picked: { s: Standing; tag: RadarRow["tag"] }[] = [];
   const seen = new Set<string>();
   const push = (s: Standing | undefined, tag: RadarRow["tag"]) => {
     if (!s || seen.has(s.name)) return;
     seen.add(s.name);
-    out.push({ name: s.name, played: Number(s.played) || 0, points: Number(s.points) || 0, tag });
+    picked.push({ s, tag });
   };
   push(find(opts.mine.name, opts.mine.teamId), "mine");
   if (opts.opponent) push(find(opts.opponent.name, opts.opponent.teamId), "opponent");
   for (const r of opts.rivals) push(find(r), "rival");
-  return out;
+  return picked
+    .sort((a, b) => (Number(b.s.points) || 0) - (Number(a.s.points) || 0) || a.s.position - b.s.position)
+    .map(({ s, tag }) => ({ name: s.name, played: Number(s.played) || 0, points: Number(s.points) || 0, tag }));
 }
 
 /** "Goiano - 1" → "Goiano"; "Serie A" fica. */
