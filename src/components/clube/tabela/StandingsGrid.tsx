@@ -109,18 +109,18 @@ export default function StandingsGrid({
               )}
               <tr data-testid="grid-row" data-team-id={r.teamId} data-mine={mine ? "true" : undefined}>
                 <td
-                  className="sticky left-0 z-10 h-12 w-[168px] min-w-[168px] max-w-[168px] border-b border-white/[.05] pl-3 pr-2 lg:w-[210px] lg:min-w-[210px] lg:max-w-[210px]"
+                  className="sticky left-0 z-10 h-12 w-[168px] min-w-[168px] max-w-[168px] border-b border-white/[.05] pl-3 pr-1 lg:pr-2 lg:w-[210px] lg:min-w-[210px] lg:max-w-[210px]"
                   style={{ background: bg, boxShadow: `${zone?.color ? `inset 3px 0 0 ${zone.color}, ` : ""}10px 0 10px -10px rgba(0,0,0,.7)` }}
                   data-testid="grid-team-cell"
                 >
                   <button
                     type="button"
                     onClick={() => r.teamId && onOpenTeam?.(r.teamId)}
-                    className="flex w-full min-w-0 items-center gap-2 text-left"
+                    className="flex w-full min-w-0 items-center gap-1.5 text-left lg:gap-2"
                   >
                     <span className={cn("w-5 flex-none text-[14px] font-bold tabular-nums", mine ? "text-hc-text" : "text-hc-muted")}>{r.position}</span>
                     <ClubLogo src={r.logo || undefined} alt={r.name} clubName={r.name} size="xs" className="!h-6 !w-6 shrink-0" />
-                    <span className={cn("min-w-0 truncate text-[14px] leading-tight", mine && "font-bold")}>{clubDisplayName(r.name)}</span>
+                    <span className={cn("line-clamp-2 min-w-0 break-words text-[14px] leading-tight", mine && "font-bold")}>{clubDisplayName(r.name)}</span>
                     {r.isLive && <span className="h-1.5 w-1.5 flex-none animate-pulse rounded-full bg-red-500" title={t("competitions.live")} data-testid="grid-live" />}
                   </button>
                 </td>

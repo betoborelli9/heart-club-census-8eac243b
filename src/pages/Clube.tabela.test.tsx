@@ -78,6 +78,10 @@ describe("Página do clube — aba Tabela", () => {
     expect(names.slice(0, 3)).toEqual(["clube.tab_games", "clube.tab_table", "clube.tab_chances"]);
     expect(await screen.findByTestId("table-card")).toBeTruthy();
     expect(screen.getByTestId("tab-tabela")).toBeTruthy();
+    // a aba Jogos fica escondida de verdade (no computador o "lg:grid" ganhava do atributo hidden)
+    const jogos = screen.getByTestId("tab-jogos");
+    expect(jogos.hidden).toBe(true);
+    expect(jogos.className).not.toContain("grid");
   });
 
   it("posição, escudo e nome ficam parados à esquerda e a linha do clube é destacada", async () => {
@@ -193,5 +197,40 @@ describe("Página do clube — aba Tabela", () => {
     expect(within(panel()).queryAllByTestId("grid-head-chance")).toHaveLength(0);
     expect(within(panel()).queryByTestId("table-cards")).toBeNull();
     expect(within(panel()).getAllByTestId("grid-row")).toHaveLength(20);
+  });
+
+  it("embaixo da tabela: legenda das cores, siglas, 'Como calculamos' e o regulamento em 'Ver'", async () => {
+    state.prog[72] = prog(72, table());
+    renderAt();
+    await screen.findByTestId("table-cards");
+    const rules = within(panel()).getByTestId("rules-card");
+    expect(rules.textContent).toContain('tabela.rules_title:{"name":"Série B 2026"}');
+    expect(within(rules).getByTestId("rules-legend").textContent).toBe("Acesso DiretoPlay-off de AcessoRebaixamento");
+    expect(within(rules).getByTestId("rules-text").textContent).toContain("tabela.abbr");
+    expect(within(rules).getByTestId("rules-text").textContent).toContain('tabela.sum:{"col":"PO+","zone":"Acesso Direto"}');
+    expect(within(rules).getByTestId("rules-text").textContent).toContain("tabela.estimate");
+    expect(within(rules).queryByTestId("rules-full")).toBeNull();
+    fireEvent.click(within(rules).getByTestId("rules-toggle"));
+    expect(within(rules).getByTestId("rules-full").textContent).toContain("Semifinais do Acesso");
+    fireEvent.click(within(rules).getByTestId("rules-how"));
+    expect(screen.getByTestId("how-dialog").textContent).toContain("chances.how_title");
+  });
+
+  it("liga sem regulamento escrito e sem chances: sem 'Ver' e sem frase de estimativa", async () => {
+    renderAt("/clube/142?liga=628&temp=2027&aba=tabela");
+    await screen.findByTestId("table-no-chances");
+    const rules = within(panel()).getByTestId("rules-card");
+    expect(within(rules).queryByTestId("rules-toggle")).toBeNull();
+    expect(within(rules).queryByTestId("rules-how")).toBeNull();
+    expect(within(rules).getByTestId("rules-text").textContent).toBe("tabela.abbr.");
+  });
+
+  it("computador: o cartão da tabela tem o próprio título e as chances vão para a coluna da direita", async () => {
+    state.prog[72] = prog(72, table());
+    renderAt();
+    await screen.findByTestId("table-cards");
+    expect(within(panel()).getByTestId("table-card-header").textContent).toBe('tabela.title · Série B 2026tabela.left:{"count":1}');
+    expect(within(panel()).getByTestId("table-chances-title").textContent).toBe('tabela.chances_of:{"club":"Vila Nova"}');
+    expect(within(panel()).getByTestId("table-header").className).toContain("lg:hidden");
   });
 });

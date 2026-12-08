@@ -44,10 +44,10 @@ export default function ChanceCards({ cards, className }: { cards: ChanceCard[];
   };
 
   return (
-    <div className={cn("grid grid-cols-3 gap-2.5", className)} data-testid="table-cards">
+    <div className={cn("grid grid-cols-3 gap-2 lg:gap-2.5", className)} data-testid="table-cards">
       {cards.map((c) => (
-        <div key={c.column.key} className="flex min-w-0 flex-col rounded-[20px] border border-white/[.08] bg-hc-surface p-3 lg:p-4" data-testid="table-card-chance">
-          <p className="text-[11px] font-extrabold uppercase leading-tight tracking-[.06em] [overflow-wrap:anywhere]" style={{ color: c.column.color === "#F5F5F5" ? undefined : c.column.color }}>
+        <div key={c.column.key} className="flex min-w-0 flex-col rounded-[20px] border border-white/[.08] bg-hc-surface px-2 py-3 lg:p-4" data-testid="table-card-chance">
+          <p className="break-words text-[10px] font-extrabold uppercase leading-tight tracking-[.02em] lg:text-[11px] lg:tracking-[.06em]" style={{ color: c.column.color === "#F5F5F5" ? undefined : c.column.color }}>
             {label(c)}
           </p>
           <p className="mt-auto pt-1 font-display text-[38px] font-extrabold leading-none tabular-nums">{c.value}</p>

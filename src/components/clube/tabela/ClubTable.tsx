@@ -3,7 +3,9 @@
  * [MÓDULO]: Aba "Tabela" da Página do clube (roteiro visual-novo/tabela). Botões das competições do clube em cima e, embaixo,
  * "Classificação" com as chances do clube em três cartões e a tabela (pontos corridos ou o grupo do clube) ou a fase do
  * mata-mata. Os números das chances são os mesmos da aba Chances (league-prognosis). Vale para qualquer campeonato do mundo.
+ * No celular: cartões, tabela e regras, nessa ordem. Em tela larga: tabela à esquerda; cartões e regras à direita.
  */
+import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router-dom";
 import { ClubLogo } from "@/components/ClubLogo";
 import { clubDisplayName } from "@/lib/display-names";
@@ -18,6 +20,7 @@ import PlayoffTable from "@/components/clube/PlayoffTable";
 import { cn } from "@/lib/utils";
 import StandingsGrid, { type GridChances } from "./StandingsGrid";
 import ChanceCards from "./ChanceCards";
+import RulesCard from "./RulesCard";
 
 /** Botões das competições do clube (a escolhida em branco, com a taça). */
 export function CompetitionChips({
@@ -32,9 +35,15 @@ export function CompetitionChips({
   className?: string;
 }) {
   const { t } = useTranslationApp();
+  const box = useRef<HTMLDivElement>(null);
+  // o campeonato escolhido sempre à vista (no celular os botões rolam para o lado); não mexe na rolagem da página
+  useEffect(() => {
+    const on = box.current?.querySelector<HTMLElement>('[aria-pressed="true"]');
+    if (box.current && on) box.current.scrollLeft = on.offsetLeft - (box.current.clientWidth - on.offsetWidth) / 2;
+  }, [selected, comps.length]);
   if (!comps.length) return null;
   return (
-    <div className={cn("no-scrollbar flex min-w-0 gap-2.5 overflow-x-auto", className)} role="group" aria-label={t("competitions.title")} data-testid="comp-chips">
+    <div ref={box} className={cn("no-scrollbar relative flex min-w-0 gap-2.5 overflow-x-auto", className)} role="group" aria-label={t("competitions.title")} data-testid="comp-chips">
       {comps.map((c) => {
         const on = c.leagueId === selected;
         return (
@@ -139,8 +148,10 @@ export default function ClubTable({
   const chances: GridChances | null = columns.length ? { columns, dist: new Map(teams.map((x) => [x.id, x.dist])), promotion: playoffPromotion(series) } : null;
   const noChances = !view.knockout && sameLeague && (progError || (!!prog && !grp));
   const left = me ? (me.remaining as number) : null;
+  const leftText = left == null ? null : left > 0 ? t("tabela.left", { count: left }) : t("tabela.finished");
+  const fullName = `${competitionName(comp)} ${comp.season}`;
   const subtitle = [
-    left == null ? null : left > 0 ? t("tabela.left", { count: left }) : t("tabela.finished"),
+    leftText,
     chances ? t("tabela.highlight", { club: clubDisplayName(teamName) }) : null,
   ]
     .filter(Boolean)
@@ -154,16 +165,20 @@ export default function ClubTable({
       })
     : [];
 
+  const liveBadge = (testId: string, className?: string) =>
+    view.live && (
+      <p className={cn("flex items-center gap-2 text-[13px] font-bold uppercase tracking-[.08em] text-red-500", className)} data-testid={testId}>
+        <span className="hc-blink inline-block h-2 w-2 rounded-full bg-red-500" /> {t("competitions.live")}
+      </p>
+    );
+
   return (
     <div className="space-y-4" data-testid="club-table">
       <CompetitionChips comps={tables.comps} selected={comp.leagueId} onSelect={onSelectComp} className="lg:hidden" />
 
-      <div data-testid="table-header">
-        {view.live && (
-          <p className="mb-1 flex items-center gap-2 text-[13px] font-bold uppercase tracking-[.08em] text-red-500" data-testid="table-live">
-            <span className="hc-blink inline-block h-2 w-2 rounded-full bg-red-500" /> {t("competitions.live")}
-          </p>
-        )}
+      {/* Título no celular (no computador ele vai dentro do cartão da tabela) */}
+      <div className={cn(!view.knockout && "lg:hidden")} data-testid="table-header">
+        {liveBadge("table-live", "mb-1")}
         <h2 className="font-display text-[40px] font-extrabold uppercase leading-none">{t("tabela.title")}</h2>
         {subtitle && (
           <p className="mt-1 text-[15px] leading-snug text-hc-muted" data-testid="table-subtitle">
@@ -172,37 +187,65 @@ export default function ClubTable({
         )}
       </div>
 
-      {cards.length > 0 && <ChanceCards cards={cards} />}
-
-      {series.length > 0 && !view.knockout && (
-        <PlayoffTable series={series} teams={teams} meTeamId={teamId} onOpenTeam={openTeam} />
-      )}
-
-      {noChances && (
-        <p className="rounded-card border border-white/[.07] bg-hc-surface p-4 text-[15px] text-hc-text-2" data-testid="table-no-chances">
-          {t("chances.unsupported")}
-        </p>
-      )}
-
       {view.knockout ? (
         <KnockoutCard match={view.focus} />
       ) : (
-        <section className="rounded-card-lg border border-white/[.07] bg-hc-surface py-3" data-testid="table-card">
-          {view.notStarted && (
-            <p className="px-3 pb-2 text-[13px] text-hc-muted" data-testid="not-started-note">
-              {t("competitions.not_started_table")}
-            </p>
+        <div className="flex flex-col gap-4 xl:grid xl:grid-cols-[minmax(0,1fr)_340px] xl:grid-rows-[auto_1fr] xl:items-start xl:gap-x-8">
+          {cards.length > 0 && (
+            <div className="xl:col-start-2 xl:row-start-1">
+              <h3 className="mb-3 hidden font-display text-[24px] font-extrabold uppercase leading-none xl:block" data-testid="table-chances-title">
+                {t("tabela.chances_of", { club: clubDisplayName(teamName) })}
+              </h3>
+              <ChanceCards cards={cards} className="xl:grid-cols-1" />
+            </div>
           )}
-          {view.group && <p className="px-3 pb-2 text-[13px] font-bold uppercase tracking-[.08em] text-hc-muted" data-testid="my-group">{view.group}</p>}
-          {chances && (
-            <p className="px-3 pb-1 text-right text-[13px] text-hc-muted lg:hidden" data-testid="table-swipe">
-              {t("tabela.swipe")}
-            </p>
-          )}
-          <div className="no-scrollbar overflow-x-auto" data-testid="table-scroll">
-            <StandingsGrid rows={view.rows} zones={zones} teamId={teamId} highlight={highlightBg(primary)} chances={chances} onOpenTeam={openTeam} />
+
+          <div className="min-w-0 space-y-4 xl:col-start-1 xl:row-span-2 xl:row-start-1">
+            {series.length > 0 && <PlayoffTable series={series} teams={teams} meTeamId={teamId} onOpenTeam={openTeam} />}
+
+            {noChances && (
+              <p className="rounded-card border border-white/[.07] bg-hc-surface p-4 text-[15px] text-hc-text-2" data-testid="table-no-chances">
+                {t("chances.unsupported")}
+              </p>
+            )}
+
+            <section className="overflow-hidden rounded-card-lg border border-white/[.07] bg-hc-surface py-3" data-testid="table-card">
+              <div className="hidden items-center justify-between gap-4 px-4 pb-3 pt-1 lg:flex" data-testid="table-card-header">
+                <h2 className="min-w-0 font-display text-[30px] font-extrabold uppercase leading-none">
+                  {t("tabela.title")} · {fullName}
+                </h2>
+                <div className="flex flex-none items-center gap-4">
+                  {liveBadge("table-live-wide")}
+                  {leftText && <p className="text-[14px] text-hc-muted">{leftText}</p>}
+                </div>
+              </div>
+              {view.notStarted && (
+                <p className="px-3 pb-2 text-[13px] text-hc-muted" data-testid="not-started-note">
+                  {t("competitions.not_started_table")}
+                </p>
+              )}
+              {view.group && <p className="px-3 pb-2 text-[13px] font-bold uppercase tracking-[.08em] text-hc-muted" data-testid="my-group">{view.group}</p>}
+              {chances && (
+                <p className="px-3 pb-1 text-right text-[13px] text-hc-muted lg:hidden" data-testid="table-swipe">
+                  {t("tabela.swipe")}
+                </p>
+              )}
+              <div className="no-scrollbar overflow-x-auto" data-testid="table-scroll">
+                <StandingsGrid rows={view.rows} zones={zones} teamId={teamId} highlight={highlightBg(primary)} chances={chances} onOpenTeam={openTeam} />
+              </div>
+            </section>
           </div>
-        </section>
+
+          <RulesCard
+            key={comp.leagueId}
+            leagueId={comp.leagueId}
+            name={fullName}
+            zones={zones}
+            columns={chances?.columns ?? []}
+            sims={grp?.meta?.sims ?? 0}
+            className="xl:col-start-2 xl:row-start-2"
+          />
+        </div>
       )}
     </div>
   );

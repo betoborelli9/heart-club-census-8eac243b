@@ -1602,6 +1602,13 @@
     "pos_one": "{{a}}º",
     "pos_two": "{{a}}º e {{b}}º",
     "pos_range": "{{a}}º ao {{b}}º",
-    "pos_upto": "até o {{b}}º"
+    "pos_upto": "até o {{b}}º",
+    "chances_of": "Chances do {{club}}",
+    "rules_title": "Regras de acesso · {{name}}",
+    "rules_open": "Ver",
+    "rules_close": "Fechar",
+    "abbr": "P pontos · J jogos · V vitórias · E empates · D derrotas · GP gols pró · GC gols contra · SG saldo",
+    "sum": "Cada coluna de chance já soma as faixas de cima ({{col}} inclui {{zone}}).",
+    "estimate": "Estimativa por simulação dos jogos que faltam: é probabilidade, não garantia."
   }
 }

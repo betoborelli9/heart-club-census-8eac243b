@@ -1602,6 +1602,13 @@
     "pos_one": "Position {{a}}",
     "pos_two": "Positions {{a}} and {{b}}",
     "pos_range": "Positions {{a}} to {{b}}",
-    "pos_upto": "Top {{b}}"
+    "pos_upto": "Top {{b}}",
+    "chances_of": "{{club}}'s chances",
+    "rules_title": "Access rules · {{name}}",
+    "rules_open": "View",
+    "rules_close": "Close",
+    "abbr": "P points · J played · V wins · E draws · D losses · GP goals for · GC goals against · SG goal difference",
+    "sum": "Each chance column already adds the bands above it ({{col}} includes {{zone}}).",
+    "estimate": "Estimate from simulating the remaining games: it is a probability, not a guarantee."
   }
 }
