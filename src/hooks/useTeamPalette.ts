@@ -11,9 +11,12 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { teamPalette, type TeamPalette } from "@/lib/team-palette";
 import { canonicalClubKey, canonicalTokens } from "@/lib/canonical-club";
+import { fichaColors } from "@/components/clube/ClubFicha";
 
 export type TeamInfo = {
   palette: TeamPalette;
+  /** Todas as cores do cadastro (até 4), para a ficha do clube. */
+  colors: string[];
   crest: string | null;
   nickname: string | null;
   shortName: string | null;
@@ -26,7 +29,7 @@ export type TeamInfo = {
   loaded: boolean;
 };
 
-const EMPTY: TeamInfo = { palette: teamPalette(null), crest: null, nickname: null, shortName: null, city: null, founded: null, stadium: null, stadiumCapacity: null, hasWomenTeam: null, apiId: null, loaded: false };
+const EMPTY: TeamInfo = { palette: teamPalette(null), colors: [], crest: null, nickname: null, shortName: null, city: null, founded: null, stadium: null, stadiumCapacity: null, hasWomenTeam: null, apiId: null, loaded: false };
 const cache = new Map<string, TeamInfo>();
 /** Uma tentativa de enriquecimento por clube na sessão (a função também tem trava de 10 min no servidor). */
 const enrichAttempted = new Set<string>();
@@ -113,6 +116,7 @@ export function useTeamPalette(clubName?: string | null): TeamInfo {
         if (row) {
           next = {
             palette: teamPalette(row),
+            colors: fichaColors(row),
             crest: row.escudo_url || null,
             nickname: (row.mascote && String(row.mascote).trim()) || null,
             shortName: row.nome_curto || null,

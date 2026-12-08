@@ -34,6 +34,9 @@ import { ProximoJogoCard, ProximoJogoExtras, ProximoJogoTitle } from "@/componen
 import { SeusClubes } from "@/components/inicio/SeusClubes";
 import { RivaisCard } from "@/components/inicio/RivaisCard";
 import { TabelaCard } from "@/components/inicio/TabelaCard";
+import { FichaCard } from "@/components/inicio/FichaCard";
+import { useClubCompetitions } from "@/hooks/useDayGames";
+import { competitionName } from "@/lib/table-view";
 
 /* ═══════════════════════════════════════════════════════════
     MÓDULO 2: HOOKS
@@ -44,7 +47,7 @@ import { useRivals } from "@/hooks/useRivals";
 import { useClubRank } from "@/hooks/useClubRank";
 import { useVoteNumbers } from "@/hooks/useVoteNumbers";
 import { useOpenClub } from "@/hooks/useOpenClub";
-import { cityUF, clubDisplayName, placeDisplay } from "@/lib/display-names";
+import { cityUF, clubDisplayName } from "@/lib/display-names";
 
 
 /** "Bom dia" até 12h, "Boa tarde" até 18h, "Boa noite" depois (TELAS.md, tela 04). */
@@ -207,6 +210,8 @@ const Dashboard = () => {
   const rank = useClubRank(effectiveHeartName);
   const showNumbers = useVoteNumbers();
   const { openClub, busy: openingClub } = useOpenClub();
+  // Ficha do clube: competições em andamento do clube mostrado
+  const fichaComps = useClubCompetitions(team.loaded ? effectiveHeartName || null : null, team.apiId);
 
   if (!isAuthReady || isLoading || (!profile && !isMasterAdmin))
     return (
@@ -228,10 +233,6 @@ const Dashboard = () => {
   const bannerName = effectiveHeartName || "";
   const apelido = team.nickname || clubDisplayName(bannerName);
   const where = cityUF(effectiveProfile.cidade, effectiveProfile.estado);
-  const seats = team.stadiumCapacity ? t("ficha.seats", { n: team.stadiumCapacity.toLocaleString("pt-BR") }) : null;
-  const stadiumDetail = team.stadium ? (seats ? `${team.stadium} · ${seats}` : team.stadium) : seats;
-  const womenDetail = team.hasWomenTeam == null ? null : `${t("ficha.women")}: ${t(team.hasWomenTeam ? "ficha.yes" : "ficha.no")}`;
-  const details = [team.nickname, team.city ? placeDisplay(team.city) : null, team.founded ? t("inicio.since", { year: team.founded }) : null, stadiumDetail, womenDetail].filter(Boolean) as string[];
   const stats = heroStats({ t, showNumbers, votes: rank?.votes ?? (rivalsData.ownVotes || null), total: rank?.total ?? 0, rankGlobal: rank?.position ?? null });
   const upcoming = fx.upcoming;
   const opponent = upcoming && fx.teamId ? (upcoming.home.id === fx.teamId ? upcoming.away : upcoming.home) : null;
@@ -290,20 +291,25 @@ const Dashboard = () => {
           )}
         </div>
 
-        {/* HERO (2/3) + PRÓXIMO JOGO (1/3) */}
+        {/* HERO (2/3) + PRÓXIMO JOGO (1/3); a Ficha do clube fica logo abaixo do hero (no computador, numa faixa embaixo dos dois) */}
         {bannerName ? (
           <div className="grid grid-cols-1 gap-7 lg:grid-cols-[minmax(0,1fr)_minmax(0,470px)]">
             <InicioHero
               clubName={bannerName}
               palette={team.palette}
               crest={team.crest || viewedLogo}
-              details={details}
+              details={[]}
               stats={stats}
               loaded={team.loaded}
               onProfile={() => openClub({ name: bannerName, api_id: team.apiId })}
-              onFix={!viewingSymp && isViewingHeart ? () => navigate("/correcao") : undefined}
               profileBusy={openingClub === bannerName}
               sympathy={viewingSymp || (isMasterAdmin && !!effectiveHeartName && sympathies.includes(effectiveHeartName))}
+            />
+            <FichaCard
+              info={team}
+              competitions={fichaComps.competitions.map((c) => competitionName(c))}
+              onFix={!viewingSymp && isViewingHeart ? () => navigate("/correcao") : undefined}
+              className="-mt-3 lg:order-last lg:col-span-2 lg:mt-0"
             />
             <div>
               <ProximoJogoTitle />
