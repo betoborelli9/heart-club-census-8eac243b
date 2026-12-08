@@ -730,6 +730,7 @@
     "no_match": "No match scheduled for this competition.",
     "phase": "Current stage",
     "knockout_note": "Knockout: there is no league table at this stage. The winner goes through.",
+    "table_pending": "The standings will appear here as soon as they are published.",
     "your_group": "{{group}}",
     "no_standings": "No standings available.",
     "live": "LIVE",

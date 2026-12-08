@@ -166,3 +166,55 @@ html {
     padding-top: env(safe-area-inset-top);
   }
 }
+
+/* =====================================================================
+   VIDRO: acabamento único dos botões (pedido do Beto, 08/12/2026).
+   Não troca a cor de nenhum botão: põe brilho, filete de luz e sombra por cima da cor que ele já tem.
+   Fica no FIM do arquivo (fora das camadas) para valer sobre o preflight; os anéis de foco/seleção são mantidos.
+   Botão novo: usar uma das cores abaixo já ganha o vidro; cor diferente = acrescentar a classe "hc-glass".
+   ===================================================================== */
+:root {
+  --glass-sheen: linear-gradient(180deg, rgba(255,255,255,.30) 0%, rgba(255,255,255,.12) 47%, rgba(255,255,255,0) 53%, rgba(0,0,0,.07) 100%);
+  --glass-edge: inset 0 1px 0 rgba(255,255,255,.45), inset 0 0 0 1px rgba(255,255,255,.16), inset 0 -10px 16px -10px rgba(0,0,0,.40), 0 8px 18px -8px rgba(0,0,0,.65);
+  --glass-sheen-soft: linear-gradient(180deg, rgba(255,255,255,.10) 0%, rgba(255,255,255,.035) 50%, rgba(255,255,255,0) 100%);
+  --glass-edge-soft: inset 0 1px 0 rgba(255,255,255,.16), inset 0 0 0 1px rgba(255,255,255,.07), 0 6px 14px -10px rgba(0,0,0,.8);
+}
+
+/* cores cheias */
+:where(button, a, [role="button"]):is(.bg-hc-orange, .bg-\[\#ff6200\], .bg-primary, .bg-orange-600, .bg-hc-whatsapp, .bg-hc-telegram, .bg-hc-success, .bg-\[\#25D366\], .bg-green-500, .bg-green-600, .bg-red-500, .bg-red-600, .bg-destructive, .bg-white, .bg-black),
+.hc-glass,
+.hc-nav-pill {
+  background-image: var(--glass-sheen);
+  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--glass-edge);
+}
+/* botões escuros (secundários): vidro fumê, mais discreto */
+:where(button, a, [role="button"]):is(.bg-hc-surface-2, .bg-hc-surface-3, .bg-hc-surface-4, .bg-secondary, .bg-background, .bg-white\/5, .bg-white\/10),
+.hc-glass-soft {
+  background-image: var(--glass-sheen-soft);
+  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--glass-edge-soft);
+}
+/* laranja em degradê (entrada do site e botões antigos) */
+.btn-orange-gradient,
+.btn-orange-gradient:hover {
+  background-image: var(--glass-sheen), var(--gradient-orange);
+  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--glass-edge);
+}
+/* marcas com cor própria */
+.hc-brand-instagram {
+  background-image: var(--glass-sheen), linear-gradient(45deg, #FEDA75 0%, #FA7E1E 22%, #D62976 52%, #962FBF 76%, #4F5BD5 100%);
+  box-shadow: var(--tw-ring-offset-shadow, 0 0 #0000), var(--tw-ring-shadow, 0 0 #0000), var(--glass-edge);
+  color: #fff;
+}
+/* texto branco legível sobre o verde do WhatsApp, o azul do Telegram e o degradê do Instagram */
+:is(.bg-hc-whatsapp, .bg-hc-telegram, .hc-brand-instagram).text-white,
+.hc-brand-instagram { text-shadow: 0 1px 2px rgba(0,0,0,.4); }
+
+/* teclado: o foco continua bem visível por cima do vidro */
+:where(button, a, [role="button"]):focus-visible { outline: 2px solid var(--hc-orange, #FF6B00); outline-offset: 2px; }
+@media (hover: hover) and (pointer: fine) {
+  :where(button, a, [role="button"]):is(.bg-hc-orange, .bg-\[\#ff6200\], .bg-primary, .bg-hc-whatsapp, .bg-hc-telegram, .bg-white, .hc-glass, .hc-brand-instagram):hover { filter: brightness(1.07); }
+}
+
+/* Mapa: o crédito (Esri/OSM) continua lá, sem a caixa branca chamando atenção no celular */
+.leaflet-container.leaflet-container .leaflet-control-attribution { background: rgba(11,11,12,.6); color: #8E8E95; font-size: 9px; }
+.leaflet-container.leaflet-container .leaflet-control-attribution a { color: #A1A1AA; }

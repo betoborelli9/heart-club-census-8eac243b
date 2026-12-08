@@ -65,8 +65,8 @@ export function CompetitionChips({
   );
 }
 
-/** Mata-mata: não existe tabela — mostra a fase e o confronto do clube. */
-function KnockoutCard({ match }: { match: TableMatch | null }) {
+/** Sem tabela para mostrar (mata-mata, ou classificação ainda não publicada): a fase ou rodada e o confronto do clube. */
+function MatchOnlyCard({ match, pending }: { match: TableMatch | null; pending: boolean }) {
   const { t, language } = useTranslationApp();
   const d = match ? new Date(match.date) : null;
   const when = d ? `${new Intl.DateTimeFormat(language, { weekday: "short", day: "2-digit", month: "2-digit" }).format(d).replace(".", "")} · ${new Intl.DateTimeFormat(language, { hour: "2-digit", minute: "2-digit" }).format(d)}` : "";
@@ -77,8 +77,8 @@ function KnockoutCard({ match }: { match: TableMatch | null }) {
     </div>
   );
   return (
-    <section className="rounded-card-lg border border-white/[.07] bg-hc-surface p-5 text-center lg:p-7" data-testid="knockout-note">
-      <p className="text-[13px] font-semibold uppercase tracking-[.08em] text-hc-muted">{t("competitions.phase")}</p>
+    <section className="rounded-card-lg border border-white/[.07] bg-hc-surface p-5 text-center lg:p-7" data-testid={pending ? "pending-note" : "knockout-note"}>
+      <p className="text-[13px] font-semibold uppercase tracking-[.08em] text-hc-muted">{t(pending ? "tabela.next_match" : "competitions.phase")}</p>
       <p className="mt-1 font-display text-[30px] font-extrabold uppercase leading-tight">{roundLabel(match?.league?.round, language)}</p>
       {match && (
         <>
@@ -92,7 +92,7 @@ function KnockoutCard({ match }: { match: TableMatch | null }) {
           <p className="mt-3 text-[14px] text-hc-muted">{when}</p>
         </>
       )}
-      <p className="mt-3 text-[15px] leading-snug text-hc-text-2">{t("competitions.knockout_note")}</p>
+      <p className="mt-3 text-[15px] leading-snug text-hc-text-2">{t(pending ? "competitions.table_pending" : "competitions.knockout_note")}</p>
     </section>
   );
 }
@@ -119,8 +119,9 @@ export default function ClubTable({
   const { t, language } = useTranslationApp();
   const navigate = useNavigate();
   const view = comp ? competitionView(comp, teamId) : null;
+  const hasTable = !!view && !view.knockout && !view.pending;
   // Faixas e chances do campeonato (cálculo pronto no servidor, compartilhado com a aba Chances)
-  const { data: prog, error: progError } = useLeaguePrognosis<any>(comp?.leagueId, comp?.season, !!view && !view.knockout);
+  const { data: prog, error: progError } = useLeaguePrognosis<any>(comp?.leagueId, comp?.season, hasTable);
 
   if (tables.failed) return <p className="py-10 text-center text-[16px] text-hc-muted">{t("clube.error")}</p>;
   if (!tables.comps)
@@ -150,7 +151,7 @@ export default function ClubTable({
   const series: PlayoffSeries[] = grp?.playoff?.series ?? [];
   const columns: ChanceColumn[] = me && !view.notStarted ? chanceColumns(zones, view.rows.length) : [];
   const chances: GridChances | null = columns.length ? { columns, dist: new Map(teams.map((x) => [x.id, x.dist])), promotion: playoffPromotion(series) } : null;
-  const noChances = !view.knockout && sameLeague && (progError || (!!prog && !grp));
+  const noChances = hasTable && sameLeague && (progError || (!!prog && !grp));
   const left = me ? (me.remaining as number) : null;
   const leftText = left == null ? null : left > 0 ? t("tabela.left", { count: left }) : t("tabela.finished");
   const fullName = `${competitionName(comp)} ${comp.season}`;
@@ -204,19 +205,19 @@ export default function ClubTable({
       <CompetitionChips comps={tables.comps} selected={comp.leagueId} onSelect={onSelectComp} className="lg:hidden" />
 
       {/* Título no celular (no computador ele vai dentro do cartão da tabela) */}
-      <div className={cn(!view.knockout && "lg:hidden")} data-testid="table-header">
+      <div className={cn(hasTable && "lg:hidden")} data-testid="table-header">
         {liveBadge("table-live", "mb-1")}
         <h2 className="font-display text-[40px] font-extrabold uppercase leading-none">{t("tabela.title")}</h2>
         <div className="mt-1 flex items-center justify-between gap-3">
           <p className="min-w-0 text-[15px] leading-snug text-hc-muted" data-testid="table-subtitle">
             {subtitle}
           </p>
-          {!view.knockout && view.rows.length > 0 && share()}
+          {hasTable && share()}
         </div>
       </div>
 
-      {view.knockout ? (
-        <KnockoutCard match={view.focus} />
+      {!hasTable ? (
+        <MatchOnlyCard match={view.focus} pending={view.pending} />
       ) : (
         <div className="flex flex-col gap-4 xl:grid xl:grid-cols-[minmax(0,1fr)_340px] xl:grid-rows-[auto_1fr] xl:items-start xl:gap-x-8">
           {cards.length > 0 && (

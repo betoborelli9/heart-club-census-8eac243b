@@ -730,6 +730,7 @@
     "no_match": "Sin partido agendado en esta competición.",
     "phase": "Fase actual",
     "knockout_note": "Eliminatoria: en esta fase no hay tabla de posiciones. Quien gana avanza.",
+    "table_pending": "La tabla de posiciones aparecerá aquí en cuanto se publique.",
     "your_group": "{{group}}",
     "no_standings": "Sin clasificación disponible.",
     "live": "EN VIVO",

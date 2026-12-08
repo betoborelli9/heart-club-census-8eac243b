@@ -55,7 +55,7 @@ export function AppHeader() {
         </Link>
         <nav ref={navInd.ref as any} className="relative flex flex-wrap gap-1" aria-label={t("navbar.aria")}>
           {/* fundo laranja que desliza até o link ativo */}
-          <span aria-hidden className={cn("hc-slide-ind rounded-full bg-hc-orange", navInd.ready && "hc-slide-ind-anim")} style={navInd.style} />
+          <span aria-hidden className={cn("hc-slide-ind hc-glass rounded-full bg-hc-orange", navInd.ready && "hc-slide-ind-anim")} style={navInd.style} />
           {items.map(({ to, long }) => {
             const active = (NAV_MATCH[to] ?? ((p: string) => p === to))(pathname);
             return (

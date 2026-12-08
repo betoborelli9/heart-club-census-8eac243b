@@ -121,6 +121,25 @@ describe("Página do clube — aba Tabela", () => {
     expect(within(panel()).queryByTestId("table-card")).toBeNull();
   });
 
+  it("primeiras fases da copa e liga sem classificação publicada também aparecem; amistoso não", async () => {
+    const copaCedo = { ...copa, leagueType: null, nextMatch: { ...copa.nextMatch, league: { id: 73, name: "L", round: "5th Round" } } };
+    const serieD = { ...serieB, leagueId: 75, leagueName: "Serie D", season: 2027, standings: [], nextMatch: { ...match(75, "Regular Season - 1"), date: new Date(Date.now() + 30 * 86400_000).toISOString() } };
+    const amistoso = { ...copa, leagueId: 667, leagueName: "Friendlies Clubs", nextMatch: match(667, "Club Friendlies 1") };
+    state.standings = { team: { id: 142 }, competitions: [serieB, copaCedo, serieD, amistoso] };
+    renderAt();
+    await screen.findByTestId("table-card");
+    const chips = within(panel()).getByTestId("comp-chips");
+    expect(within(chips).getAllByRole("button").map((b) => b.textContent)).toEqual(["🏆 Série B 2026", "Copa Do Brasil 2027", "Série D 2027"]);
+    fireEvent.click(within(chips).getByText("Copa Do Brasil 2027"));
+    expect(within(panel()).getByTestId("knockout-note").textContent).toContain("5ª fase");
+    fireEvent.click(within(panel()).getByText("Série D 2027"));
+    const pending = within(panel()).getByTestId("pending-note");
+    expect(pending.textContent).toContain("competitions.table_pending");
+    expect(pending.textContent).toContain("Rodada 1");
+    expect(within(panel()).queryByTestId("table-card")).toBeNull();
+    expect(within(panel()).queryByTestId("table-share")).toBeNull();
+  });
+
   it("abre na competição do endereço", async () => {
     renderAt("/clube/142?liga=628&temp=2027&aba=tabela");
     await screen.findByTestId("table-card");
@@ -232,7 +251,7 @@ describe("Página do clube — aba Tabela", () => {
     state.prog[72] = prog(72, table());
     renderAt();
     await screen.findByTestId("table-cards");
-    expect(within(panel()).getByTestId("table-card-header").textContent).toBe('tabela.title · Série B 2026tabela.left:{"count":1}📤tabela.share');
+    expect(within(panel()).getByTestId("table-card-header").textContent).toBe('tabela.title · Série B 2026tabela.left:{"count":1}tabela.share');
     expect(within(panel()).getByTestId("table-chances-title").textContent).toBe('tabela.chances_of:{"club":"Vila Nova"}');
     expect(within(panel()).getByTestId("table-header").className).toContain("lg:hidden");
   });

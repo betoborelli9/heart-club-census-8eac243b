@@ -8,7 +8,8 @@
 
 import { useEffect, useState } from "react";
 import { OPEN_FEEDBACK_EVENT } from "@/lib/feedback-bus";
-import { MessageCircle, Lightbulb, Bug, X, Loader2, Send } from "lucide-react";
+import { MessageCircle, Lightbulb, Bug, X, Loader2 } from "lucide-react";
+import { WhatsAppIcon } from "@/components/BrandIcons";
 import { motion, AnimatePresence } from "framer-motion";
 import { supabase } from "@/integrations/supabase/client";
 import { useUser } from "@/contexts/UserContext";
@@ -106,7 +107,7 @@ export default function FeedbackWidget() {
               <div className="grid grid-cols-2 gap-2 mb-3">
                 <button
                   onClick={() => setType("sugestao")}
-                  className="flex items-center justify-center gap-2 py-2 rounded-lg text-xs italic font-bold transition"
+                  className={`flex items-center justify-center gap-2 py-2 rounded-lg text-xs italic font-bold transition ${type === "sugestao" ? "hc-glass" : "hc-glass-soft"}`}
                   style={{
                     backgroundColor: type === "sugestao" ? "#ff6200" : "transparent",
                     color: type === "sugestao" ? "#000" : "#fff",
@@ -117,7 +118,7 @@ export default function FeedbackWidget() {
                 </button>
                 <button
                   onClick={() => setType("erro")}
-                  className="flex items-center justify-center gap-2 py-2 rounded-lg text-xs italic font-bold transition"
+                  className={`flex items-center justify-center gap-2 py-2 rounded-lg text-xs italic font-bold transition ${type === "erro" ? "hc-glass" : "hc-glass-soft"}`}
                   style={{
                     backgroundColor: type === "erro" ? "#ff6200" : "transparent",
                     color: type === "erro" ? "#000" : "#fff",
@@ -144,14 +145,9 @@ export default function FeedbackWidget() {
                 onClick={handleSubmit}
                 disabled={sending}
                 data-testid="feedback-send"
-                className="w-full mt-2 italic font-bold"
-                style={{
-                  backgroundColor: "#ff6200",
-                  color: "#000",
-                  boxShadow: `0 0 14px ${glow}80`,
-                }}
+                className="hc-press mt-2 h-12 w-full rounded-full bg-hc-whatsapp text-[15px] font-bold text-white hover:bg-hc-whatsapp [text-shadow:0_1px_2px_rgba(0,0,0,.4)]"
               >
-                {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : (<><Send className="w-4 h-4 mr-2" /> {t("components.feedback_widget.send_whatsapp")}</>)}
+                {sending ? <Loader2 className="w-4 h-4 animate-spin" /> : (<><WhatsAppIcon className="h-5 w-5" /> {t("components.feedback_widget.send_whatsapp")}</>)}
               </Button>
 
               <p className="text-[11px] text-white/60 mt-3 italic text-center" data-testid="feedback-whatsapp-note">

@@ -10,6 +10,7 @@ import ApiHealthAlert from "@/components/dashboard/ApiHealthAlert";
 import LovableCommitAlert from "@/components/dashboard/LovableCommitAlert";
 import DbHealthThermometers from "@/components/dashboard/DbHealthThermometers";
 import MasterEntryFunnel from "@/components/dashboard/MasterEntryFunnel";
+import MasterVoteTotal from "@/components/dashboard/MasterVoteTotal";
 
 class Isolated extends Component<{ children: ReactNode }, { failed: boolean }> {
   state = { failed: false };
@@ -27,6 +28,9 @@ class Isolated extends Component<{ children: ReactNode }, { failed: boolean }> {
 export default function MasterAlerts() {
   return (
     <>
+      <Isolated>
+        <MasterVoteTotal />
+      </Isolated>
       <Isolated>
         <ApiHealthAlert />
       </Isolated>

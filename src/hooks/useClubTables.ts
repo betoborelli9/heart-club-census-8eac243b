@@ -1,19 +1,22 @@
 /**
  * [CAMINHO]: src/hooks/useClubTables.ts
  * [MÓDULO]: Competições do clube COM a tabela (função league-standings, só leitura), para a aba "Tabela".
- * Mesma regra de sempre: só aparece competição em andamento, depois que a tabela saiu (ou mata-mata, que não tem tabela).
+ * Regra para qualquer campeonato do mundo: aparece toda competição em andamento do clube, com tabela, em mata-mata ou
+ * ainda sem classificação publicada. Só amistoso fica de fora.
  * Só busca com a aba aberta; atualiza sozinho (5 min, ou 45 s com jogo rolando) e nunca com a tela escondida.
  */
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { onlyActiveCompetitions } from "@/lib/active-competitions";
-import { competitionView, type TableCompetition } from "@/lib/table-view";
+import type { TableCompetition } from "@/lib/table-view";
 
 export type ClubTables = {
   /** null = ainda carregando. */
   comps: TableCompetition[] | null;
   failed: boolean;
 };
+
+const FRIENDLY_RE = /friendl|amistos/i;
 
 export function useClubTables(clubName: string | null | undefined, teamId: number, enabled: boolean): ClubTables {
   const [state, setState] = useState<{ teamId: number; comps: TableCompetition[] | null; failed: boolean }>({ teamId, comps: null, failed: false });
@@ -28,7 +31,7 @@ export function useClubTables(clubName: string | null | undefined, teamId: numbe
         const { data, error } = await supabase.functions.invoke("league-standings", { body: { clubName, teamId } });
         if (error || !data) throw error || new Error("sem dados");
         const comps = onlyActiveCompetitions(((data as any).competitions || []) as TableCompetition[])
-          .filter((c) => (c.standings?.length ?? 0) > 0 || competitionView(c, teamId).knockout)
+          .filter((c) => (c.standings?.length ?? 0) > 0 || !FRIENDLY_RE.test(c.leagueName || ""))
           .sort((a, b) => {
             if (!!a.liveMatch !== !!b.liveMatch) return a.liveMatch ? -1 : 1;
             const at = a.nextMatch ? new Date(a.nextMatch.date).getTime() : Infinity;

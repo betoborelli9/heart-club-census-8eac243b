@@ -730,6 +730,7 @@
     "no_match": "Sem jogo agendado nesta competição.",
     "phase": "Fase atual",
     "knockout_note": "Mata-mata: nesta fase não existe tabela de classificação. Quem vence avança.",
+    "table_pending": "A classificação aparece aqui assim que for publicada.",
     "your_group": "{{group}}",
     "no_standings": "Sem classificação disponível.",
     "live": "AO VIVO",

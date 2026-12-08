@@ -6,6 +6,7 @@
 import { useEffect, useRef, useState, type ReactNode, type Ref } from "react";
 import { createPortal } from "react-dom";
 import { toPng } from "html-to-image";
+import { Loader2, Share2 } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { useTranslationApp } from "@/hooks/useTranslationApp";
 import { cn } from "@/lib/utils";
@@ -105,10 +106,10 @@ export default function ShareButton({
         type="button"
         onClick={onClick}
         disabled={making}
-        className={cn("hc-press inline-flex h-11 flex-none items-center gap-2 rounded-full bg-hc-orange px-4 text-[15px] font-bold text-white disabled:opacity-70", className)}
+        className={cn("hc-press hc-btn-primary inline-flex h-12 flex-none items-center gap-2.5 rounded-full bg-hc-orange px-5 text-[15px] font-bold text-white [text-shadow:0_1px_2px_rgba(0,0,0,.35)] disabled:opacity-70", className)}
         data-testid="table-share"
       >
-        <span aria-hidden>📤</span>
+        {making ? <Loader2 className="h-[18px] w-[18px] animate-spin" aria-hidden /> : <Share2 className="h-[18px] w-[18px]" aria-hidden />}
         {making ? t("tabela.share_making") : ready ? t("tabela.share_send") : t("tabela.share")}
       </button>
       {making &&

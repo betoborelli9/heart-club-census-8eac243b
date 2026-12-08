@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
 
 const answers: Record<string, unknown> = {
+  admin_total_votos: { total: 113, hoje: 2, sete_dias: 11, clubes: 21 },
   admin_get_api_health: [
     {
       service: "API-Football",
@@ -46,6 +47,7 @@ import MasterAlerts from "./MasterAlerts";
 describe("MasterAlerts", () => {
   it("mostra API-Football, Supabase, aviso da Lovable e termômetros", async () => {
     render(<MasterAlerts />);
+    await waitFor(() => expect(screen.getByTestId("master-total-votos").textContent).toContain("113 votos no total"));
     await waitFor(() => expect(screen.getByText(/API-Football vence em/)).toBeTruthy());
     expect(screen.getByText(/120\/7500 requisições usadas hoje/)).toBeTruthy();
     expect(screen.getByText(/Supabase/)).toBeTruthy();

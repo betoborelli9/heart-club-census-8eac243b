@@ -12,14 +12,18 @@ export type Phase = "knockout" | "group" | "league" | "unknown";
 const LEAGUE_RE = /regular season|pontos corridos/i;
 const GROUP_RE = /(^|\b)(group stage|group|league phase|league stage|fase de grupos|fase de liga|grupo)\b/i;
 const KNOCKOUT_RE =
-  /(\bfinal\b|finals?\b|semi-?finals?|quarter-?finals?|round of \d+|1\/\d+|play-?offs?|knockout|elimination|eliminat|preliminary|qualif|3rd place|third place|repechage|round-of)/i;
+  /(\bfinal\b|finals?\b|semi-?finals?|quarter-?finals?|round of \d+|1\/\d+|play[- ]?offs?|knockout|elimination|eliminat|preliminary|qualif|3rd place|third place|repechage|round-of)/i;
+
+// "1st Round", "5th Round", "2nd Round Replays": fase de copa contada por número (Copa do Brasil, Série D, copas do mundo).
+// Pontos corridos e grupos trazem o número da rodada no fim ("Regular Season - 3", "2nd Round - 4"), então não entram aqui.
+const NUMBERED_ROUND_RE = /^(\d+)(?:st|nd|rd|th) round(?: replays?)?$/i;
 
 export function competitionPhase(round: string | null | undefined): Phase {
   const r = (round || "").trim();
   if (!r) return "unknown";
   if (LEAGUE_RE.test(r)) return "league";
   if (GROUP_RE.test(r)) return "group";
-  if (KNOCKOUT_RE.test(r)) return "knockout";
+  if (KNOCKOUT_RE.test(r) || NUMBERED_ROUND_RE.test(r)) return "knockout";
   return "unknown";
 }
 
@@ -40,6 +44,8 @@ export function roundLabel(round: string | null | undefined, lang: Lang): string
   if (!r) return "";
   const l = lang === "es" ? "es" : lang === "en" ? "en" : "pt";
   if (l === "en") return r;
+  const nth = NUMBERED_ROUND_RE.exec(r)?.[1];
+  if (nth) return l === "pt" ? `${nth}ª fase` : `${nth}ª ronda`;
   const num = /(\d+)\s*$/.exec(r)?.[1];
   if (/^regular season/i.test(r) && num) return l === "pt" ? `Rodada ${num}` : `Jornada ${num}`;
   if (/^group stage/i.test(r) && num) return l === "pt" ? `Fase de grupos · Rodada ${num}` : `Fase de grupos · Jornada ${num}`;
@@ -47,6 +53,6 @@ export function roundLabel(round: string | null | undefined, lang: Lang): string
     const [re, names] = T[key];
     if (re.test(r)) return names[l];
   }
-  if (/play-?offs?/i.test(r)) return l === "pt" ? "Play-offs" : "Play-offs";
+  if (/play[- ]?offs?/i.test(r)) return l === "pt" ? "Play-offs" : "Play-offs";
   return r;
 }

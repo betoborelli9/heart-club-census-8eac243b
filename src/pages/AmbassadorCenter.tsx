@@ -20,6 +20,7 @@ import { TeamStripes } from "@/components/TeamHeroBanner";
 import { crestPlateBg } from "@/lib/team-palette";
 import { ClubLogo } from "@/components/ClubLogo";
 import ShareTropaModal from "@/components/dashboard/ShareTropaModal";
+import { WhatsAppIcon } from "@/components/BrandIcons";
 import FanaticCities from "@/components/ambassador/FanaticCities";
 import { ordinalPt } from "@/lib/vote-visibility";
 import { ambassadorLevel } from "@/lib/badges";
@@ -63,16 +64,6 @@ export function shortName(full: string | null | undefined): string {
   if (!parts.length) return "Torcedor";
   const first = parts[0].charAt(0).toUpperCase() + parts[0].slice(1).toLowerCase();
   return parts[1] ? `${first} ${parts[1].charAt(0).toUpperCase()}.` : first;
-}
-
-/** WhatsApp (marca) em traço, do mesmo tamanho dos ícones lucide. */
-function WhatsAppIcon({ className = "h-5 w-5" }: { className?: string }) {
-  return (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth={1.8} strokeLinecap="round" strokeLinejoin="round" className={className} aria-hidden>
-      <path d="M3.5 20.5l1.3-4.1A8.5 8.5 0 1 1 8 19.6z" />
-      <path d="M9 8.6c0 3.3 3 6.4 6.4 6.4l1.1-1.3-1.9-.9-.8.8c-1.1-.4-2.3-1.6-2.8-2.8l.8-.8-.9-1.9z" />
-    </svg>
-  );
 }
 
 export default function AmbassadorCenter() {
@@ -373,7 +364,7 @@ export default function AmbassadorCenter() {
                 >
                   <Send className="h-[18px] w-[18px] flex-none" aria-hidden /> <span className="truncate">Telegram</span>
                 </a>
-                <button type="button" onClick={shareStory} className={cn(shareBtn, "bg-hc-surface-3 text-hc-text")} data-testid="share-stories" aria-busy={storyBusy}>
+                <button type="button" onClick={shareStory} className={cn(shareBtn, "hc-brand-instagram")} data-testid="share-stories" aria-busy={storyBusy}>
                   {storyBusy ? <Loader2 className="h-[18px] w-[18px] flex-none animate-spin" aria-hidden /> : <Instagram className="h-[18px] w-[18px] flex-none" aria-hidden />}{" "}
                   <span className="truncate">{t("ambassador_page.stories")}</span>
                 </button>

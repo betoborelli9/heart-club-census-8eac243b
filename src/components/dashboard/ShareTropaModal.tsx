@@ -5,7 +5,8 @@
  */
 import { useMemo } from "react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
-import { MessageCircle, Send, Copy, Share2 } from "lucide-react";
+import { Send, Copy, Share2 } from "lucide-react";
+import { WhatsAppIcon } from "@/components/BrandIcons";
 import { useToast } from "@/hooks/use-toast";
 import { useTranslationApp } from "@/hooks/useTranslationApp";
 import logo from "@/assets/logo.png";
@@ -78,30 +79,25 @@ export default function ShareTropaModal({ open, onOpenChange, refCode }: Props) 
     icon: Icon,
     label,
     onClick,
-    color,
+    brand,
   }: {
     icon: any;
     label: string;
     onClick: () => void;
-    color: string;
+    brand: string;
   }) => (
     <button
       onClick={onClick}
-      className="flex flex-col items-center gap-2 p-4 rounded-2xl bg-white/5 hover:bg-white/10 border border-white/10 transition-all hover:scale-105"
+      className={`hc-press flex h-14 items-center justify-center gap-2.5 rounded-full text-[15px] font-bold text-white ${brand}`}
     >
-      <div
-        className="w-12 h-12 rounded-full flex items-center justify-center"
-        style={{ background: color }}
-      >
-        <Icon className="w-6 h-6 text-white" />
-      </div>
-      <span className="text-[11px] font-black italic uppercase text-white/80">{label}</span>
+      <Icon className="h-5 w-5 flex-none" aria-hidden />
+      <span>{label}</span>
     </button>
   );
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="bg-black border-white/10 max-w-md">
+      <DialogContent className="max-h-[92dvh] max-w-md grid-cols-[minmax(0,1fr)] overflow-y-auto border-white/10 bg-black">
         <DialogHeader>
           <div className="flex items-center gap-3 mb-1">
             <div className="w-10 h-10 rounded-lg bg-gradient-to-br from-[#ff6200] to-[#ff8533] flex items-center justify-center shadow-lg shadow-[#ff6200]/30 shrink-0">
@@ -133,8 +129,8 @@ export default function ShareTropaModal({ open, onOpenChange, refCode }: Props) 
         </a>
 
         <div className="grid grid-cols-2 gap-3 mt-2">
-          <Btn icon={MessageCircle} label="WhatsApp" color="#25D366" onClick={handleWhats} />
-          <Btn icon={Send} label="Telegram" color="#0088CC" onClick={handleTelegram} />
+          <Btn icon={WhatsAppIcon} label="WhatsApp" brand="bg-hc-whatsapp" onClick={handleWhats} />
+          <Btn icon={Send} label="Telegram" brand="bg-hc-telegram" onClick={handleTelegram} />
         </div>
 
         <div className="mt-4 space-y-2">

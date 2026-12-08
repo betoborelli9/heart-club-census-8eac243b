@@ -765,21 +765,22 @@ function FlyController({
       const arrived = map.getBounds().contains(target.getCenter()) && map.getZoom() >= map.getBoundsZoom(target) - 1.5;
       if (!arrived) return;
       map.off("moveend", onEnd);
-      map.setMinZoom(Math.max(2, Math.min(map.getZoom(), map.getBoundsZoom(target)) - 2));
+      map.setMinZoom(Math.max(0, Math.min(map.getZoom(), map.getBoundsZoom(target)) - 2));
       map.setMaxBounds(target.pad(0.8));
       map.options.maxBoundsViscosity = 0.8;
     };
     const fly = () => {
       // 1) solta a trava da região anterior
       map.setMaxBounds(undefined as any);
-      map.setMinZoom(2);
+      map.setMinZoom(0);
       map.stop();
       map.on("moveend", onEnd);
       // 2) voa até o lugar novo
       if (target) {
-        const maxZ = Math.min(Math.max(zoom, map.getBoundsZoom(target, false, L.point(24, 24))), 14);
-        if (first) map.fitBounds(target, { padding: [24, 24], maxZoom: maxZ, animate: false });
-        else map.flyToBounds(target, { padding: [24, 24], maxZoom: maxZ, duration: 0.9, easeLinearity: 0.35 });
+        const pad = lockBounds ? 24 : 4; // mundo: quase sem margem, para caber inteiro até no celular
+        const maxZ = Math.min(Math.max(zoom, map.getBoundsZoom(target, false, L.point(pad, pad))), 14);
+        if (first) map.fitBounds(target, { padding: [pad, pad], maxZoom: maxZ, animate: false });
+        else map.flyToBounds(target, { padding: [pad, pad], maxZoom: maxZ, duration: 0.9, easeLinearity: 0.35 });
       } else if (first) map.setView(center, zoom, { animate: false });
       else map.flyTo(center, zoom, { duration: 0.9, easeLinearity: 0.35 });
     };
@@ -793,7 +794,10 @@ function FlyController({
   return null;
 }
 
-/** Centro do mapa-múndi: no celular (tela estreita) puxa para as Américas, para o Brasil não ficar cortado na borda. */
+/** O mundo habitado [sul, norte, oeste, leste]: o mapa abre enquadrando isto inteiro, em qualquer tamanho de tela. */
+const WORLD_BBOX: GeoBbox = [-56, 74, -168, 180];
+
+/** Centro inicial do mapa-múndi (antes do enquadramento em WORLD_BBOX). */
 function worldCenter(): [number, number] {
   return typeof window !== "undefined" && window.innerWidth < 1024 ? [0, -38] : [10, 0];
 }
@@ -806,49 +810,6 @@ function MapGrab({ mapRef }: { mapRef: React.MutableRefObject<L.Map | null> }) {
     // só no ambiente local (npm run dev): deixa o QA medir os movimentos da câmera pelo console
     if (import.meta.env.DEV) (window as any).__hcMap = map;
   }, [map, mapRef]);
-  return null;
-}
-
-/**
- * Gestos "cooperativos" (como o Google Maps), para o mapa não prender a rolagem da página:
- *  - celular/tablet (toque): 1 dedo ROLA A PÁGINA; 2 dedos movem e aproximam o mapa. Tentou mover com 1 dedo → aviso.
- *    (sem arrastar de 1 dedo, o Leaflet deixa "touch-action: pan-x pan-y" no mapa: o navegador rola a página sozinho)
- *  - computador: a rodinha rola a página; Ctrl/⌘ + rodinha aproxima o mapa. Rodinha sem Ctrl → aviso.
- * Tocar num estado/cidade e os botões + e − continuam iguais.
- */
-export const isCoarsePointer = () =>
-  typeof window !== "undefined" && !!window.matchMedia?.("(pointer: coarse)").matches;
-
-function MapGestures({ onHint }: { onHint: (kind: "touch" | "wheel") => void }) {
-  const map = useMap();
-  useEffect(() => {
-    const el = map.getContainer();
-    const coarse = isCoarsePointer();
-    if (coarse) map.dragging.disable();
-    map.scrollWheelZoom.disable();
-
-    const onTouchMove = (e: TouchEvent) => {
-      if (e.touches.length === 1) onHint("touch");
-    };
-    // Ctrl/⌘ + rodinha (e a "pinça" do touchpad, que chega como Ctrl + rodinha): aproxima no ponto do mouse,
-    // 1 nível por vez, e impede o zoom da página inteira. Sem Ctrl: a página rola e aparece o aviso.
-    let acc = 0;
-    const onWheel = (e: WheelEvent) => {
-      if (!(e.ctrlKey || e.metaKey)) return onHint("wheel");
-      e.preventDefault();
-      acc += e.deltaY;
-      if (Math.abs(acc) < 60) return;
-      const step = acc > 0 ? -1 : 1;
-      acc = 0;
-      map.setZoomAround(map.mouseEventToContainerPoint(e as unknown as MouseEvent), map.getZoom() + step);
-    };
-    el.addEventListener("touchmove", onTouchMove, { passive: true });
-    el.addEventListener("wheel", onWheel, { passive: false });
-    return () => {
-      el.removeEventListener("touchmove", onTouchMove);
-      el.removeEventListener("wheel", onWheel);
-    };
-  }, [map, onHint]);
   return null;
 }
 
@@ -1762,16 +1723,6 @@ const MapaCalor = () => {
   const otherClub = activeClubName && !isHeart ? activeClubName : null;
   const [clubSearchOpen, setClubSearchOpen] = useState(false);
   const mapRef = useRef<L.Map | null>(null);
-  // aviso dos gestos do mapa ("use dois dedos" / "use Ctrl + rolagem"): aparece e some sozinho
-  const [gestureHint, setGestureHint] = useState<"touch" | "wheel" | null>(null);
-  const hintTimer = useRef<number>();
-  const showGestureHint = useCallback((kind: "touch" | "wheel") => {
-    setGestureHint(kind);
-    window.clearTimeout(hintTimer.current);
-    hintTimer.current = window.setTimeout(() => setGestureHint(null), 1600);
-  }, []);
-  useEffect(() => () => window.clearTimeout(hintTimer.current), []);
-
   // Mundo · <país> · Estado · Cidade: os 3 últimos levam ao lugar do torcedor (o país primeiro, depois desce)
   const pendingRef = useRef<null | "state" | "city">(null);
   useEffect(() => {
@@ -2052,61 +2003,62 @@ const MapaCalor = () => {
             )}
 
             {/* MAPA */}
-            <div className="relative h-[440px] overflow-hidden rounded-card-lg border border-white/[.07] bg-hc-surface sm:h-[520px] lg:h-[680px]" data-testid="heat-map">
-              <div className="pointer-events-none absolute inset-0 z-[400]" style={{ background: "radial-gradient(circle at 50% 55%, rgba(255,107,0,.10), transparent 60%)" }} aria-hidden />
-              <MapContainer
-                /* o mapa é UM só e fica montado: trocar de nível voa até o lugar (antes era recriado a cada nível e dava pulos) */
-                center={mapCenter}
-                zoom={mapZoom}
-                minZoom={2}
-                maxZoom={19}
-                worldCopyJump={false}
-                style={{ width: "100%", height: "100%", background: "transparent" }}
-                scrollWheelZoom={false}
-                zoomControl={false}
-                attributionControl={viewMode === "world"}
-              >
-                <MapGrab mapRef={mapRef} />
-                <MapGestures onHint={showGestureHint} />
-                {viewMode === "world" && (
-                  <TileLayer
-                    attribution="&copy; Esri &copy; OSM"
-                    url="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}"
-                    maxNativeZoom={16}
-                    opacity={0.35}
-                  />
-                )}
-                <FlyController center={mapCenter} zoom={mapZoom} bbox={mapBbox} lockBounds={viewMode !== "world"} />
-                <ResizeFix />
-                {viewMode !== "world" && !mapBbox && (
-                  <FitToGeoJson
-                    data={parentFeature ? { type: "FeatureCollection", features: [parentFeature] } : isolatedGeo}
-                    deps={[mapHardResetKey, parentFeature, isolatedGeo]}
-                  />
-                )}
-                {isolatedGeo && <GeoJSON key={geoKey} data={isolatedGeo} style={geoStyle as any} onEachFeature={onEachFeature} />}
-                {parentFeature && viewMode !== "world" && (
-                  <GeoJSON key={`parent-outline-${geoKey}`} data={parentFeature} style={{ fill: false, color: "#3A3A40", weight: 1, opacity: 1, interactive: false } as any} />
-                )}
-              </MapContainer>
+            {/* celular: cartão em cima, mapa limpo no meio e controles embaixo (nada tampa o desenho); computador: tudo por cima do mapa */}
+            <div className="relative flex flex-col" data-testid="heat-map">
+              <div className="relative h-[340px] overflow-hidden rounded-card-lg border border-white/[.07] bg-hc-surface sm:h-[520px] lg:h-[680px]">
+                <div className="pointer-events-none absolute inset-0 z-[400]" style={{ background: "radial-gradient(circle at 50% 55%, rgba(255,107,0,.10), transparent 60%)" }} aria-hidden />
+                <MapContainer
+                  /* o mapa é UM só e fica montado: trocar de nível voa até o lugar (antes era recriado a cada nível e dava pulos) */
+                  center={mapCenter}
+                  zoom={mapZoom}
+                  minZoom={0}
+                  zoomSnap={0.1}
+                  maxZoom={19}
+                  worldCopyJump={false}
+                  style={{ width: "100%", height: "100%", background: "transparent" }}
+                  scrollWheelZoom
+                  dragging
+                  zoomControl={false}
+                  attributionControl={viewMode === "world"}
+                >
+                  <MapGrab mapRef={mapRef} />
+                  {viewMode === "world" && (
+                    <TileLayer
+                      attribution="&copy; Esri &copy; OSM"
+                      url="https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}"
+                      maxNativeZoom={16}
+                      noWrap
+                      bounds={[[-85, -180], [85, 180]]}
+                      opacity={0.35}
+                    />
+                  )}
+                  <FlyController center={mapCenter} zoom={mapZoom} bbox={viewMode === "world" ? WORLD_BBOX : mapBbox} lockBounds={viewMode !== "world"} />
+                  <ResizeFix />
+                  {viewMode !== "world" && !mapBbox && (
+                    <FitToGeoJson
+                      data={parentFeature ? { type: "FeatureCollection", features: [parentFeature] } : isolatedGeo}
+                      deps={[mapHardResetKey, parentFeature, isolatedGeo]}
+                    />
+                  )}
+                  {isolatedGeo && <GeoJSON key={geoKey} data={isolatedGeo} style={geoStyle as any} onEachFeature={onEachFeature} />}
+                  {parentFeature && viewMode !== "world" && (
+                    <GeoJSON key={`parent-outline-${geoKey}`} data={parentFeature} style={{ fill: false, color: "#3A3A40", weight: 1, opacity: 1, interactive: false } as any} />
+                  )}
+                </MapContainer>
 
-              {/* aviso dos gestos: não recebe toque (a página continua rolando por baixo) */}
-              <div
-                aria-hidden={!gestureHint}
-                className={cn(
-                  "pointer-events-none absolute inset-0 z-[600] grid place-items-center bg-black/45 px-8 text-center transition-opacity duration-hc-base",
-                  gestureHint ? "opacity-100" : "opacity-0",
+                {(loading || geoLoading) && (
+                  <div className="absolute bottom-3 lg:bottom-14 left-1/2 z-[500] flex -translate-x-1/2 items-center gap-2 rounded-full bg-hc-bg/90 px-4 py-2 text-[14px] text-hc-text-2">
+                    <Loader2 className="h-4 w-4 animate-spin text-hc-orange" /> {loading ? t("heatmap.loading_votes") : t("heatmap.loading_territory")}
+                  </div>
                 )}
-                data-testid="map-gesture-hint"
-              >
-                <p className="font-display text-[26px] font-extrabold uppercase leading-tight text-white lg:text-[30px]" role="status">
-                  {gestureHint === "touch" ? t("heatmap.hint_two_fingers") : gestureHint === "wheel" ? t(/Mac|iPhone|iPad/.test(navigator.platform) ? "heatmap.hint_cmd_zoom" : "heatmap.hint_ctrl_zoom") : ""}
-                </p>
+                {!loading && !geoLoading && !currentGeo?.features?.length && viewMode !== "world" && (
+                  <div className="absolute bottom-3 lg:bottom-14 left-3 right-3 z-[500] rounded-xl bg-hc-bg/90 px-3 py-2 text-[13px] text-hc-muted">{t("heatmap.no_outline")}</div>
+                )}
               </div>
 
               {/* MAIOR CONCENTRAÇÃO */}
               {top && Number(top.votes) > 0 && (
-                <div className="absolute left-3 top-3 z-[500] max-w-[62%] rounded-card border border-white/[.08] bg-hc-bg/90 px-4 py-3 backdrop-blur lg:left-5 lg:top-5" data-testid="heat-top">
+                <div className="order-first mb-2 rounded-card border border-white/[.08] bg-hc-bg/90 px-4 py-3 backdrop-blur lg:absolute lg:left-5 lg:top-5 lg:z-[500] lg:mb-0 lg:max-w-[62%]" data-testid="heat-top">
                   <p className="text-[12px] font-semibold uppercase tracking-[.1em] text-hc-muted lg:text-[13px]">{t("heatmap.top_concentration")}</p>
                   <p className="truncate font-display text-[26px] font-extrabold uppercase leading-tight lg:text-[30px]">{regionLabel(top.region)}</p>
                   {ranking[1] && Number(ranking[1].votes) > 0 && (
@@ -2117,47 +2069,42 @@ const MapaCalor = () => {
                 </div>
               )}
 
-              {/* + e − */}
-              <div className="absolute right-3 top-3 z-[500] flex flex-col gap-2 lg:right-5 lg:top-5">
-                <button onClick={() => mapRef.current?.zoomIn()} className="hc-press grid h-11 w-11 place-items-center rounded-[14px] border border-white/[.1] bg-hc-bg/90 text-hc-text" aria-label={t("heatmap.zoom_in")}>
-                  <Plus className="h-5 w-5" aria-hidden />
-                </button>
-                <button onClick={() => mapRef.current?.zoomOut()} className="hc-press grid h-11 w-11 place-items-center rounded-[14px] border border-white/[.1] bg-hc-bg/90 text-hc-text" aria-label={t("heatmap.zoom_out")}>
-                  <Minus className="h-5 w-5" aria-hidden />
-                </button>
-                {/* Centralizar de novo no lugar que está aberto (mundo, país, estado ou cidade) */}
-                <button
-                  onClick={() => {
-                    const m = mapRef.current;
-                    if (!m) return;
-                    if (viewMode !== "world" && mapBbox) {
-                      const [south, north, west, east] = mapBbox;
-                      m.flyToBounds([[south, west], [north, east]], { padding: [24, 24], duration: 0.6 });
-                    } else m.flyTo(viewMode === "world" ? worldCenter() : mapCenter, viewMode === "world" ? 2 : mapZoom, { duration: 0.6 });
-                  }}
-                  className="hc-press grid h-11 w-11 place-items-center rounded-[14px] border border-white/[.1] bg-hc-bg/90 text-hc-text"
-                  aria-label={t("heatmap.recenter")}
-                  title={t("heatmap.recenter")}
-                  data-testid="map-recenter"
-                >
-                  <LocateFixed className="h-5 w-5" aria-hidden />
-                </button>
-              </div>
-
-              {(loading || geoLoading) && (
-                <div className="absolute bottom-14 left-1/2 z-[500] flex -translate-x-1/2 items-center gap-2 rounded-full bg-hc-bg/90 px-4 py-2 text-[14px] text-hc-text-2">
-                  <Loader2 className="h-4 w-4 animate-spin text-hc-orange" /> {loading ? t("heatmap.loading_votes") : t("heatmap.loading_territory")}
+              <div className="mt-2 flex items-center justify-between gap-2 lg:contents">
+                {/* Menos ▬▬▬ Mais */}
+                <div className="flex min-w-0 items-center gap-2 rounded-full bg-hc-bg/70 px-3 py-1.5 text-[13px] text-hc-text-2 lg:absolute lg:bottom-5 lg:left-5 lg:z-[500] lg:gap-3 lg:text-[14px]" data-testid="heat-legend">
+                  <span>{t("heatmap.less")}</span>
+                  <span className="h-2 w-16 rounded-full sm:w-40" style={{ background: `linear-gradient(90deg, ${HEAT_PALETTE.join(",")})` }} />
+                  <span>{t("heatmap.more")}</span>
                 </div>
-              )}
-              {!loading && !geoLoading && !currentGeo?.features?.length && viewMode !== "world" && (
-                <div className="absolute bottom-14 left-3 right-3 z-[500] rounded-xl bg-hc-bg/90 px-3 py-2 text-[13px] text-hc-muted">{t("heatmap.no_outline")}</div>
-              )}
 
-              {/* Menos ▬▬▬ Mais */}
-              <div className="absolute bottom-3 left-3 z-[500] flex items-center gap-3 rounded-full bg-hc-bg/70 px-3 py-1.5 text-[14px] text-hc-text-2 lg:bottom-5 lg:left-5" data-testid="heat-legend">
-                <span>{t("heatmap.less")}</span>
-                <span className="h-2 w-28 rounded-full sm:w-40" style={{ background: `linear-gradient(90deg, ${HEAT_PALETTE.join(",")})` }} />
-                <span>{t("heatmap.more")}</span>
+                {/* + e − */}
+                <div className="flex flex-none gap-2 lg:absolute lg:right-5 lg:top-5 lg:z-[500] lg:flex-col">
+                  <button onClick={() => mapRef.current?.zoomIn()} className="hc-press hc-glass-soft grid h-11 w-11 place-items-center rounded-[14px] border border-white/[.1] bg-hc-bg/90 text-hc-text" aria-label={t("heatmap.zoom_in")}>
+                    <Plus className="h-5 w-5" aria-hidden />
+                  </button>
+                  <button onClick={() => mapRef.current?.zoomOut()} className="hc-press hc-glass-soft grid h-11 w-11 place-items-center rounded-[14px] border border-white/[.1] bg-hc-bg/90 text-hc-text" aria-label={t("heatmap.zoom_out")}>
+                    <Minus className="h-5 w-5" aria-hidden />
+                  </button>
+                  {/* Centralizar de novo no lugar que está aberto (mundo, país, estado ou cidade) */}
+                  <button
+                    onClick={() => {
+                      const m = mapRef.current;
+                      if (!m) return;
+                      const box = viewMode === "world" ? WORLD_BBOX : mapBbox;
+                      if (box) {
+                        const [south, north, west, east] = box;
+                        const pad = viewMode === "world" ? 4 : 24;
+                        m.flyToBounds([[south, west], [north, east]], { padding: [pad, pad], duration: 0.6 });
+                      } else m.flyTo(mapCenter, mapZoom, { duration: 0.6 });
+                    }}
+                    className="hc-press hc-glass-soft grid h-11 w-11 place-items-center rounded-[14px] border border-white/[.1] bg-hc-bg/90 text-hc-text"
+                    aria-label={t("heatmap.recenter")}
+                    title={t("heatmap.recenter")}
+                    data-testid="map-recenter"
+                  >
+                    <LocateFixed className="h-5 w-5" aria-hidden />
+                  </button>
+                </div>
               </div>
             </div>
 

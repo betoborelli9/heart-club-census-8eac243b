@@ -3,9 +3,18 @@ import { competitionPhase, roundLabel } from "./competition-phase";
 
 describe("fase da competição pela rodada do jogo (vale para qualquer campeonato)", () => {
   it("mata-mata: final, semifinal, quartas, oitavas, 16-avos, disputa do 3º, fase preliminar", () => {
-    for (const r of ["Final", "Semi-finals", "Quarter-finals", "Round of 16", "Round of 32", "1/8-finals", "3rd Place Final", "Preliminary Round", "1st Qualifying Round", "Knockout Round Play-offs"]) {
+    for (const r of ["Final", "Semi-finals", "Quarter-finals", "Round of 16", "Round of 32", "1/8-finals", "3rd Place Final", "Preliminary Round", "1st Qualifying Round", "Knockout Round Play-offs", "Clausura - Play Offs", "Apertura - Semi-finals"]) {
       expect(competitionPhase(r)).toBe("knockout");
     }
+  });
+
+  it("fases contadas por número (Copa do Brasil, Série D, copas de qualquer país)", () => {
+    for (const r of ["1st Round", "2nd Round", "3rd Round", "5th Round", "3rd Round Replays"]) expect(competitionPhase(r)).toBe("knockout");
+    // com o número da rodada no fim não é mata-mata
+    expect(competitionPhase("2nd Round - 4")).toBe("unknown");
+    expect(roundLabel("5th Round", "pt")).toBe("5ª fase");
+    expect(roundLabel("2nd Round", "es")).toBe("2ª ronda");
+    expect(roundLabel("2nd Round", "en")).toBe("2nd Round");
   });
 
   it("fase de grupos / fase de liga", () => {

@@ -184,7 +184,7 @@ export default function MatchExtras({ fixture, teamId, layout = "stack" }: { fix
                 disabled={!!mine || saving}
                 aria-pressed={chosen}
                 data-testid={`pick-${s}`}
-                className={`hc-press min-h-[52px] rounded-field border px-1.5 py-2 text-[14px] font-semibold leading-tight disabled:cursor-default ${chosen ? "" : "border-white/[.1] bg-hc-surface-3"}`}
+                className={`hc-press min-h-[52px] rounded-field border px-1.5 py-2 text-[14px] font-semibold leading-tight disabled:cursor-default ${chosen ? "hc-glass" : "border-white/[.1] bg-hc-surface-3"}`}
                 style={chosen ? { backgroundColor: accent, color: readableOn(accent), borderColor: accent } : undefined}
               >
                 <span className="block truncate">{clubDisplayName(names[s])}</span>

@@ -94,6 +94,28 @@ describe("o que mostrar de cada competição", () => {
     expect(v.rows).toEqual([]);
   });
 
+  it("copa sem tabela é mata-mata em qualquer fase, mesmo sem o tipo informado", () => {
+    for (const round of ["1st Round", "5th Round", "Round of 16"]) {
+      expect(competitionView(comp({ leagueType: "Cup", standings: [], nextMatch: match(round) }), 100).knockout).toBe(true);
+      expect(competitionView(comp({ leagueType: null, standings: [], nextMatch: match(round) }), 100).knockout).toBe(true);
+    }
+    expect(competitionView(comp({ leagueType: "Cup", standings: [], nextMatch: match("Apertura") }), 100).knockout).toBe(true);
+  });
+
+  it("liga ou grupo sem classificação publicada fica 'aguardando', não é mata-mata", () => {
+    for (const [leagueType, round] of [["League", "Regular Season - 1"], [null, "Regular Season - 1"], ["Cup", "Group Stage - 1"]] as const) {
+      const v = competitionView(comp({ leagueType, standings: [], nextMatch: match(round) }), 100);
+      expect([v.knockout, v.pending]).toEqual([false, true]);
+    }
+    expect(competitionView(comp({ nextMatch: match("Regular Season - 2") }), 100).pending).toBe(false);
+  });
+
+  it("campeonato com grupos (ex.: Série D) em fase numerada deixa a tabela antiga de grupos", () => {
+    const standings = rows(4, () => ({ group: "Grupo 1" }));
+    const v = competitionView(comp({ leagueType: "League", standings, nextMatch: match("2nd Round") }), 100);
+    expect([v.knockout, v.rows.length]).toEqual([true, 0]);
+  });
+
   it("fase de grupos mostra só o grupo do clube", () => {
     const standings = [...rows(4, () => ({ group: "Grupo 1" })), ...rows(4, (i) => ({ group: "Grupo 2", teamId: 200 + i }))];
     const v = competitionView(comp({ leagueType: "Cup", standings, nextMatch: match("Group Stage - 2") }), 201);

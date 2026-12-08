@@ -139,6 +139,8 @@ export function tableZones(
 export type CompetitionView = {
   /** Mata-mata: não existe tabela, só a fase e o confronto. */
   knockout: boolean;
+  /** Ainda não há classificação para mostrar (a tabela não foi publicada): só a rodada e o próximo jogo. */
+  pending: boolean;
   /** Nome do grupo do clube, quando a competição é em grupos. */
   group: string | null;
   rows: StandingRow[];
@@ -155,7 +157,10 @@ export function competitionView(c: TableCompetition, teamId: number): Competitio
   const all = c.standings || [];
   const hasGroups = all.some((r) => !!r.group);
   const cupLike = c.leagueType ? c.leagueType.toLowerCase() === "cup" : hasGroups;
-  const knockout = phase === "knockout" && (cupLike || hasGroups);
+  // Sem tabela nenhuma, fase eliminatória é mata-mata; copa sem tabela e com nome de fase desconhecido também.
+  const noTable = all.length === 0;
+  const isCup = c.leagueType?.toLowerCase() === "cup";
+  const knockout = (phase === "knockout" && (cupLike || hasGroups || noTable)) || (noTable && isCup && phase === "unknown");
   // Em grupos: só o grupo do clube, nunca todos os grupos misturados
   const mine = all.find((r) => r.teamId === teamId);
   const group = !knockout && hasGroups ? (mine?.group ?? null) : null;
@@ -164,7 +169,7 @@ export function competitionView(c: TableCompetition, teamId: number): Competitio
   rows = notStarted
     ? [...rows].sort((a, b) => a.name.localeCompare(b.name, "pt-BR", { sensitivity: "base" })).map((r, i) => ({ ...r, position: i + 1 }))
     : [...rows].sort((a, b) => a.position - b.position);
-  return { knockout, group, rows, notStarted, focus, live: !!c.liveMatch || rows.some((r) => r.isLive) };
+  return { knockout, pending: !knockout && rows.length === 0, group, rows, notStarted, focus, live: !!c.liveMatch || rows.some((r) => r.isLive) };
 }
 
 /** "Serie B" do Brasil → "Série B"; "Goiano - 1" → "Goiano". Em outros países o nome fica como é. */

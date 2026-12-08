@@ -534,10 +534,10 @@ const Ambassadors = () => {
                   <DropdownMenu>
                     <DropdownMenuTrigger asChild>
                       <Button
-                        className="rounded-xl gap-2 text-xs font-bold uppercase tracking-wider text-black hover:opacity-90"
+                        className="hc-glass rounded-xl gap-2 text-xs font-bold uppercase tracking-wider text-black hover:opacity-90"
                         style={{
                           background: `linear-gradient(90deg, ${theme.primaryHex}, ${theme.secondaryHex || theme.primaryHex})`,
-                          boxShadow: `0 0 18px ${theme.primaryHex}80`,
+                          boxShadow: `var(--glass-edge), 0 0 18px ${theme.primaryHex}80`,
                         }}
                       >
                         <Share2 className="w-4 h-4" /> {t("ambassadors.invite_fan")}
