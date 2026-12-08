@@ -48,6 +48,7 @@ export function RivaisCard({ clubName, crest, refCode, showNumbers, data }: { cl
       <h2 className="mb-3 font-display text-[26px] font-bold uppercase lg:hidden">{t("inicio.rivals_title")}</h2>
       <div className="rounded-card-lg border border-white/[.07] bg-hc-surface p-[18px] lg:h-full lg:p-8">
         <h2 className="mb-5 hidden font-display text-[30px] font-bold uppercase lg:block">{t("inicio.rivals_title")}</h2>
+        {!loading && rivals.length > 0 && <p className="mb-3 text-[14px] text-hc-muted" data-testid="rivais-escopo">{t("inicio.rivals_scope")}</p>}
         {loading ? (
           <p className="flex items-center gap-2 py-6 text-sm text-hc-muted">
             <Loader2 className="h-4 w-4 animate-spin" /> {t("inicio.rivals_loading")}

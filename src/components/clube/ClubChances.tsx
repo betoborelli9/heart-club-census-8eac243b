@@ -125,10 +125,10 @@ export function zoneShort(name: string): string {
 }
 
 export function zoneColor(label: string): string {
-  if (/relegation|rebaixa|descenso/i.test(label)) return "#ef4444";
-  if (/play-?off/i.test(label)) return "#f59e0b";
-  if (/europa|conference|sudamericana|qualification|classificat/i.test(label)) return "#38bdf8";
-  return "#22c55e";
+  if (/relegation|rebaixa|descenso/i.test(label)) return "#8E8E95";
+  if (/play-?off/i.test(label)) return "#FFB37A";
+  if (/europa|conference|sudamericana|qualification|classificat/i.test(label)) return "#F5F5F5";
+  return "#FF6B00";
 }
 
 /** Aproveitamento necessário nos jogos que faltam para chegar ao ponto de corte (null = sem jogos). */
@@ -212,9 +212,9 @@ export default function ClubChances({
   const pctFmt = (p: number) => pctText(p);
   const dateFmt = (iso: string) => new Date(iso).toLocaleDateString(language, { day: "2-digit", month: "short" }).replace(".", "");
   const diffLabel = (d: number) => (d >= 66 ? t("chances.hard") : d <= 33 ? t("chances.easy") : t("chances.medium"));
-  const diffColor = (d: number) => (d >= 66 ? "#ef4444" : d <= 33 ? "#22c55e" : "#f59e0b");
+  const diffColor = (d: number) => (d >= 66 ? "#FF6B00" : d <= 33 ? "#D4D4D8" : "#FFB37A");
   const strongLabel = (v: number) => (v >= 67 ? t("chances.s_strong") : v <= 33 ? t("chances.s_weak") : t("chances.s_mid"));
-  const strongColor = (v: number) => (v >= 67 ? "#ef4444" : v <= 33 ? "#22c55e" : "#f59e0b");
+  const strongColor = (v: number) => (v >= 67 ? "#FF6B00" : v <= 33 ? "#D4D4D8" : "#FFB37A");
 
   // Resumo em frases: subir direto · pelo menos play-off · zona neutra · cair (zonas vindas da tabela oficial)
   const topZ = zones.filter((z) => z.positions[z.positions.length - 1] !== total).sort((a, b) => a.positions[0] - b.positions[0]);
@@ -600,7 +600,7 @@ export default function ClubChances({
                     ) : (
                       <span className="text-[14px] text-hc-muted">{dateFmt(g.date)}</span>
                     )}
-                    <span className={cn("rounded-full px-2.5 py-0.5 text-[13px] font-semibold", home ? "bg-[var(--hc-success-bg)] text-[var(--hc-success-text)]" : "bg-hc-surface-3 text-white")} data-testid="chance-venue">
+                    <span className={cn("rounded-full px-2.5 py-0.5 text-[13px] font-semibold", home ? "bg-hc-orange-bg text-hc-orange-soft" : "bg-hc-surface-3 text-white")} data-testid="chance-venue">
                       {home ? t("clube.home") : t("clube.away")}
                     </span>
                     {(() => {
@@ -614,9 +614,9 @@ export default function ClubChances({
                     })()}
                   </div>
                   <div className="mt-2.5 flex h-2 overflow-hidden rounded-full bg-hc-surface-3" aria-label={`${t("chances.win")} ${pctFmt(w)}, ${t("chances.draw")} ${pctFmt(g.pD)}, ${t("chances.lose")} ${pctFmt(l)}`}>
-                    <div style={{ width: `${w * 100}%`, background: "#22c55e" }} />
+                    <div style={{ width: `${w * 100}%`, background: "#FF6B00" }} />
                     <div style={{ width: `${g.pD * 100}%`, background: "#a1a1aa" }} />
-                    <div style={{ width: `${l * 100}%`, background: "#ef4444" }} />
+                    <div style={{ width: `${l * 100}%`, background: "#52525B" }} />
                   </div>
                   <div className="mt-1.5 flex justify-between text-[13px] text-hc-muted">
                     <span>{t("chances.win")} {pctFmt(w)}</span>

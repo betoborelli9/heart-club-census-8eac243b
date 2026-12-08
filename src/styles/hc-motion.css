@@ -28,7 +28,7 @@
   --rise:             14px;  /* quanto o bloco sobe ao entrar */
   --lift:             -2px;  /* card subindo no hover (computador) */
   --glow-orange: 0 10px 28px rgba(255, 107, 0, .30);
-  --glow-club:   0 10px 28px color-mix(in srgb, var(--club-primary, #D7141A) 42%, transparent);
+  --glow-club:   0 10px 28px color-mix(in srgb, var(--club-primary, #FF6B00) 42%, transparent);
 }
 
 /* =====================================================================
@@ -167,7 +167,7 @@
   animation: hc-pop var(--dur-slow) var(--ease-spring) both; }
 
 /* "Ao vivo": ponto com onda contínua e lenta (só quando é ao vivo de verdade) */
-.hc-live { position: relative; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: #EF4444; }
+.hc-live { position: relative; display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--hc-orange, #FF6B00); }
 .hc-live::after { content: ""; position: absolute; inset: 0; border-radius: 50%; background: inherit; animation: hc-live 1.8s var(--ease-out) infinite; }
 @keyframes hc-live { from { opacity: .6; transform: scale(1); } to { opacity: 0; transform: scale(2.8); } }
 

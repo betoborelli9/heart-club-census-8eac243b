@@ -22,7 +22,7 @@
     --muted-foreground: 240 5% 65%; /* --hc-muted #A1A1AA (contraste 4.5:1) */
     --accent: 25 100% 50%;
     --accent-foreground: 240 4% 4%;
-    --destructive: 0 62.8% 50%;
+    --destructive: 22 100% 45%;
     --destructive-foreground: 0 0% 98%;
     --border: 240 3% 12%;           /* ~ --hc-line sobre o fundo */
     --input: 240 3% 16%;
@@ -50,8 +50,8 @@
     --heat-low: 30 95% 80%;
     --heat-mid: 28 95% 62%;
     --heat-high: 24 100% 50%;
-    --duel-blue-low: 214 63% 42%;
-    --duel-blue-high: 206 93% 69%;
+    --duel-blue-low: 240 4% 34%;
+    --duel-blue-high: 240 5% 84%;
     --duel-neutral: 0 0% 33%;
   }
 }

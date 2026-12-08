@@ -137,9 +137,9 @@ describe("Chances do clube", () => {
     expect(zoneLabel(999, { label: "Promotion - Champions League (League phase)", positions: [1, 2] }, 20, "pt")).toBe("Champions League (fase de liga)");
     expect(zoneLabel(999, { label: "Relegation - Championship", positions: [18, 19, 20] }, 20, "pt")).toBe("Rebaixamento");
     expect(zoneLabel(999, { label: "Promotion Play-offs", positions: [3, 4, 5, 6] }, 20, "pt")).toBe("Playoff de acesso");
-    expect(zoneColor("Rebaixamento")).toBe("#ef4444");
-    expect(zoneColor("Promotion Play-offs")).toBe("#f59e0b");
-    expect(zoneColor("Acesso")).toBe("#22c55e");
+    expect(zoneColor("Rebaixamento")).toBe("#8E8E95");
+    expect(zoneColor("Promotion Play-offs")).toBe("#FFB37A");
+    expect(zoneColor("Acesso")).toBe("#FF6B00");
   });
 
   it("campeonatos com regras já cadastradas (ex.: Série B, id 72) usam o texto em português das regras", () => {
@@ -362,12 +362,12 @@ describe("Chances do clube", () => {
     expect(champion).toContain("chances.need_draw");
   });
 
-  it("casa/fora dos jogos que faltam em pílula legível (Casa em verde claro, Fora em branco)", async () => {
+  it("casa/fora dos jogos que faltam em pílula legível (Casa em laranja, Fora em branco; nunca verde)", async () => {
     renderIt();
     await screen.findByTestId("chances");
     const [casa, fora] = screen.getAllByTestId("chance-venue");
     expect(casa.textContent).toBe("clube.home");
-    expect(casa.className).toContain("hc-success-text");
+    expect(casa.className).toContain("text-hc-orange-soft");
     expect(fora.textContent).toBe("clube.away");
     expect(fora.className).toContain("text-white");
     expect(fora.className).not.toContain("text-white/");

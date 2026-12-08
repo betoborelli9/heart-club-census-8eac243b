@@ -858,7 +858,7 @@ function StandingsTable({
                 : isOpponent
                 ? { backgroundColor: opponentBg }
                 : isRival
-                ? { backgroundColor: "rgba(239, 68, 68, 0.06)" }
+                ? { backgroundColor: "rgba(255, 107, 0, 0.06)" }
                 : {};
 
               const rowClass = [
@@ -875,7 +875,7 @@ function StandingsTable({
               // Borda-inset esquerda: prioridade → time do coração > rival > zona (não neutra)
               let insetColor: string | null = null;
               if (isMe) insetColor = primaryColor;
-              else if (isRival) insetColor = "#ef4444";
+              else if (isRival) insetColor = "#ff6b00";
               else if (zone && !isNeutralZone) insetColor = readableOnDark(zone.style.color);
 
               const stickyClass =

@@ -34,10 +34,10 @@ describe("faixas da tabela", () => {
       "Zona neutra",
     );
     expect(zones.map((z) => [z.kind, z.positions, z.color])).toEqual([
-      ["lib", [1, 2], "#818CF8"],
-      ["sul", [3, 4], "#38BDF8"],
+      ["lib", [1, 2], "#FF6B00"],
+      ["sul", [3, 4], "#F5F5F5"],
       ["neutral", [5, 6, 7, 8], null],
-      ["relegation", [9, 10], "#EF4444"],
+      ["relegation", [9, 10], "#8E8E95"],
     ]);
     expect(zones[0].name).toBe("Copa Libertadores (fase de grupos)");
     expect(zones[3].name).toBe("Rebaixamento");
@@ -50,17 +50,17 @@ describe("faixas da tabela", () => {
 
   it("Série A e Série B usam as regras escritas, com as cores do roteiro", () => {
     expect(tableZones(71, 20, null, "pt", "Zona neutra").map((z) => [z.name, z.color])).toEqual([
-      ["Libertadores · Fase de grupos", "#818CF8"],
-      ["Pré-Libertadores", "#3B82F6"],
-      ["Copa Sul-Americana", "#38BDF8"],
+      ["Libertadores · Fase de grupos", "#FF6B00"],
+      ["Pré-Libertadores", "#FFB37A"],
+      ["Copa Sul-Americana", "#F5F5F5"],
       ["Zona neutra", null],
-      ["Rebaixamento", "#EF4444"],
+      ["Rebaixamento", "#8E8E95"],
     ]);
     expect(tableZones(72, 20, null, "pt", "Zona neutra").map((z) => [z.kind, z.color])).toEqual([
       ["access", "#FF6B00"],
-      ["playoff", "#FF9147"],
+      ["playoff", "#FFB37A"],
       ["neutral", null],
-      ["relegation", "#EF4444"],
+      ["relegation", "#8E8E95"],
     ]);
   });
 
@@ -69,7 +69,7 @@ describe("faixas da tabela", () => {
       for (const z of r.zones) expect(z.style.color.toLowerCase()).not.toBe("#10b981");
       for (const z of tableZones(Number(id), 20, null, "pt", "n")) {
         expect(["#10b981", "#22c55e", "#34d399"]).not.toContain(z.color?.toLowerCase());
-        if (["sul", "uel", "uecl"].includes(z.kind)) expect(z.color).toBe("#38BDF8");
+        if (["sul", "uel", "uecl"].includes(z.kind)) expect(z.color).toBe("#F5F5F5");
       }
     }
   });

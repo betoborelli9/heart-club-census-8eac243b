@@ -9,7 +9,7 @@ import { ClubLogo } from "@/components/ClubLogo";
 export type PodiumEntry = { club: string; logo?: string; pct: string | null; votesText?: string | null; isMine?: boolean };
 
 const MEDAL = [
-  { label: "1º", body: "linear-gradient(180deg,#F5D24A 0%,#C99A12 100%)", glow: "rgba(245,210,74,0.55)", h: 104 },
+  { label: "1º", body: "linear-gradient(180deg,#FFB37A 0%,#C99A12 100%)", glow: "rgba(255,179,122,0.55)", h: 104 },
   { label: "2º", body: "linear-gradient(180deg,#DDE2E8 0%,#8E96A1 100%)", glow: "rgba(221,226,232,0.45)", h: 80 },
   { label: "3º", body: "linear-gradient(180deg,#D99455 0%,#9A5F2B 100%)", glow: "rgba(217,148,85,0.45)", h: 62 },
 ];

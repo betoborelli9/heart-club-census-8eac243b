@@ -1,12 +1,13 @@
 /**
  * [CAMINHO]: src/hooks/useRivals.ts
- * [MÓDULO]: Rivais do clube + votos de cada um e do próprio clube. Mostra na hora a lista já guardada; se ela nunca foi
+ * [MÓDULO]: Rivais do clube + votos de cada um e do próprio clube (os MESMOS números do Ranking, no mundo todo). Mostra na hora a lista já guardada; se ela nunca foi
  * pesquisada (ou há mais de 60 dias), o get-rivals pesquisa sozinho e a tela se atualiza. Usado no "De olho nos rivais" do
  * Início e no pódio antigo.
  */
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { norm as normalizeName } from "@/lib/rivalries";
+import { rankOf } from "@/hooks/useClubRank";
 import { canonicalRival, clubWords, sameClub, searchDue } from "../../supabase/functions/_shared/rivals-review";
 
 export type RivalItem = {
@@ -17,6 +18,14 @@ export type RivalItem = {
   source?: "cache" | "api" | "missing";
   votes?: number;
 };
+
+/** Votos de um clube na lista do Ranking. Mesma busca do número do topo do Início; nome por extenso cai no mesmo clube. */
+export function votesFor(ranking: { club: string; votes: number }[], name: string): number {
+  const direct = rankOf(ranking, name).votes;
+  if (direct != null) return direct;
+  const wanted = canonicalRival(name);
+  return ranking.filter((r) => sameClub(canonicalRival(r.club), wanted)).reduce((a, r) => a + (Number(r.votes) || 0), 0);
+}
 
 export function useRivals(clubName?: string | null) {
   const [rivals, setRivals] = useState<RivalItem[]>([]);
@@ -52,20 +61,15 @@ export function useRivals(clubName?: string | null) {
       const renderWithVotes = async (list: RivalItem[]) => {
         // dois jeitos de escrever o mesmo clube viram uma linha só
         const baseList = list.filter((r, i) => list.findIndex((o) => normalizeName(o.name) === normalizeName(r.name)) === i);
-        const rivalNames = baseList.map((r) => r.name);
-        let votesMap: Record<string, number> = {};
-        if (rivalNames.length) {
-          // o próprio time entra na conta para o pódio (a vela do torcedor)
-          const { data: counts } = await supabase.rpc("get_votes_count_by_clubs_fuzzy" as any, {
-            p_club_names: [clubName, ...rivalNames],
-          });
-          (counts || []).forEach((row: any) => {
-            votesMap[row.clube_nome] = Number(row.votes) || 0;
-          });
+        let ranking: { club: string; votes: number }[] = [];
+        if (baseList.length) {
+          const { data } = await supabase.rpc("get_ranking_with_growth" as any, { p_level: "global", p_value: null, p_limit: 100000 } as any);
+          ranking = (Array.isArray(data) ? (data as any[]) : []).map((r) => ({ club: r.club, votes: Number(r.votes) || 0 }));
         }
         if (cancelled) return;
-        setOwnVotes(votesMap[clubName] || 0);
-        setRivals(baseList.map((r) => ({ ...r, votes: votesMap[r.name] || 0 })));
+        // o próprio time entra na conta (a linha do torcedor)
+        setOwnVotes(votesFor(ranking, clubName));
+        setRivals(baseList.map((r) => ({ ...r, votes: votesFor(ranking, r.name) })));
       };
 
       if (cachedNames.length) {

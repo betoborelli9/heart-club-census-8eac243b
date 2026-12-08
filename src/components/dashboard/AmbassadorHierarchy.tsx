@@ -39,7 +39,7 @@ const LEVELS: LevelConfig[] = [
     label: "Embaixador Nacional",
     scope: "Brasil",
     icon: <Crown className="w-5 h-5" />,
-    color: "#ffd700", // Ouro
+    color: "#ffb37a", // Ouro
     threshold: 200,
     perk: "Sugestão de Notícias na Central",
   },
@@ -118,7 +118,7 @@ const AmbassadorHierarchy = () => {
                           initial={{ width: 0 }}
                           animate={{ width: `${progress}%` }}
                           className="h-full"
-                          style={{ backgroundColor: isCompleted ? '#22c55e' : level.color }}
+                          style={{ backgroundColor: isCompleted ? '#ff6b00' : level.color }}
                         />
                       </div>
                       

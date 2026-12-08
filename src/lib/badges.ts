@@ -6,7 +6,7 @@ export type BadgeTier = "bronze" | "prata" | "ouro" | "lenda";
 export const BADGES: Record<BadgeTier, { label: string; min: number; emoji: string; color: string }> = {
   bronze: { label: "Bronze", min: 10, emoji: "🥉", color: "#cd7f32" },
   prata: { label: "Prata", min: 50, emoji: "🥈", color: "#c0c0c0" },
-  ouro: { label: "Ouro", min: 100, emoji: "🥇", color: "#ffd700" },
+  ouro: { label: "Ouro", min: 100, emoji: "🥇", color: "#ffb37a" },
   lenda: { label: "Lenda", min: 500, emoji: "🏆", color: "#ff6200" },
 };
 

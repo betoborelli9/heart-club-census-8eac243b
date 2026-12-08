@@ -341,7 +341,7 @@ const Parceiro = () => {
                   <Donut
                     parts={[
                       { n: data.genero.homens, color: "#FF6B00", label: t("raiox.men") },
-                      { n: data.genero.mulheres, color: "#fcd34d", label: t("raiox.women") },
+                      { n: data.genero.mulheres, color: "#ffb37a", label: t("raiox.women") },
                       { n: data.genero.outros, color: "#a1a1aa", label: t("raiox.others") },
                     ]}
                   />

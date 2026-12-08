@@ -143,7 +143,6 @@ const Stats = () => {
   const [mode, setMode] = useState<"heart" | "sympathy">("heart");
   const [sympRows, setSympRows] = useState<RankRow[]>([]);
   const [showAll, setShowAll] = useState(false);
-  const [levelTouched, setLevelTouched] = useState(false);
 
   // Rivais autônomos via clubes_cache.rivais (qualquer clube do mundo)
   const [cacheRivals, setCacheRivals] = useState<string[]>([]);
@@ -161,7 +160,6 @@ const Stats = () => {
   }, [clubName]);
 
   // ─── Load vote location (o nome do clube em si vem do ViewedClubContext) ───
-  const [voteLoaded, setVoteLoaded] = useState(false); // até saber o país do torcedor, a fila de regiões guarda o lugar
   useEffect(() => {
     if (!user) return;
     (async () => {
@@ -179,7 +177,6 @@ const Stats = () => {
           bairro: data.bairro || undefined,
         });
       }
-      setVoteLoaded(true);
     })();
   }, [user]);
 
@@ -385,12 +382,6 @@ const Stats = () => {
     return () => { off = true; };
   }, [mode]);
 
-  // Abre na região do torcedor (o país dele), a menos que ele já tenha escolhido outra
-  useEffect(() => {
-    if (!levelTouched && userVote.pais && level === "global") setLevel("country");
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [userVote.pais]);
-
   // ─── Invite link ───
   const inviteLink = useMemo(() => {
     const code = user?.id || "";
@@ -480,7 +471,7 @@ const Stats = () => {
   if (shownRow && shownIdx > 9 && mode === "heart")
     goalsList.push({ key: "top10", title: t("ranking.new.goal_top10"), sub: showNumbers && top10Row ? t("ranking.new.goal_pass_votes", { count: top10Row.votes - shownRow.votes + 1 }) : null, onClick: () => setShareOpen(true) });
   if (mode === "heart" && level !== "neighborhood" && userVote.bairro)
-    goalsList.push({ key: "hood", title: t("ranking.new.goal_hood"), sub: t("ranking.new.goal_hood_sub"), onClick: () => { setLevelTouched(true); setLevel("neighborhood"); setScope({}); } });
+    goalsList.push({ key: "hood", title: t("ranking.new.goal_hood"), sub: t("ranking.new.goal_hood_sub"), onClick: () => { setLevel("neighborhood"); setScope({}); } });
 
   const renderRow = (r: RankRow, i: number) => {
     const mine = norm(r.club) === norm(clubName || "");
@@ -552,7 +543,7 @@ const Stats = () => {
                     key={p.level}
                     role="tab"
                     aria-selected={active}
-                    onClick={() => { setLevelTouched(true); setLevel(p.level); setScope({}); }}
+                    onClick={() => { setLevel(p.level); setScope({}); }}
                     data-active={active ? "true" : "false"}
                     className={cn("relative z-10 h-11 flex-1 shrink-0 rounded-full px-2.5 text-[15px] font-semibold transition-colors duration-hc-base min-[400px]:px-3.5 lg:h-12 lg:px-4 lg:text-[18px]", active ? cn("text-black", !pillsInd.measured && "bg-white") : "text-hc-text-2")}
                     data-testid={`pill-${p.level}`}
@@ -570,7 +561,7 @@ const Stats = () => {
 
         {/* qual país/estado/cidade/bairro */}
         {/* enquanto carrega, chips "fantasma" no mesmo lugar: a página não é empurrada para baixo quando chegam */}
-        {mode === "heart" && regionOptions.length === 0 && (level !== "global" ? regionsLoading : !levelTouched && !!user && (!voteLoaded || !!userVote.pais)) && (
+        {mode === "heart" && regionOptions.length === 0 && level !== "global" && regionsLoading && (
           <div className="no-scrollbar -mx-5 mt-4 flex gap-2 overflow-hidden px-5 lg:mx-0 lg:justify-end lg:px-0" aria-hidden data-testid="region-options-loading">
             {[96, 120, 84, 108].map((w, i) => <span key={i} className="hc-skeleton h-10 flex-none !rounded-full" style={{ width: w }} />)}
           </div>
@@ -683,6 +674,7 @@ const Stats = () => {
               ))}
             </div>
             {shownTotal && <p className="mt-3 px-1 text-[15px] leading-snug text-hc-muted" data-testid="share-note">{t("ranking.share_hint")}</p>}
+            <p className="mt-2 px-1 text-[15px] font-semibold text-hc-text-2" data-testid="counting-scope">{t("ranking.new.counting", { scope: level === "global" || mode === "sympathy" ? t("ranking.new.counting_world") : scopeName })}</p>
             {shown.length === 0 && !loadingRanking ? (
               <p className="p-6 text-center text-[16px] text-hc-muted">{t("ranking.empty_state")}</p>
             ) : (

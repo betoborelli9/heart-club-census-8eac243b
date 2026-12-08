@@ -315,19 +315,10 @@ const initialsFromName = (name: string) => {
   return initials || normalizeName(name).slice(0, 2).toUpperCase() || "HC";
 };
 
-const fallbackPalette = (name: string) => {
-  let hash = 0;
-  for (let i = 0; i < name.length; i += 1) hash = (hash * 31 + name.charCodeAt(i)) >>> 0;
-  const safeHues = [28, 46, 142, 186, 206, 228, 272];
-  const hue = safeHues[hash % safeHues.length];
-  return {
-    primary: `hsl(${hue} 78% 42%)`,
-    secondary: `hsl(${(hue + 42) % 360} 82% 58%)`,
-  };
-};
+// Escudo genérico (time sem imagem): sempre cinza. Colorido por sorteio podia sair na cor de um rival.
+const CREST_COLORS = { primary: "#3f3f46", secondary: "#71717a" };
 
 const SyntheticCrest = ({ name, size, className }: { name: string; size: LogoSize; className?: string }) => {
-  const palette = fallbackPalette(name);
   const initials = initialsFromName(name);
   return (
     <div
@@ -338,8 +329,8 @@ const SyntheticCrest = ({ name, size, className }: { name: string; size: LogoSiz
       <svg viewBox="0 0 64 64" role="img" aria-hidden="true" className="w-full h-full drop-shadow-sm">
         <defs>
           <linearGradient id={`crest-${slugify(name) || "club"}`} x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor={palette.secondary} />
-            <stop offset="100%" stopColor={palette.primary} />
+            <stop offset="0%" stopColor={CREST_COLORS.secondary} />
+            <stop offset="100%" stopColor={CREST_COLORS.primary} />
           </linearGradient>
         </defs>
         <path

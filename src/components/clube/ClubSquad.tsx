@@ -122,7 +122,7 @@ export default function ClubSquad({ teamId }: { teamId: number; accent?: string 
           <ul className="grid grid-cols-1 gap-2 lg:grid-cols-2">
             {moves.map((m, i) => (
               <li key={`${m.playerId}-${m.date}-${i}`} className="flex items-center gap-3 rounded-card border border-white/[.07] bg-hc-surface px-3.5 py-2.5" style={{ minHeight: 60 }}>
-                <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${m.dir === "in" ? "bg-[var(--hc-success-bg)] text-[var(--hc-success-text)]" : "bg-red-600/20 text-red-400"}`}>
+                <span className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-full ${m.dir === "in" ? "bg-hc-orange-bg text-hc-orange-soft" : "bg-hc-surface-3 text-hc-muted"}`}>
                   {m.dir === "in" ? <ArrowDownLeft className="h-4 w-4" /> : <ArrowUpRight className="h-4 w-4" />}
                 </span>
                 <div className="min-w-0 flex-1">

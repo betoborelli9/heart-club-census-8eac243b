@@ -57,18 +57,18 @@ export type TableZone = { key: string; kind: ZoneKind; name: string; legend: str
 
 /** Cores do roteiro. Nenhuma faixa é verde. */
 export const ZONE_COLORS: Record<ZoneKind, string | null> = {
-  lib: "#818CF8",
-  ucl: "#818CF8",
-  other: "#818CF8",
-  libpre: "#3B82F6",
-  uclpre: "#3B82F6",
-  sul: "#38BDF8",
-  uel: "#38BDF8",
-  uecl: "#38BDF8",
+  lib: "#FF6B00",
+  ucl: "#FF6B00",
+  other: "#FF6B00",
+  libpre: "#FFB37A",
+  uclpre: "#FFB37A",
+  sul: "#F5F5F5",
+  uel: "#F5F5F5",
+  uecl: "#F5F5F5",
   access: "#FF6B00",
-  playoff: "#FF9147",
-  relplayoff: "#FF9147",
-  relegation: "#EF4444",
+  playoff: "#FFB37A",
+  relplayoff: "#A1A1AA",
+  relegation: "#8E8E95",
   neutral: null,
 };
 

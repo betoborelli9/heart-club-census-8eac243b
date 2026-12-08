@@ -210,7 +210,7 @@ const ClubBanner = ({
       onClick={onClick ?? (() => navigate(path))}
       className={`flex items-center gap-2 px-4 py-2.5 rounded-xl transition-all duration-300 text-[10px] font-black uppercase italic ${
         variant === "success"
-          ? "bg-green-600 text-white animate-pulse shadow-[0_0_15px_rgba(34,197,94,0.6)]"
+          ? "bg-hc-orange text-white animate-pulse shadow-[0_0_15px_rgba(255,107,0,0.6)]"
           : variant === "danger"
             ? "bg-red-600 text-white animate-pulse"
             : variant === "orange"

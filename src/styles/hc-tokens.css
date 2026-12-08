@@ -33,10 +33,10 @@
   --hc-orange-line:   rgba(255,107,0,.35); /* borda de callout laranja */
   --hc-on-orange:     #0B0B0C;  /* texto/ícone sobre laranja (sempre preto) */
 
-  --hc-success:       #22C55E;
-  --hc-success-bg:    #0F1F16;
-  --hc-success-line:  rgba(34,197,94,.35);
-  --hc-success-text:  #BBF7D0;
+  --hc-success:       #F5F5F5;
+  --hc-success-bg:    #232326;
+  --hc-success-line:  rgba(255,255,255,.25);
+  --hc-success-text:  #F5F5F5;
 
   --hc-whatsapp:      #25D366;  /* verde oficial do WhatsApp */
   --hc-telegram:      #229ED9;  /* azul oficial do Telegram */
@@ -46,7 +46,7 @@
   --heat-4: #B36734; --heat-5: #9C5226; --heat-6: #853E19; --heat-7: #6E2A0B;
 
   /* ---------- Camada 2: clube do torcedor (troca por usuário) ---------- */
-  --club-primary:     #D7141A;  /* vem do cadastro do clube */
+  --club-primary:     #FF6B00;  /* vem do cadastro do clube */
   --club-secondary:   #FFFFFF;  /* vem do cadastro do clube */
   --club-on:          #FFFFFF;  /* texto sobre a cor do clube: sempre branco */
   --club-overlay:     rgba(0,0,0,.28); /* pílulas e caixas sobre a cor do clube */

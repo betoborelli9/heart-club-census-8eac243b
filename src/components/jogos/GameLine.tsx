@@ -128,7 +128,7 @@ export default function GameLine({
         <span className="flex flex-none items-center gap-2">
         {result && (
           <span
-            className={cn("grid h-7 w-7 place-items-center rounded-full text-[13px] font-bold", result === "V" ? "bg-[var(--hc-success)] text-black" : result === "E" ? "bg-amber-500 text-black" : "bg-red-600 text-white")}
+            className={cn("grid h-7 w-7 place-items-center rounded-full text-[13px] font-bold", result === "V" ? "bg-hc-orange text-black" : result === "E" ? "bg-hc-muted text-black" : "border border-white/30 bg-hc-surface-4 text-white")}
             data-testid="game-result"
           >
             {result}
@@ -136,7 +136,7 @@ export default function GameLine({
         )}
         {side && (
           <span
-            className={cn("flex-none rounded-full px-3 py-1 text-[13px] font-semibold", side === "home" ? "bg-[var(--hc-success-bg)] text-[var(--hc-success-text)]" : "bg-hc-surface-3 text-hc-text-2")}
+            className={cn("flex-none rounded-full px-3 py-1 text-[13px] font-semibold", side === "home" ? "bg-hc-orange-bg text-hc-orange-soft" : "bg-hc-surface-3 text-hc-text-2")}
             data-testid="row-side"
           >
             {side === "home" ? t("jogos.home") : t("jogos.away")}

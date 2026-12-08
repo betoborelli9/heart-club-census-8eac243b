@@ -26,11 +26,11 @@ module.exports = {
           'orange-soft': '#FFB37A',
           'orange-bg': '#1D1410',
           'orange-bg-2': '#1A120B',
-          success: '#22C55E',
-          'success-bg': '#0F1F16',
-          'success-text': '#BBF7D0',
-          red: '#EF4444', // perigo e "ao vivo" (mesmo vermelho do selo .hc-live)
-          'red-text': '#F87171',
+          success: '#F5F5F5',
+          'success-bg': '#232326',
+          'success-text': '#F5F5F5',
+          red: '#FF6B00', // perigo e "ao vivo": laranja (vermelho é cor de rival)
+          'red-text': '#FF8A3D',
           whatsapp: '#25D366',
           telegram: '#229ED9',
         },

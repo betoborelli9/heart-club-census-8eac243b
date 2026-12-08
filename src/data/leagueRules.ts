@@ -36,18 +36,18 @@ export interface LeagueRules {
   sections: LeagueRuleSection[];
 }
 
-/* Paleta reaproveitada para manter identidade visual coerente */
+/* Regra do dono: nunca verde, vermelho, azul ou amarelo (cores de rivais). Só laranja, branco e cinza. */
 const C = {
-  orange:  "#ff6200",
-  orangeL: "#ff9147",
-  green:   "#10b981",
-  greenL:  "#34d399",
-  sky:     "#38bdf8", // Sul-Americana e Conference: azul-claro, nunca verde
-  blue:    "#3b82f6",
-  blueD:   "#818cf8", // era #1e40af (azul-marinho): ilegível sobre o fundo preto
-  red:     "#ef4444",
-  redD:    "#991b1b",
-  purple:  "#a855f7",
+  orange:  "#ff6b00",
+  orangeL: "#ffb37a",
+  green:   "#ff6b00",
+  greenL:  "#ffb37a",
+  sky:     "#f5f5f5",
+  blue:    "#ffb37a",
+  blueD:   "#ff6b00",
+  red:     "#8e8e95",
+  redD:    "#52525b",
+  purple:  "#a1a1aa",
 };
 
 /* ---------------- BRASILEIRÃO SÉRIE A (leagueId 71) ---------------- */

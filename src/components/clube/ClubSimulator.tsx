@@ -322,7 +322,7 @@ export default function ClubSimulator({ teamId, leagueId, season, accent = "#ff6
                     <span className="min-w-0 flex-1 leading-snug">
                       <span className="block text-[16px] font-semibold">{l.title}</span>
                       {pickedCount > 0 && d !== 0 && (
-                        <span className="block text-[14px] font-semibold" style={{ color: d > 0 ? "var(--hc-success)" : "#ef4444" }} data-testid="sim-delta">
+                        <span className="block text-[14px] font-semibold" style={{ color: d > 0 ? "var(--hc-orange-text)" : "#A1A1AA" }} data-testid="sim-delta">
                           {d > 0 ? "▲ +" : "▼ "}
                           {d} {t("sim.pp")}
                         </span>
@@ -357,7 +357,7 @@ export default function ClubSimulator({ teamId, leagueId, season, accent = "#ff6
                   >
                     <span className="h-9 w-1 flex-none rounded-r" style={{ background: colorAt(r.pos) ?? "transparent" }} />
                     <span className="w-6 text-center text-[14px] font-bold text-hc-text-2">{r.pos}</span>
-                    <span className="w-7 text-center text-[12px] font-bold" style={{ color: r.delta > 0 ? "var(--hc-success)" : r.delta < 0 ? "#ef4444" : "var(--hc-off)" }} data-testid="sim-delta-pos">
+                    <span className="w-7 text-center text-[12px] font-bold" style={{ color: r.delta > 0 ? "var(--hc-orange-text)" : r.delta < 0 ? "#A1A1AA" : "var(--hc-off)" }} data-testid="sim-delta-pos">
                       {r.delta > 0 ? `▲${r.delta}` : r.delta < 0 ? `▼${-r.delta}` : "–"}
                     </span>
                     <ClubLogo src={tm.logo || undefined} alt={tm.name} clubName={tm.name} size="xs" className="h-6 w-6 flex-none" />

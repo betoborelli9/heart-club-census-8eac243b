@@ -135,7 +135,7 @@ function useIsDesktop() {
   return is;
 }
 
-const RES_STYLE: Record<"V" | "E" | "D", string> = { V: "bg-[var(--hc-success)] text-black", E: "bg-amber-500 text-black", D: "bg-red-600 text-white" };
+const RES_STYLE: Record<"V" | "E" | "D", string> = { V: "bg-hc-orange text-black", E: "bg-hc-muted text-black", D: "border border-white/30 bg-hc-surface-4 text-white" };
 
 const Clube = () => {
   const navigate = useNavigate();
@@ -619,7 +619,7 @@ function NextClubGame({ g, teamId, now, language }: { g: Game; teamId: number; n
           {t("clube.next_game")}
           {rl && ` · ${rl}`}
         </p>
-        <span className={cn("rounded-full px-3 py-1 text-[14px] font-semibold", home ? "bg-[var(--hc-success-bg)] text-[var(--hc-success-text)]" : "bg-hc-surface-3 text-hc-text-2")} data-testid="game-venue">
+        <span className={cn("rounded-full px-3 py-1 text-[14px] font-semibold", home ? "bg-hc-orange-bg text-hc-orange-soft" : "bg-hc-surface-3 text-hc-text-2")} data-testid="game-venue">
           {home ? t("clube.home") : t("clube.away")}
         </span>
       </div>

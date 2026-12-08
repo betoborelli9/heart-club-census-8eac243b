@@ -144,16 +144,16 @@ export default function LeagueObjectives({ clubName, primaryColor = "#ff6200" }:
               key={i}
               className="flex items-center gap-3 p-4 rounded-2xl border"
               style={{
-                borderColor: g.variant === "danger" ? "#dc2626" : g.variant === "warn" ? primaryColor + "55" : "rgba(255,255,255,0.08)",
+                borderColor: g.variant === "danger" ? "#ff6b00" : g.variant === "warn" ? primaryColor + "55" : "rgba(255,255,255,0.08)",
                 background:
                   g.variant === "danger"
-                    ? "linear-gradient(135deg, rgba(220,38,38,0.18), rgba(0,0,0,0.4))"
+                    ? "linear-gradient(135deg, rgba(255,107,0,0.18), rgba(0,0,0,0.4))"
                     : "rgba(255,255,255,0.02)",
               }}
             >
               <g.icon
                 className="w-6 h-6 shrink-0"
-                style={{ color: g.variant === "danger" ? "#dc2626" : primaryColor }}
+                style={{ color: g.variant === "danger" ? "#ff6b00" : primaryColor }}
               />
               <div className="flex-1">
                 <p className="text-xs font-black uppercase italic tracking-wider text-white">{g.label}</p>

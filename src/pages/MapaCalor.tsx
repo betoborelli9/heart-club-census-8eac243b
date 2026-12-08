@@ -25,7 +25,7 @@ import { cn } from "@/lib/utils";
 import { useSlidingIndicator } from "@/hooks/useSlidingIndicator";
 import { useNavigate } from "react-router-dom";
 import { Button } from "@/components/ui/button";
-import { MapContainer, TileLayer, GeoJSON, Tooltip as LTooltip, useMap } from "react-leaflet";
+import { MapContainer, TileLayer, GeoJSON, Tooltip as LTooltip, useMap, AttributionControl } from "react-leaflet";
 import L from "leaflet";
 import "leaflet/dist/leaflet.css";
 import { useUser } from "@/contexts/UserContext";
@@ -2019,8 +2019,10 @@ const MapaCalor = () => {
                   scrollWheelZoom
                   dragging
                   zoomControl={false}
-                  attributionControl={viewMode === "world"}
+                  attributionControl={false}
                 >
+                  {/* só o crédito obrigatório do mapa: o selo padrão vem com uma bandeira azul e amarela (cores de rival) */}
+                  {viewMode === "world" && <AttributionControl prefix={false} />}
                   <MapGrab mapRef={mapRef} />
                   {viewMode === "world" && (
                     <TileLayer

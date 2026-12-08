@@ -178,12 +178,12 @@ describe("Página do clube — temporada completa", () => {
     expect(heads).toEqual(["clube.upcoming", "clube.played"]);
   });
 
-  it("casa/fora aparece em pílula legível (Casa em verde, Fora em cinza claro), no destaque e em cada jogo", async () => {
+  it("casa/fora aparece em pílula legível (Casa em laranja, Fora em cinza claro; nunca verde), no destaque e em cada jogo", async () => {
     renderAt();
     await screen.findByTestId("club-summary");
     const v = screen.getByTestId("game-venue");
     expect(v.textContent).toBe("clube.home"); // ao vivo: Vila em casa
-    expect(v.className).toContain("hc-success-text");
+    expect(v.className).toContain("text-hc-orange-soft");
     const row = screen.getAllByTestId("row-side")[0];
     expect(row.textContent).toBe("jogos.away"); // próximo: fora
     expect(row.className).toContain("text-hc-text-2");
