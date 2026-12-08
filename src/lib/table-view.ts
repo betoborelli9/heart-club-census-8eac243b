@@ -186,3 +186,86 @@ export function highlightBg(primary: string | null | undefined, base = "#151517"
     .map((v, i) => Math.round(from[i] + (v - from[i]) * amount).toString(16).padStart(2, "0"))
     .join("")}`;
 }
+
+/** Coluna de chance. As de cima são "ou melhor" (somam as de cima); "drop" é só a zona de queda. */
+export type ChanceColumn = {
+  key: string;
+  type: "title" | "up" | "drop";
+  /** Família da faixa: access, playoff, lib, ucl, uel, uecl, sul, other (title e drop repetem o tipo). */
+  family: string;
+  /** Nome da faixa (campeonatos fora das famílias conhecidas usam este). */
+  name: string;
+  color: string;
+  positions: number[];
+};
+
+const FAMILY: Partial<Record<ZoneKind, string>> = { lib: "lib", libpre: "lib", ucl: "ucl", uclpre: "ucl", uel: "uel", uecl: "uecl", sul: "sul", access: "access", playoff: "playoff", other: "other" };
+
+/**
+ * Colunas de chance de cada campeonato, a partir das faixas da própria tabela:
+ * Série B = ACESSO · PO+ · CAI; Série A = TÍTULO · LIB+ · SUL+ · CAI; nos outros, as faixas de cima e a queda.
+ */
+export function chanceColumns(zones: TableZone[], total: number): ChanceColumn[] {
+  const columns: ChanceColumn[] = [];
+  const ups = zones.filter((z) => FAMILY[z.kind] && !z.positions.includes(total)).sort((a, b) => a.positions[0] - b.positions[0]);
+
+  // Pré e fase de grupos da mesma copa contam juntas ("LIB+ = Libertadores, grupos ou pré")
+  const merged: { family: string; zone: TableZone; last: number }[] = [];
+  for (const z of ups) {
+    const family = FAMILY[z.kind]!;
+    const last = z.positions[z.positions.length - 1];
+    const prev = merged[merged.length - 1];
+    if (prev && prev.family === family && family !== "other") prev.last = Math.max(prev.last, last);
+    else merged.push({ family, zone: z, last });
+  }
+
+  // Quando a faixa de cima é uma copa continental, o 1º lugar é o campeão: ganha a coluna TÍTULO
+  const first = merged[0];
+  if (first && (first.family === "lib" || first.family === "ucl") && first.zone.positions[0] === 1)
+    columns.push({ key: "title", type: "title", family: "title", name: "", color: "#F5F5F5", positions: [1] });
+
+  let reach = columns.length ? 1 : 0;
+  for (const m of merged) {
+    if (m.last <= reach) continue;
+    reach = m.last;
+    columns.push({
+      key: m.zone.key,
+      type: "up",
+      family: m.family,
+      name: m.zone.name,
+      color: m.zone.color!,
+      positions: Array.from({ length: m.last }, (_, i) => i + 1),
+    });
+  }
+
+  const drop = zones.find((z) => z.kind === "relegation" && z.positions.includes(total));
+  if (drop) columns.push({ key: "drop", type: "drop", family: "drop", name: drop.name, color: ZONE_COLORS.relegation!, positions: drop.positions });
+  return columns;
+}
+
+/**
+ * Chance de um clube numa coluna (0 a 1), pela distribuição de posição final do league-prognosis.
+ * `promotion`: quem já está no play-off de acesso leva, na coluna ACESSO, a chance real de subir pelo mata-mata.
+ */
+export function chanceValue(column: ChanceColumn, dist: number[] | null | undefined, promotion?: number): number {
+  if (column.type === "up" && column.family === "access" && promotion != null) return promotion;
+  if (!dist) return 0;
+  return Math.min(1, column.positions.reduce((a, p) => a + (dist[p - 1] ?? 0), 0));
+}
+
+/** Célula da tabela: menos de 1% vira "–"; o que arredondaria para 100% vira ">99%". */
+export function chanceCell(p: number): string {
+  const v = p * 100;
+  if (v < 1) return "–";
+  if (v >= 99.5) return ">99%";
+  return `${Math.round(v)}%`;
+}
+
+/** Os três cartões do clube: a faixa de cima, a do meio que mais importa para a posição dele e o rebaixamento. */
+export function chanceCards(columns: ChanceColumn[], position: number): ChanceColumn[] {
+  const ups = columns.filter((c) => c.type !== "drop");
+  const [top, ...rest] = ups;
+  const middle = rest.find((c) => c.positions.length >= position) ?? rest[rest.length - 1];
+  const drop = columns.find((c) => c.type === "drop");
+  return [top, middle, drop].filter((c): c is ChanceColumn => !!c);
+}

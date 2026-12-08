@@ -132,4 +132,66 @@ describe("Página do clube — aba Tabela", () => {
     renderAt();
     expect((await screen.findByTestId("table-empty")).textContent).toBe("competitions.empty");
   });
+  // distribuição de posição final: o clube (3º) tem 3% de acesso direto e 79% de até o 6º
+  const mineDist = [0.01, 0.02, 0.4, 0.2, 0.1, 0.06, 0.21, ...Array(13).fill(0)];
+  const prog = (leagueId: number, rows: any[], zones: any[] = [], remaining = 1) => ({
+    supported: true,
+    league: { id: leagueId },
+    groups: [{ zones, teams: rows.map((r) => ({ id: r.teamId, name: r.name, position: r.position, points: r.points, remaining, dist: r.teamId === 142 ? mineDist : rows.map((_, i) => (i === r.position - 1 ? 1 : 0)), zoneProb: {}, title: 0 })) }],
+  });
+  const heads = () => within(panel()).getAllByTestId("grid-head-chance").map((h) => h.textContent);
+
+  it("Série B: título, rodadas que faltam, três cartões e as colunas ACESSO · PO+ · CAI", async () => {
+    state.prog[72] = prog(72, table());
+    renderAt();
+    await screen.findByTestId("table-cards");
+    expect(within(panel()).getByText("tabela.title")).toBeTruthy();
+    expect(within(panel()).getByTestId("table-subtitle").textContent).toContain('tabela.left:{"count":1}');
+    expect(within(panel()).getByTestId("table-subtitle").textContent).toContain('tabela.highlight:{"club":"Vila Nova"}');
+    expect(within(panel()).getAllByTestId("table-card-chance").map((c) => c.textContent)).toEqual([
+      'tabela.card_access3%tabela.pos_two:{"a":1,"b":2}',
+      'tabela.card_better:{"zone":"tabela.card_playoff"}79%tabela.pos_upto:{"b":6}',
+      'tabela.card_drop0%tabela.pos_range:{"a":17,"b":20}',
+    ]);
+    expect(heads()).toEqual(["tabela.col_access", "PO+", "tabela.col_drop"]);
+    const mine = within(panel()).getAllByTestId("grid-row")[2];
+    expect(within(mine).getAllByTestId("cell-chance").map((c) => c.textContent)).toEqual(["3%", "79%", "–"]);
+    // queda a partir de 50% em vermelho
+    const last = within(panel()).getAllByTestId("grid-row")[19];
+    const drop = within(last).getAllByTestId("cell-chance")[2];
+    expect(drop.textContent).toBe(">99%");
+    expect(drop.className).toContain("text-hc-red");
+    expect(within(panel()).getByTestId("table-swipe").textContent).toBe("tabela.swipe");
+  });
+
+  it("as colunas de chance mudam conforme a liga", async () => {
+    const serieA = { ...serieB, leagueId: 71, leagueName: "Serie A" };
+    state.standings = { team: { id: 142 }, competitions: [serieA] };
+    state.prog[71] = prog(71, table());
+    renderAt("/clube/142?liga=71&temp=2026&aba=tabela");
+    await screen.findByTestId("table-cards");
+    expect(heads()).toEqual(["tabela.col_title", "LIB+", "SUL+", "tabela.col_drop"]);
+  });
+
+  it("liga sem regra escrita: faixas e colunas vêm da descrição da tabela", async () => {
+    const outra = { ...serieB, leagueId: 307, leagueName: "Pro League", country: "Saudi-Arabia", standings: table(12) };
+    state.standings = { team: { id: 142 }, competitions: [outra] };
+    state.prog[307] = prog(307, table(12), [
+      { label: "Promotion - AFC Champions League Elite", positions: [1, 2, 3] },
+      { label: "Relegation - Division 1", positions: [11, 12] },
+    ]);
+    renderAt("/clube/142?liga=307&temp=2026&aba=tabela");
+    await screen.findByTestId("table-cards");
+    expect(within(panel()).getAllByTestId("zone-head").map((h) => h.textContent)).toEqual(["AFC Champions League Elite", "tabela.neutral", "Rebaixamento"]);
+    expect(heads()).toEqual(["tabela.col_title", "UCL+", "tabela.col_drop"]);
+  });
+
+  it("liga sem cálculo de chances: só os números e o aviso", async () => {
+    renderAt();
+    await screen.findByTestId("table-no-chances");
+    expect(within(panel()).getByTestId("table-no-chances").textContent).toBe("chances.unsupported");
+    expect(within(panel()).queryAllByTestId("grid-head-chance")).toHaveLength(0);
+    expect(within(panel()).queryByTestId("table-cards")).toBeNull();
+    expect(within(panel()).getAllByTestId("grid-row")).toHaveLength(20);
+  });
 });

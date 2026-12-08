@@ -1584,6 +1584,24 @@
     "home": "Voltar ao início"
   },
   "tabela": {
-    "neutral": "Zona neutra"
+    "neutral": "Zona neutra",
+    "title": "Classificação",
+    "left_one": "Falta {{count}} rodada",
+    "left_other": "Faltam {{count}} rodadas",
+    "finished": "Pontos corridos encerrados",
+    "highlight": "chances do {{club}} em destaque",
+    "swipe": "Deslize para ver as chances →",
+    "col_title": "TÍTULO",
+    "col_access": "ACESSO",
+    "col_drop": "CAI",
+    "card_title": "Título",
+    "card_access": "Acesso direto",
+    "card_playoff": "Play-off",
+    "card_drop": "Rebaixamento",
+    "card_better": "{{zone}} ou melhor",
+    "pos_one": "{{a}}º",
+    "pos_two": "{{a}}º e {{b}}º",
+    "pos_range": "{{a}}º ao {{b}}º",
+    "pos_upto": "até o {{b}}º"
   }
 }

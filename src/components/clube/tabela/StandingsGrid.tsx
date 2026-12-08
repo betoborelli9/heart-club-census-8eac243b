@@ -2,12 +2,13 @@
  * [CAMINHO]: src/components/clube/tabela/StandingsGrid.tsx
  * [MÓDULO]: A tabela de classificação (visual novo): posição, escudo e nome parados à esquerda; números rolando para o lado
  * no celular; subtítulo colorido antes de cada faixa e barra de 3 px na cor dela; linha do clube aberto destacada.
+ * Depois dos números vêm as colunas de chance do campeonato (quando há cálculo).
  */
 import { Fragment } from "react";
 import { ClubLogo } from "@/components/ClubLogo";
 import { clubDisplayName } from "@/lib/display-names";
 import { useTranslationApp } from "@/hooks/useTranslationApp";
-import type { StandingRow, TableZone } from "@/lib/table-view";
+import { chanceCell, chanceValue, type ChanceColumn, type StandingRow, type TableZone } from "@/lib/table-view";
 import { cn } from "@/lib/utils";
 
 export type StatKey = "p" | "j" | "v" | "e" | "d" | "gp" | "gc" | "sg";
@@ -23,12 +24,29 @@ const statValue = (r: StandingRow, k: StatKey) => {
 
 const SURFACE = "#151517";
 
+/** Colunas de chance e os números de cada clube (id → distribuição de posição final; quem está no play-off, a chance de subir). */
+export type GridChances = {
+  columns: ChanceColumn[];
+  dist: Map<number, number[]>;
+  promotion: Map<number, number>;
+};
+
+/** Título curto de cada coluna: ACESSO · PO+ · CAI, TÍTULO · LIB+ · SUL+ · CAI… ("+" = soma as de cima). */
+export function columnTitle(columns: ChanceColumn[], column: ChanceColumn, t: (k: string) => string): string {
+  if (column.type === "title") return t("tabela.col_title");
+  if (column.type === "drop") return t("tabela.col_drop");
+  const short: Record<string, string> = { access: t("tabela.col_access"), playoff: "PO", lib: "LIB", sul: "SUL", ucl: "UCL", uel: "UEL", uecl: "UECL" };
+  const base = short[column.family] ?? column.name.slice(0, 5).toUpperCase();
+  return columns.indexOf(column) > 0 ? `${base}+` : base;
+}
+
 export default function StandingsGrid({
   rows,
   zones,
   teamId,
   highlight,
   stats = ALL_STATS,
+  chances,
   onOpenTeam,
 }: {
   rows: StandingRow[];
@@ -38,11 +56,13 @@ export default function StandingsGrid({
   /** Fundo da linha do clube (cor opaca). */
   highlight: string;
   stats?: StatKey[];
+  chances?: GridChances | null;
   onOpenTeam?: (teamId: number) => void;
 }) {
   const { t } = useTranslationApp();
   const zoneAt = (pos: number) => zones.find((z) => z.positions.includes(pos)) ?? null;
-  const columns = 1 + stats.length;
+  const chanceCols = chances?.columns ?? [];
+  const columns = 1 + stats.length + chanceCols.length;
   const head = "pb-2 pt-1 text-[12px] font-bold uppercase tracking-[.06em] text-hc-muted";
   const num = "h-12 px-1 text-center text-[15px] tabular-nums";
 
@@ -57,6 +77,11 @@ export default function StandingsGrid({
           {stats.map((k) => (
             <th key={k} className={cn(head, "min-w-[32px] px-1 text-center")} data-testid="grid-head-stat">
               {STAT_HEAD[k]}
+            </th>
+          ))}
+          {chanceCols.map((c) => (
+            <th key={c.key} className={cn(head, "min-w-[54px] px-1.5 text-right last:pr-3")} style={{ color: c.color }} title={c.name} data-testid="grid-head-chance">
+              {columnTitle(chanceCols, c, t)}
             </th>
           ))}
         </tr>
@@ -109,6 +134,22 @@ export default function StandingsGrid({
                     {statValue(r, k)}
                   </td>
                 ))}
+                {chanceCols.map((c) => {
+                  const dist = r.teamId ? chances!.dist.get(r.teamId) : undefined;
+                  const p = chanceValue(c, dist, r.teamId ? chances!.promotion.get(r.teamId) : undefined);
+                  const text = dist ? chanceCell(p) : "–";
+                  const danger = c.type === "drop" && p >= 0.5;
+                  return (
+                    <td
+                      key={c.key}
+                      className={cn(num, "border-b border-white/[.05] px-1.5 text-right font-bold last:pr-3", text === "–" ? "text-hc-off" : danger ? "text-hc-red" : "text-hc-text-2")}
+                      style={mine ? { background: bg } : undefined}
+                      data-testid="cell-chance"
+                    >
+                      {text}
+                    </td>
+                  );
+                })}
               </tr>
             </Fragment>
           );

@@ -1,7 +1,8 @@
 /**
  * [CAMINHO]: src/components/clube/tabela/ClubTable.tsx
  * [MÓDULO]: Aba "Tabela" da Página do clube (roteiro visual-novo/tabela). Botões das competições do clube em cima e, embaixo,
- * a classificação (pontos corridos ou o grupo do clube) ou a fase do mata-mata. Vale para qualquer campeonato do mundo.
+ * "Classificação" com as chances do clube em três cartões e a tabela (pontos corridos ou o grupo do clube) ou a fase do
+ * mata-mata. Os números das chances são os mesmos da aba Chances (league-prognosis). Vale para qualquer campeonato do mundo.
  */
 import { useNavigate } from "react-router-dom";
 import { ClubLogo } from "@/components/ClubLogo";
@@ -10,9 +11,13 @@ import { useTranslationApp } from "@/hooks/useTranslationApp";
 import { useLeaguePrognosis } from "@/hooks/useLeaguePrognosis";
 import type { ClubTables } from "@/hooks/useClubTables";
 import { roundLabel } from "@/lib/competition-phase";
-import { competitionName, competitionView, highlightBg, tableZones, type TableCompetition, type TableMatch } from "@/lib/table-view";
+import { chanceCards, chanceColumns, chanceValue, competitionName, competitionView, highlightBg, tableZones, type ChanceColumn, type TableCompetition, type TableMatch } from "@/lib/table-view";
+import { pctText } from "@/components/clube/ClubChances";
+import { playoffPromotion, type PlayoffSeries } from "@/components/clube/PlayoffSection";
+import PlayoffTable from "@/components/clube/PlayoffTable";
 import { cn } from "@/lib/utils";
-import StandingsGrid from "./StandingsGrid";
+import StandingsGrid, { type GridChances } from "./StandingsGrid";
+import ChanceCards from "./ChanceCards";
 
 /** Botões das competições do clube (a escolhida em branco, com a taça). */
 export function CompetitionChips({
@@ -83,12 +88,14 @@ function KnockoutCard({ match }: { match: TableMatch | null }) {
 
 export default function ClubTable({
   teamId,
+  teamName,
   primary,
   tables,
   comp,
   onSelectComp,
 }: {
   teamId: number;
+  teamName: string;
   /** Cor principal do clube (destaque da linha). */
   primary: string;
   tables: ClubTables;
@@ -100,7 +107,7 @@ export default function ClubTable({
   const navigate = useNavigate();
   const view = comp ? competitionView(comp, teamId) : null;
   // Faixas e chances do campeonato (cálculo pronto no servidor, compartilhado com a aba Chances)
-  const { data: prog } = useLeaguePrognosis<any>(comp?.leagueId, comp?.season, !!view && !view.knockout);
+  const { data: prog, error: progError } = useLeaguePrognosis<any>(comp?.leagueId, comp?.season, !!view && !view.knockout);
 
   if (tables.failed) return <p className="py-10 text-center text-[16px] text-hc-muted">{t("clube.error")}</p>;
   if (!tables.comps)
@@ -124,13 +131,56 @@ export default function ClubTable({
   const zones = view.notStarted ? [] : tableZones(comp.leagueId, view.rows.length, grp?.zones, language, t("tabela.neutral"));
   const openTeam = (id: number) => navigate(`/clube/${id}?liga=${comp.leagueId}&temp=${comp.season}&aba=tabela`);
 
+  // Chances: só com a tabela já em jogo e com o campeonato calculado pelo servidor
+  const teams: any[] = grp?.teams ?? [];
+  const me = teams.find((x) => x.id === teamId) ?? null;
+  const series: PlayoffSeries[] = grp?.playoff?.series ?? [];
+  const columns: ChanceColumn[] = me && !view.notStarted ? chanceColumns(zones, view.rows.length) : [];
+  const chances: GridChances | null = columns.length ? { columns, dist: new Map(teams.map((x) => [x.id, x.dist])), promotion: playoffPromotion(series) } : null;
+  const noChances = !view.knockout && sameLeague && (progError || (!!prog && !grp));
+  const left = me ? (me.remaining as number) : null;
+  const subtitle = [
+    left == null ? null : left > 0 ? t("tabela.left", { count: left }) : t("tabela.finished"),
+    chances ? t("tabela.highlight", { club: clubDisplayName(teamName) }) : null,
+  ]
+    .filter(Boolean)
+    .join(" · ");
+
+  const cards = chances && me
+    ? chanceCards(columns, me.position).map((c) => {
+        // quem está na disputa de acesso: a chance real de subir pelo play-off, no lugar do "acesso direto"
+        const promo = c.type === "up" && c.family === "access" ? chances.promotion.get(teamId) : undefined;
+        return { column: c, index: columns.indexOf(c), value: pctText(chanceValue(c, me.dist, promo)), viaPlayoff: promo != null };
+      })
+    : [];
+
   return (
     <div className="space-y-4" data-testid="club-table">
       <CompetitionChips comps={tables.comps} selected={comp.leagueId} onSelect={onSelectComp} className="lg:hidden" />
 
-      {view.live && (
-        <p className="flex items-center gap-2 text-[13px] font-bold uppercase tracking-[.08em] text-red-500" data-testid="table-live">
-          <span className="hc-blink inline-block h-2 w-2 rounded-full bg-red-500" /> {t("competitions.live")}
+      <div data-testid="table-header">
+        {view.live && (
+          <p className="mb-1 flex items-center gap-2 text-[13px] font-bold uppercase tracking-[.08em] text-red-500" data-testid="table-live">
+            <span className="hc-blink inline-block h-2 w-2 rounded-full bg-red-500" /> {t("competitions.live")}
+          </p>
+        )}
+        <h2 className="font-display text-[40px] font-extrabold uppercase leading-none">{t("tabela.title")}</h2>
+        {subtitle && (
+          <p className="mt-1 text-[15px] leading-snug text-hc-muted" data-testid="table-subtitle">
+            {subtitle}
+          </p>
+        )}
+      </div>
+
+      {cards.length > 0 && <ChanceCards cards={cards} />}
+
+      {series.length > 0 && !view.knockout && (
+        <PlayoffTable series={series} teams={teams} meTeamId={teamId} onOpenTeam={openTeam} />
+      )}
+
+      {noChances && (
+        <p className="rounded-card border border-white/[.07] bg-hc-surface p-4 text-[15px] text-hc-text-2" data-testid="table-no-chances">
+          {t("chances.unsupported")}
         </p>
       )}
 
@@ -144,8 +194,13 @@ export default function ClubTable({
             </p>
           )}
           {view.group && <p className="px-3 pb-2 text-[13px] font-bold uppercase tracking-[.08em] text-hc-muted" data-testid="my-group">{view.group}</p>}
+          {chances && (
+            <p className="px-3 pb-1 text-right text-[13px] text-hc-muted lg:hidden" data-testid="table-swipe">
+              {t("tabela.swipe")}
+            </p>
+          )}
           <div className="no-scrollbar overflow-x-auto" data-testid="table-scroll">
-            <StandingsGrid rows={view.rows} zones={zones} teamId={teamId} highlight={highlightBg(primary)} onOpenTeam={openTeam} />
+            <StandingsGrid rows={view.rows} zones={zones} teamId={teamId} highlight={highlightBg(primary)} chances={chances} onOpenTeam={openTeam} />
           </div>
         </section>
       )}

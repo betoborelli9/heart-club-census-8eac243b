@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from "vitest";
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {} }));
 
 import { LEAGUE_RULES } from "@/data/leagueRules";
-import { competitionName, competitionView, highlightBg, tableZones, zoneKind, type StandingRow, type TableCompetition } from "./table-view";
+import { chanceCards, chanceCell, chanceColumns, chanceValue, competitionName, competitionView, highlightBg, tableZones, zoneKind, type StandingRow, type TableCompetition } from "./table-view";
 
 const rows = (n: number, extra: (i: number) => Partial<StandingRow> = () => ({})): StandingRow[] =>
   Array.from({ length: n }, (_, i) => ({ position: i + 1, teamId: 100 + i, name: `Time ${i + 1}`, points: 60 - i, played: 20, ...extra(i) }));
@@ -117,5 +117,49 @@ describe("o que mostrar de cada competição", () => {
     expect(highlightBg("#E30613")).toBe("#3e1216");
     expect(highlightBg("#000000")).not.toBe("#151517");
     expect(highlightBg(null)).toMatch(/^#[0-9a-f]{6}$/);
+  });
+});
+
+describe("colunas de chance", () => {
+  const cols = (leagueId: number, total = 20, api: { label: string; positions: number[] }[] = []) => chanceColumns(tableZones(leagueId, total, api, "pt", "n"), total);
+  const shape = (c: ReturnType<typeof cols>) => c.map((x) => [x.type, x.family, x.positions[0], x.positions[x.positions.length - 1]]);
+
+  it("Série B: ACESSO · PO+ · CAI", () => {
+    expect(shape(cols(72))).toEqual([["up", "access", 1, 2], ["up", "playoff", 1, 6], ["drop", "drop", 17, 20]]);
+  });
+
+  it("Série A: TÍTULO · LIB+ (grupos ou pré) · SUL+ · CAI", () => {
+    expect(shape(cols(71))).toEqual([["title", "title", 1, 1], ["up", "lib", 1, 6], ["up", "sul", 1, 12], ["drop", "drop", 17, 20]]);
+  });
+
+  it("outras ligas: as colunas seguem as faixas da própria tabela", () => {
+    expect(shape(cols(39))).toEqual([["title", "title", 1, 1], ["up", "ucl", 1, 4], ["up", "uel", 1, 5], ["up", "uecl", 1, 6], ["drop", "drop", 18, 20]]);
+    expect(shape(cols(999, 12, [{ label: "Promotion - Goiano (Play Offs: Quarter-finals)", positions: [1, 2, 3, 4, 5, 6, 7, 8] }, { label: "Relegation - Goiano 2", positions: [11, 12] }]))).toEqual([
+      ["up", "playoff", 1, 8],
+      ["drop", "drop", 11, 12],
+    ]);
+    expect(cols(999, 12)).toEqual([]);
+  });
+
+  it("cada coluna soma as de cima; quem está no play-off leva a chance real na coluna ACESSO", () => {
+    const [access, po, drop] = cols(72);
+    const dist = [0.01, 0.02, 0.4, 0.2, 0.1, 0.06, 0.21, ...Array(13).fill(0)];
+    expect(chanceValue(access, dist)).toBeCloseTo(0.03);
+    expect(chanceValue(po, dist)).toBeCloseTo(0.79);
+    expect(chanceValue(drop, dist)).toBe(0);
+    expect(chanceValue(access, dist, 0.61)).toBe(0.61);
+    expect(chanceValue(po, dist, 0.61)).toBeCloseTo(0.79);
+  });
+
+  it("formato das células", () => {
+    expect([0, 0.004, 0.0099, 0.01, 0.5, 0.994, 0.995, 1].map(chanceCell)).toEqual(["–", "–", "–", "1%", "50%", "99%", ">99%", ">99%"]);
+  });
+
+  it("três cartões: o do meio acompanha a posição do clube", () => {
+    const a = cols(71);
+    expect(chanceCards(a, 3).map((c) => c.family)).toEqual(["title", "lib", "drop"]);
+    expect(chanceCards(a, 10).map((c) => c.family)).toEqual(["title", "sul", "drop"]);
+    expect(chanceCards(a, 19).map((c) => c.family)).toEqual(["title", "sul", "drop"]);
+    expect(chanceCards(cols(72), 3).map((c) => c.family)).toEqual(["access", "playoff", "drop"]);
   });
 });

@@ -1584,6 +1584,24 @@
     "home": "Volver al inicio"
   },
   "tabela": {
-    "neutral": "Zona media"
+    "neutral": "Zona media",
+    "title": "Clasificación",
+    "left_one": "Falta {{count}} jornada",
+    "left_other": "Faltan {{count}} jornadas",
+    "finished": "Fase regular terminada",
+    "highlight": "probabilidades del {{club}} destacadas",
+    "swipe": "Desliza para ver las probabilidades →",
+    "col_title": "TÍTULO",
+    "col_access": "ASC",
+    "col_drop": "DESC",
+    "card_title": "Título",
+    "card_access": "Ascenso directo",
+    "card_playoff": "Play-off",
+    "card_drop": "Descenso",
+    "card_better": "{{zone}} o mejor",
+    "pos_one": "{{a}}º",
+    "pos_two": "{{a}}º y {{b}}º",
+    "pos_range": "{{a}}º al {{b}}º",
+    "pos_upto": "hasta el {{b}}º"
   }
 }

@@ -1584,6 +1584,24 @@
     "home": "Back to home"
   },
   "tabela": {
-    "neutral": "Mid-table"
+    "neutral": "Mid-table",
+    "title": "Standings",
+    "left_one": "{{count}} round left",
+    "left_other": "{{count}} rounds left",
+    "finished": "League stage finished",
+    "highlight": "{{club}}'s chances highlighted",
+    "swipe": "Swipe to see the chances →",
+    "col_title": "TITLE",
+    "col_access": "UP",
+    "col_drop": "DOWN",
+    "card_title": "Title",
+    "card_access": "Direct promotion",
+    "card_playoff": "Play-off",
+    "card_drop": "Relegation",
+    "card_better": "{{zone}} or better",
+    "pos_one": "Position {{a}}",
+    "pos_two": "Positions {{a}} and {{b}}",
+    "pos_range": "Positions {{a}} to {{b}}",
+    "pos_upto": "Top {{b}}"
   }
 }
