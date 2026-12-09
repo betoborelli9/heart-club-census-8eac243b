@@ -69,7 +69,8 @@ const Dashboard = () => {
   // Só exibição e só nesta página: o voto (coração) e o clube das outras telas não mudam.
   const [sympView, setSympView] = useState<{ name: string; apiId: number | null } | null>(null);
   const [viewedLogo, setViewedLogo] = useState<string | null>(null);
-  const [viewedClubMeta, setViewedClubMeta] = useState<{
+  const [clubMeta, setViewedClubMeta] = useState<{
+    club: string;
     apiId: string | null;
     cidade: string | null;
     pais: string | null;
@@ -160,6 +161,7 @@ const Dashboard = () => {
         setViewedClubMeta(
           data
             ? {
+                club: shownName,
                 apiId: data.api_id ?? null,
                 cidade: data.cidade ?? null,
                 pais: data.pais ?? null,
@@ -191,27 +193,29 @@ const Dashboard = () => {
   const effectiveHeartName = isMasterAdmin ? viewedClubName : viewingSymp ? sympView!.name : heartClubName;
   const effectiveHeartData = isMasterAdmin ? viewedClubData : heartClubData;
   const effectiveHeartTheme = isMasterAdmin ? viewedTheme : heartTheme;
-  const masterTeamIdOverride =
-    (isMasterAdmin && !isViewingHeart) || simActive
-      ? viewedClubMeta?.apiId
-        ? Number(viewedClubMeta.apiId)
-        : undefined
-      : undefined;
+  // dados do cadastro só valem se forem do clube que está na tela
+  const viewedClubMeta = clubMeta && clubMeta.club === effectiveHeartName ? clubMeta : null;
   const handleClearMasterPreview = () => {
     if (isMasterAdmin && heartClubName) handlePickClub(heartClubName);
   };
 
   // Visual novo: cores oficiais, escudo, apelido, estádio do time mostrado
   const team = useTeamPalette(effectiveHeartName);
-  const sympTeamId = viewingSymp ? sympView!.apiId || team.apiId || (viewedClubMeta?.apiId ? Number(viewedClubMeta.apiId) : null) : null;
+  // Clube diferente do voto (consulta do Master, simpatia ou teste): usa SÓ o número dele (o da busca vem primeiro).
+  // Sem número, fica sem jogo; nunca cai no time do coração.
+  const otherClub = simActive || viewingSymp || (isMasterAdmin && !isViewingHeart);
+  const otherTeamId = otherClub
+    ? (viewingSymp ? sympView!.apiId : viewedClubId) || team.apiId || (viewedClubMeta?.apiId ? Number(viewedClubMeta.apiId) : null)
+    : null;
   const { isPartner } = usePartnerStatus();
-  const fx = useHeartClubFixture(user?.id, masterTeamIdOverride ?? sympTeamId ?? undefined);
+  const fixture = useHeartClubFixture(otherClub ? undefined : user?.id, otherTeamId);
+  const fx = { ...fixture, loading: fixture.loading || (otherClub && !otherTeamId && !team.loaded) };
   const rivalsData = useRivals(effectiveHeartName);
   const rank = useClubRank(effectiveHeartName);
   const showNumbers = useVoteNumbers();
   const { openClub, busy: openingClub } = useOpenClub();
   // Ficha do clube: competições em andamento do clube mostrado
-  const fichaComps = useClubCompetitions(team.loaded ? effectiveHeartName || null : null, team.apiId);
+  const fichaComps = useClubCompetitions(team.loaded ? effectiveHeartName || null : null, otherTeamId ?? team.apiId);
 
   if (!isAuthReady || isLoading || (!profile && !isMasterAdmin))
     return (
@@ -350,6 +354,7 @@ const Dashboard = () => {
             />
             <TabelaCard
               clubName={bannerName}
+              ready={team.loaded || !!fx.teamId}
               teamId={fx.teamId ?? team.apiId}
               opponent={opponent ? { name: opponent.name, teamId: opponent.id } : null}
               firstGameDate={upcoming?.date ?? null}

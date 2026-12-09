@@ -48,7 +48,10 @@ export function TabelaCard({
   firstGameDate,
   firstGame,
   rivals,
+  ready = true,
 }: {
+  /** false = o número do clube ainda está sendo descoberto: espera, para não consultar duas vezes. */
+  ready?: boolean;
   clubName: string;
   teamId?: number | null;
   opponent?: { name: string; teamId?: number | null } | null;
@@ -58,24 +61,27 @@ export function TabelaCard({
 }) {
   const { t, language } = useTranslationApp();
   const { openClub } = useOpenClub();
-  const [comp, setComp] = useState<Comp | null>(null);
+  const key = `${clubName}|${teamId ?? ""}`;
+  const [loaded, setLoaded] = useState<{ key: string; comp: Comp | null }>({ key: "", comp: null });
+  // Só vale a tabela buscada para ESTE clube.
+  const comp = loaded.key === key ? loaded.comp : null;
 
   useEffect(() => {
-    if (!clubName) return;
+    if (!clubName || !ready) return;
     let off = false;
     void (async () => {
       try {
         const { data } = await supabase.functions.invoke("league-standings", { body: teamId ? { clubName, teamId } : { clubName } });
         const c = pickMainCompetition((((data as any)?.competitions || []) as Comp[]).filter((x) => (x.standings?.length ?? 0) > 0));
-        if (!off) setComp(c && c.standings?.length ? c : null);
+        if (!off) setLoaded({ key, comp: c && c.standings?.length ? c : null });
       } catch {
-        if (!off) setComp(null);
+        if (!off) setLoaded({ key, comp: null });
       }
     })();
     return () => {
       off = true;
     };
-  }, [clubName, teamId]);
+  }, [clubName, teamId, ready]);
 
   if (!comp) return null;
   const rows = radarRows(comp.standings, { mine: { name: clubName, teamId }, opponent, rivals });

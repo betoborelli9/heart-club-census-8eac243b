@@ -34,6 +34,9 @@ export function useRivals(clubName?: string | null) {
 
   useEffect(() => {
     let cancelled = false;
+    // Trocou o clube: some a lista do anterior.
+    setRivals([]);
+    setOwnVotes(0);
 
     const fetchRivals = async () => {
       if (!clubName) {

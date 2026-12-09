@@ -71,6 +71,8 @@ export function useClubCompetitions(clubName: string | null, teamId?: number | n
   const [competitions, setCompetitions] = useState<Competition[]>([]);
   const [loading, setLoading] = useState(!!clubName);
   const [failed, setFailed] = useState(false);
+  const key = `${clubName ?? ""}|${teamId ?? ""}`;
+  const [loadedKey, setLoadedKey] = useState("");
 
   useEffect(() => {
     let alive = true;
@@ -88,10 +90,14 @@ export function useClubCompetitions(clubName: string | null, teamId?: number | n
         if (!alive) return;
         setTeam(r.team);
         setCompetitions(r.competitions);
+        setLoadedKey(key);
         setLoading(false);
       },
       () => {
         if (!alive) return;
+        setTeam(null);
+        setCompetitions([]);
+        setLoadedKey(key);
         setFailed(true);
         setLoading(false);
       },
@@ -101,6 +107,8 @@ export function useClubCompetitions(clubName: string | null, teamId?: number | n
     };
   }, [clubName, teamId]);
 
+  // Trocou o clube: os campeonatos do anterior não aparecem enquanto o novo carrega.
+  if (clubName && loadedKey !== key) return { team: null, competitions: [] as Competition[], loading: true, failed: false };
   return { team, competitions, loading, failed };
 }
 

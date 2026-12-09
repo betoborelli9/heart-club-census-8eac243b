@@ -41,15 +41,15 @@ const hashHex = (v: unknown): string => {
 
 export function useTeamPalette(clubName?: string | null): TeamInfo {
   const key = (clubName || "").trim().toLowerCase();
-  const [info, setInfo] = useState<TeamInfo>(key && cache.has(key) ? cache.get(key)! : EMPTY);
+  const [state, setState] = useState<{ key: string; info: TeamInfo }>({ key, info: (key && cache.get(key)) || EMPTY });
 
   useEffect(() => {
     if (!key) {
-      setInfo(EMPTY);
+      setState({ key, info: EMPTY });
       return;
     }
     if (cache.has(key)) {
-      setInfo(cache.get(key)!);
+      setState({ key, info: cache.get(key)! });
       return;
     }
     let off = false;
@@ -133,14 +133,15 @@ export function useTeamPalette(clubName?: string | null): TeamInfo {
         /* sem cadastro: laranja do Heart Club */
       }
       cache.set(key, next);
-      if (!off) setInfo(next);
+      if (!off) setState({ key, info: next });
     })();
     return () => {
       off = true;
     };
   }, [key, clubName]);
 
-  return info;
+  // Trocou o clube: enquanto o novo não chega, vale o guardado dele ou "carregando" — nunca o anterior.
+  return state.key === key ? state.info : (key && cache.get(key)) || EMPTY;
 }
 
 /** Só para testes. */
