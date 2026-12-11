@@ -210,7 +210,7 @@ const ClubBanner = ({
       onClick={onClick ?? (() => navigate(path))}
       className={`flex items-center gap-2 px-4 py-2.5 rounded-xl transition-all duration-300 text-[10px] font-black uppercase italic ${
         variant === "success"
-          ? "bg-hc-orange text-white animate-pulse shadow-[0_0_15px_rgba(255,107,0,0.6)]"
+          ? "bg-green-600 text-white animate-pulse shadow-[0_0_15px_rgb(var(--cor-green-500)/0.6)]"
           : variant === "danger"
             ? "bg-red-600 text-white animate-pulse"
             : variant === "orange"
@@ -322,7 +322,7 @@ const ClubBanner = ({
               MÓDULO DE SEGURANÇA: LINKS EXCLUSIVOS MASTER ADMIN
              ═══════════════════════════════════════════════════════════ */}
           {IS_MASTER && (
-            <>
+            <span className="cores-admin contents">
               <NavItem icon={Vote} label={t("club_banner.nav.voting")} path="/entrar?sim=1" variant="orange" />
               <NavItem icon={FlaskConical} label={t("club_banner.nav.test_club")} path="/admin/votos-ficticios" variant="orange" />
               <NavItem
@@ -332,7 +332,7 @@ const ClubBanner = ({
                 variant={hasNewVotes ? "success" : "danger"}
                 onClick={handleOpenMasterPanel}
               />
-            </>
+            </span>
           )}
         </nav>
 

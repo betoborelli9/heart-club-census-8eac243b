@@ -3,6 +3,7 @@
  * [MÓDULO]: Pacote de alertas do Master Admin no topo do Dashboard (API-Football + Supabase,
  * Lovable, termômetros do banco). Só é montado quando o usuário é o Master (ver Dashboard.tsx);
  * o banco também recusa qualquer outra pessoa nas RPCs usadas aqui.
+ * Os quadros ficam dentro de .cores-admin: verde/amarelo/vermelho nos indicativos (só o master vê; ver src/styles/cores-admin.css).
  * Cada alerta fica isolado: se um deles der erro ao desenhar, some sozinho e NUNCA derruba o Dashboard.
  */
 import { Component, type ReactNode } from "react";
@@ -27,7 +28,7 @@ class Isolated extends Component<{ children: ReactNode }, { failed: boolean }> {
 
 export default function MasterAlerts() {
   return (
-    <>
+    <div className="cores-admin contents" data-testid="master-alerts">
       <Isolated>
         <MasterVoteTotal />
       </Isolated>
@@ -43,6 +44,6 @@ export default function MasterAlerts() {
       <Isolated>
         <DbHealthThermometers />
       </Isolated>
-    </>
+    </div>
   );
 }

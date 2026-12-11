@@ -1,0 +1,45 @@
+/*
+ * CORES POR PÚBLICO (ordem do dono, 08/12 e 10/12/2026)
+ * - Torcedor comum: nada na cor de um rival. As classes verde/vermelho/azul/amarelo (text-green-400, bg-red-600…)
+ *   pintam laranja, branco ou cinza (valores em :root abaixo). Trava: src/lib/rival-colors.test.ts.
+ * - Administrador master: nos quadros e telas que só ele vê (classe .cores-admin), os indicativos voltam às cores
+ *   originais (verde = ok, amarelo = atenção, vermelho = problema).
+ * Os números são canais R G B usados por tailwind.config.ts como rgb(var(--cor-...) / alfa).
+ */
+:root {
+  --cor-green-50: 250 250 250; --cor-green-100: 244 244 245; --cor-green-200: 244 244 245; --cor-green-300: 228 228 231; --cor-green-400: 228 228 231; --cor-green-500: 161 161 170; --cor-green-600: 82 82 91; --cor-green-700: 63 63 70; --cor-green-800: 39 39 42; --cor-green-900: 24 24 27; --cor-green-950: 9 9 11;
+  --cor-emerald-50: 250 250 250; --cor-emerald-100: 244 244 245; --cor-emerald-200: 244 244 245; --cor-emerald-300: 228 228 231; --cor-emerald-400: 228 228 231; --cor-emerald-500: 161 161 170; --cor-emerald-600: 82 82 91; --cor-emerald-700: 63 63 70; --cor-emerald-800: 39 39 42; --cor-emerald-900: 24 24 27; --cor-emerald-950: 9 9 11;
+  --cor-lime-50: 250 250 250; --cor-lime-100: 244 244 245; --cor-lime-200: 244 244 245; --cor-lime-300: 228 228 231; --cor-lime-400: 228 228 231; --cor-lime-500: 161 161 170; --cor-lime-600: 82 82 91; --cor-lime-700: 63 63 70; --cor-lime-800: 39 39 42; --cor-lime-900: 24 24 27; --cor-lime-950: 9 9 11;
+  --cor-teal-50: 250 250 250; --cor-teal-100: 244 244 245; --cor-teal-200: 244 244 245; --cor-teal-300: 228 228 231; --cor-teal-400: 228 228 231; --cor-teal-500: 161 161 170; --cor-teal-600: 82 82 91; --cor-teal-700: 63 63 70; --cor-teal-800: 39 39 42; --cor-teal-900: 24 24 27; --cor-teal-950: 9 9 11;
+  --cor-cyan-50: 250 250 250; --cor-cyan-100: 244 244 245; --cor-cyan-200: 244 244 245; --cor-cyan-300: 228 228 231; --cor-cyan-400: 228 228 231; --cor-cyan-500: 161 161 170; --cor-cyan-600: 82 82 91; --cor-cyan-700: 63 63 70; --cor-cyan-800: 39 39 42; --cor-cyan-900: 24 24 27; --cor-cyan-950: 9 9 11;
+  --cor-sky-50: 250 250 250; --cor-sky-100: 244 244 245; --cor-sky-200: 244 244 245; --cor-sky-300: 228 228 231; --cor-sky-400: 228 228 231; --cor-sky-500: 161 161 170; --cor-sky-600: 82 82 91; --cor-sky-700: 63 63 70; --cor-sky-800: 39 39 42; --cor-sky-900: 24 24 27; --cor-sky-950: 9 9 11;
+  --cor-blue-50: 250 250 250; --cor-blue-100: 244 244 245; --cor-blue-200: 244 244 245; --cor-blue-300: 228 228 231; --cor-blue-400: 228 228 231; --cor-blue-500: 161 161 170; --cor-blue-600: 82 82 91; --cor-blue-700: 63 63 70; --cor-blue-800: 39 39 42; --cor-blue-900: 24 24 27; --cor-blue-950: 9 9 11;
+  --cor-indigo-50: 250 250 250; --cor-indigo-100: 244 244 245; --cor-indigo-200: 244 244 245; --cor-indigo-300: 228 228 231; --cor-indigo-400: 228 228 231; --cor-indigo-500: 161 161 170; --cor-indigo-600: 82 82 91; --cor-indigo-700: 63 63 70; --cor-indigo-800: 39 39 42; --cor-indigo-900: 24 24 27; --cor-indigo-950: 9 9 11;
+  --cor-red-50: 255 244 236; --cor-red-100: 255 230 211; --cor-red-200: 255 208 171; --cor-red-300: 255 179 122; --cor-red-400: 255 138 61; --cor-red-500: 255 107 0; --cor-red-600: 232 95 0; --cor-red-700: 184 74 0; --cor-red-800: 138 63 13; --cor-red-900: 107 50 16; --cor-red-950: 58 36 20;
+  --cor-rose-50: 255 244 236; --cor-rose-100: 255 230 211; --cor-rose-200: 255 208 171; --cor-rose-300: 255 179 122; --cor-rose-400: 255 138 61; --cor-rose-500: 255 107 0; --cor-rose-600: 232 95 0; --cor-rose-700: 184 74 0; --cor-rose-800: 138 63 13; --cor-rose-900: 107 50 16; --cor-rose-950: 58 36 20;
+  --cor-pink-50: 255 244 236; --cor-pink-100: 255 230 211; --cor-pink-200: 255 208 171; --cor-pink-300: 255 179 122; --cor-pink-400: 255 138 61; --cor-pink-500: 255 107 0; --cor-pink-600: 232 95 0; --cor-pink-700: 184 74 0; --cor-pink-800: 138 63 13; --cor-pink-900: 107 50 16; --cor-pink-950: 58 36 20;
+  --cor-amber-50: 255 247 240; --cor-amber-100: 255 234 219; --cor-amber-200: 255 217 189; --cor-amber-300: 255 197 156; --cor-amber-400: 255 179 122; --cor-amber-500: 255 145 71; --cor-amber-600: 232 122 46; --cor-amber-700: 184 94 32; --cor-amber-800: 138 74 30; --cor-amber-900: 107 58 26; --cor-amber-950: 58 36 20;
+  --cor-yellow-50: 255 247 240; --cor-yellow-100: 255 234 219; --cor-yellow-200: 255 217 189; --cor-yellow-300: 255 197 156; --cor-yellow-400: 255 179 122; --cor-yellow-500: 255 145 71; --cor-yellow-600: 232 122 46; --cor-yellow-700: 184 94 32; --cor-yellow-800: 138 74 30; --cor-yellow-900: 107 58 26; --cor-yellow-950: 58 36 20;
+}
+
+:root.cores-admin,
+.cores-admin {
+  --cor-green-50: 240 253 244; --cor-green-100: 220 252 231; --cor-green-200: 187 247 208; --cor-green-300: 134 239 172; --cor-green-400: 74 222 128; --cor-green-500: 34 197 94; --cor-green-600: 22 163 74; --cor-green-700: 21 128 61; --cor-green-800: 22 101 52; --cor-green-900: 20 83 45; --cor-green-950: 5 46 22;
+  --cor-emerald-50: 236 253 245; --cor-emerald-100: 209 250 229; --cor-emerald-200: 167 243 208; --cor-emerald-300: 110 231 183; --cor-emerald-400: 52 211 153; --cor-emerald-500: 16 185 129; --cor-emerald-600: 5 150 105; --cor-emerald-700: 4 120 87; --cor-emerald-800: 6 95 70; --cor-emerald-900: 6 78 59; --cor-emerald-950: 2 44 34;
+  --cor-lime-50: 247 254 231; --cor-lime-100: 236 252 203; --cor-lime-200: 217 249 157; --cor-lime-300: 190 242 100; --cor-lime-400: 163 230 53; --cor-lime-500: 132 204 22; --cor-lime-600: 101 163 13; --cor-lime-700: 77 124 15; --cor-lime-800: 63 98 18; --cor-lime-900: 54 83 20; --cor-lime-950: 26 46 5;
+  --cor-teal-50: 240 253 250; --cor-teal-100: 204 251 241; --cor-teal-200: 153 246 228; --cor-teal-300: 94 234 212; --cor-teal-400: 45 212 191; --cor-teal-500: 20 184 166; --cor-teal-600: 13 148 136; --cor-teal-700: 15 118 110; --cor-teal-800: 17 94 89; --cor-teal-900: 19 78 74; --cor-teal-950: 4 47 46;
+  --cor-cyan-50: 236 254 255; --cor-cyan-100: 207 250 254; --cor-cyan-200: 165 243 252; --cor-cyan-300: 103 232 249; --cor-cyan-400: 34 211 238; --cor-cyan-500: 6 182 212; --cor-cyan-600: 8 145 178; --cor-cyan-700: 14 116 144; --cor-cyan-800: 21 94 117; --cor-cyan-900: 22 78 99; --cor-cyan-950: 8 51 68;
+  --cor-sky-50: 240 249 255; --cor-sky-100: 224 242 254; --cor-sky-200: 186 230 253; --cor-sky-300: 125 211 252; --cor-sky-400: 56 189 248; --cor-sky-500: 14 165 233; --cor-sky-600: 2 132 199; --cor-sky-700: 3 105 161; --cor-sky-800: 7 89 133; --cor-sky-900: 12 74 110; --cor-sky-950: 8 47 73;
+  --cor-blue-50: 239 246 255; --cor-blue-100: 219 234 254; --cor-blue-200: 191 219 254; --cor-blue-300: 147 197 253; --cor-blue-400: 96 165 250; --cor-blue-500: 59 130 246; --cor-blue-600: 37 99 235; --cor-blue-700: 29 78 216; --cor-blue-800: 30 64 175; --cor-blue-900: 30 58 138; --cor-blue-950: 23 37 84;
+  --cor-indigo-50: 238 242 255; --cor-indigo-100: 224 231 255; --cor-indigo-200: 199 210 254; --cor-indigo-300: 165 180 252; --cor-indigo-400: 129 140 248; --cor-indigo-500: 99 102 241; --cor-indigo-600: 79 70 229; --cor-indigo-700: 67 56 202; --cor-indigo-800: 55 48 163; --cor-indigo-900: 49 46 129; --cor-indigo-950: 30 27 75;
+  --cor-red-50: 254 242 242; --cor-red-100: 254 226 226; --cor-red-200: 254 202 202; --cor-red-300: 252 165 165; --cor-red-400: 248 113 113; --cor-red-500: 239 68 68; --cor-red-600: 220 38 38; --cor-red-700: 185 28 28; --cor-red-800: 153 27 27; --cor-red-900: 127 29 29; --cor-red-950: 69 10 10;
+  --cor-rose-50: 255 241 242; --cor-rose-100: 255 228 230; --cor-rose-200: 254 205 211; --cor-rose-300: 253 164 175; --cor-rose-400: 251 113 133; --cor-rose-500: 244 63 94; --cor-rose-600: 225 29 72; --cor-rose-700: 190 18 60; --cor-rose-800: 159 18 57; --cor-rose-900: 136 19 55; --cor-rose-950: 76 5 25;
+  --cor-pink-50: 253 242 248; --cor-pink-100: 252 231 243; --cor-pink-200: 251 207 232; --cor-pink-300: 249 168 212; --cor-pink-400: 244 114 182; --cor-pink-500: 236 72 153; --cor-pink-600: 219 39 119; --cor-pink-700: 190 24 93; --cor-pink-800: 157 23 77; --cor-pink-900: 131 24 67; --cor-pink-950: 80 7 36;
+  --cor-amber-50: 255 251 235; --cor-amber-100: 254 243 199; --cor-amber-200: 253 230 138; --cor-amber-300: 252 211 77; --cor-amber-400: 251 191 36; --cor-amber-500: 245 158 11; --cor-amber-600: 217 119 6; --cor-amber-700: 180 83 9; --cor-amber-800: 146 64 14; --cor-amber-900: 120 53 15; --cor-amber-950: 69 26 3;
+  --cor-yellow-50: 254 252 232; --cor-yellow-100: 254 249 195; --cor-yellow-200: 254 240 138; --cor-yellow-300: 253 224 71; --cor-yellow-400: 250 204 21; --cor-yellow-500: 234 179 8; --cor-yellow-600: 202 138 4; --cor-yellow-700: 161 98 7; --cor-yellow-800: 133 77 14; --cor-yellow-900: 113 63 18; --cor-yellow-950: 66 32 6;
+  --hc-success: #22C55E;
+  --hc-success-bg: #0F1F16;
+  --hc-success-line: rgba(34,197,94,.35);
+  --hc-success-text: #BBF7D0;
+  --destructive: 0 62.8% 50%;
+}

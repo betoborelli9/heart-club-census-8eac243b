@@ -23,6 +23,7 @@ import { ViewedClubProvider } from "@/contexts/ViewedClubContext";
 import FeedbackWidget from "@/components/FeedbackWidget";
 import UpdateBanner from "@/components/UpdateBanner";
 import ScrollToTop from "@/components/ScrollToTop";
+import AdminColorScope from "@/components/AdminColorScope";
 // Aviso "Instalar App" DESLIGADO a pedido do Beto (08/10/2026): só volta quando o app Android estiver público.
 // Para religar: reimportar InstallAppButton de "@/components/InstallAppButton" e renderizar <InstallAppButton /> abaixo do FeedbackWidget.
 import AppNavBar from "@/components/AppNavBar";
@@ -179,6 +180,7 @@ const App = () => (
         <Sonner />
         <BrowserRouter>
           <ScrollToTop />
+          <AdminColorScope />
           <AccessTracker />
           <GlobalHeader />
           <Suspense fallback={<RouteFallback />}>

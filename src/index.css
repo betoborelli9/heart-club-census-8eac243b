@@ -1,6 +1,7 @@
 /* Design novo Heart Club: tokens e movimento (fonte única). Fontes Barlow Condensed + Inter carregadas no index.html */
 @import "./styles/hc-tokens.css";
 @import "./styles/hc-motion.css";
+@import "./styles/cores-admin.css";
 
 @tailwind base;
 @tailwind components;

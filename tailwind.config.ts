@@ -1,11 +1,10 @@
 import type { Config } from "tailwindcss";
 
-// REGRA DO DONO: nada no app pode aparecer na cor de um rival (verde no Vila Nova, vermelho no Goiás ou no Grêmio…).
-// Por isso as classes de cor viram laranja (a cor do Heart Club), branco ou cinza, no site inteiro e para qualquer torcedor.
-const shades = (v: string) => Object.fromEntries([50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950].map((k, i) => [k, v.split(" ")[i]]));
-const NEUTRO = shades("#fafafa #f4f4f5 #f4f4f5 #e4e4e7 #e4e4e7 #a1a1aa #52525b #3f3f46 #27272a #18181b #09090b");
-const LARANJA = shades("#fff4ec #ffe6d3 #ffd0ab #ffb37a #ff8a3d #ff6b00 #e85f00 #b84a00 #8a3f0d #6b3210 #3a2414");
-const LARANJA_CLARO = shades("#fff7f0 #ffeadb #ffd9bd #ffc59c #ffb37a #ff9147 #e87a2e #b85e20 #8a4a1e #6b3a1a #3a2414");
+// REGRA DO DONO: para o torcedor comum nada pode aparecer na cor de um rival (verde no Vila Nova, vermelho no Goiás ou no Grêmio…).
+// As classes de cor verde/vermelho/azul/amarelo leem variáveis de src/styles/cores-admin.css: para o torcedor elas valem laranja
+// (a cor do Heart Club), branco ou cinza; dentro de .cores-admin (telas e quadros que só o master vê) voltam às cores originais.
+const SHADES = [50, 100, 200, 300, 400, 500, 600, 700, 800, 900, 950];
+const porPublico = (family: string) => Object.fromEntries(SHADES.map((k) => [k, `rgb(var(--cor-${family}-${k}) / <alpha-value>)`]));
 
 export default {
   darkMode: ["class"],
@@ -70,19 +69,19 @@ export default {
           border: "hsl(var(--sidebar-border))",
           ring: "hsl(var(--sidebar-ring))",
         },
-        green: NEUTRO,
-        emerald: NEUTRO,
-        lime: NEUTRO,
-        teal: NEUTRO,
-        cyan: NEUTRO,
-        sky: NEUTRO,
-        blue: NEUTRO,
-        indigo: NEUTRO,
-        red: LARANJA,
-        rose: LARANJA,
-        pink: LARANJA,
-        amber: LARANJA_CLARO,
-        yellow: LARANJA_CLARO,
+        green: porPublico("green"),
+        emerald: porPublico("emerald"),
+        lime: porPublico("lime"),
+        teal: porPublico("teal"),
+        cyan: porPublico("cyan"),
+        sky: porPublico("sky"),
+        blue: porPublico("blue"),
+        indigo: porPublico("indigo"),
+        red: porPublico("red"),
+        rose: porPublico("rose"),
+        pink: porPublico("pink"),
+        amber: porPublico("amber"),
+        yellow: porPublico("yellow"),
         orange: {
           DEFAULT: "hsl(24 100% 50%)",
           50: "hsl(30 100% 95%)",
