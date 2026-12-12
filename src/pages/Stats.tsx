@@ -431,7 +431,7 @@ const Stats = () => {
   ).filter((p) => p.level === "global" || p.level === "country" || (p.level === "state" && (userVote.estado || level === "state")) || (p.level === "city" && (userVote.cidade || level === "city")) || (p.level === "neighborhood" && (userVote.bairro || level === "neighborhood")));
 
   const pctOf = (v: number) => percentText(v, shownTotal);
-  const LIST_N = 9;
+  const LIST_N = 10;
   // posição com empate: quem tem os mesmos votos fica na mesma posição ("2 · empate", "2 · empate", depois 5)
   const rankOf = (i: number) => 1 + shown.filter((x) => x.votes > shown[i].votes).length;
   const tiedAt = (i: number) => shown.some((x, j) => j !== i && x.votes === shown[i].votes);

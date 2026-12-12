@@ -24,6 +24,7 @@ import FeedbackWidget from "@/components/FeedbackWidget";
 import UpdateBanner from "@/components/UpdateBanner";
 import ScrollToTop from "@/components/ScrollToTop";
 import AdminColorScope from "@/components/AdminColorScope";
+import VoteGate from "@/components/VoteGate";
 // Aviso "Instalar App" DESLIGADO a pedido do Beto (08/10/2026): só volta quando o app Android estiver público.
 // Para religar: reimportar InstallAppButton de "@/components/InstallAppButton" e renderizar <InstallAppButton /> abaixo do FeedbackWidget.
 import AppNavBar from "@/components/AppNavBar";
@@ -200,10 +201,10 @@ const App = () => (
             <Route path="/confirmar-voto" element={<ConfirmarVoto />} />
             <Route path="/simpatias" element={<SimpatiasPosVoto />} />
             <Route path="/dashboard" element={<Dashboard />} />
-            <Route path="/mapa-calor" element={<MapaCalor />} />
-            <Route path="/stats" element={<Stats />} />
-            <Route path="/estatisticas" element={<Stats />} />
-            <Route path="/ranking" element={<Stats />} />
+            <Route path="/mapa-calor" element={<VoteGate><MapaCalor /></VoteGate>} />
+            <Route path="/stats" element={<VoteGate><Stats /></VoteGate>} />
+            <Route path="/estatisticas" element={<VoteGate><Stats /></VoteGate>} />
+            <Route path="/ranking" element={<VoteGate><Stats /></VoteGate>} />
             {/* Embaixadores e Painel do embaixador viraram uma página só (visual novo): /embaixadores leva para /embaixador */}
             <Route path="/embaixadores" element={<Navigate to="/embaixador" replace />} />
             <Route path="/parceiro" element={<Parceiro />} />

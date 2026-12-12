@@ -194,12 +194,12 @@ describe("Ranking: visual novo", () => {
   it("'Ver os N clubes' abre a lista inteira e 'Ver menos' recolhe", async () => {
     state.rows = Array.from({ length: 20 }, (_, i) => row(`Clube ${i + 1}`, 100 - i));
     renderIt();
-    await waitFor(() => expect(screen.getAllByTestId("rank-row").length).toBe(9));
+    await waitFor(() => expect(screen.getAllByTestId("rank-row").length).toBe(10));
     expect(screen.getByTestId("see-all").textContent).toBe('ranking.new.see_n:{"n":20}');
     fireEvent.click(screen.getByTestId("see-all"));
     await waitFor(() => expect(screen.getAllByTestId("rank-row").length).toBe(20));
     fireEvent.click(screen.getByTestId("see-all"));
-    await waitFor(() => expect(screen.getAllByTestId("rank-row").length).toBe(9));
+    await waitFor(() => expect(screen.getAllByTestId("rank-row").length).toBe(10));
   });
 
   it("o ranking é aberto a todos: não pede profissão antes", async () => {

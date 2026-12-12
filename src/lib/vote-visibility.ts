@@ -1,9 +1,9 @@
 /**
  * [CAMINHO]: src/lib/vote-visibility.ts
  * [MÓDULO]: Quando o site do torcedor pode mostrar a QUANTIDADE de votos.
- * Regra do Beto (visual novo): até o censo passar de 10.000 votos no total, o torcedor vê só porcentagem e posição ("6º no
- * Brasil", "21%") — número pequeno desanima. Liga sozinho ao passar do limite (função do banco censo_mostra_numeros, que só
- * responde sim/não). Admin e o e-mail master veem tudo sempre.
+ * Regra do Beto: desde 11/12/2026 o censo é aberto — o torcedor vê a QUANTIDADE de votos e, discreta embaixo, a porcentagem.
+ * Quem decide é a função do banco censo_mostra_numeros (hoje responde sempre sim; antes só ligava ao passar de 10.000 votos).
+ * Admin e o e-mail master veem tudo sempre.
  */
 import { isMasterEmail } from "@/lib/master";
 

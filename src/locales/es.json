@@ -1624,5 +1624,12 @@
     "share_text": "Tabla y próximo partido de {{club}}",
     "next_match": "Próximo partido",
     "share_slogan": "Vota por tu club y muestra la fuerza de tu afición"
+  },
+  "vote_gate": {
+    "badge": "Censo de hinchadas",
+    "title": "Vota por tu equipo y desbloquea todo Heart Club",
+    "body": "El ranking, el mapa de calor de tu hinchada y todas las páginas del censo se abren apenas votas. Es gratis y toma menos de un minuto.",
+    "button": "Votar por mi equipo",
+    "foot": "Un hincha, un voto, por el equipo del corazón."
   }
 }

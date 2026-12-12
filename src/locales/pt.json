@@ -1624,5 +1624,12 @@
     "share_text": "Tabela e próximo jogo do {{club}}",
     "next_match": "Próximo jogo",
     "share_slogan": "Vote no seu time e mostre a força da sua torcida"
+  },
+  "vote_gate": {
+    "badge": "Censo das torcidas",
+    "title": "Vote no seu time e libere o Heart Club inteiro",
+    "body": "O ranking, o mapa de calor da sua torcida e todas as páginas do censo se abrem assim que você vota. É grátis e leva menos de um minuto.",
+    "button": "Votar no meu time",
+    "foot": "Um torcedor, um voto, no time do coração."
   }
 }

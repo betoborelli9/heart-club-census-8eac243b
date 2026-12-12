@@ -1624,5 +1624,12 @@
     "share_text": "{{club}}: table and next match",
     "next_match": "Next match",
     "share_slogan": "Vote for your club and show your fans' strength"
+  },
+  "vote_gate": {
+    "badge": "The fan census",
+    "title": "Vote for your club and unlock all of Heart Club",
+    "body": "The ranking, your fans' heat map and every census page open up as soon as you vote. It's free and takes less than a minute.",
+    "button": "Vote for my club",
+    "foot": "One fan, one vote, for the club you love."
   }
 }
