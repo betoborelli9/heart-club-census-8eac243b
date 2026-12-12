@@ -118,6 +118,19 @@ const Entrar = () => {
     };
   }, []);
 
+  // Código de quem indicou (?ref=): guarda no aparelho para creditar o Embaixador depois do login. Vai na URL porque o
+  // salto Instagram → Chrome abre outro navegador, que não enxerga o armazenamento do primeiro.
+  useEffect(() => {
+    const ref = params.get("ref");
+    if (!ref || sim) return;
+    try {
+      localStorage.setItem("hc_ref_code", ref);
+      if (!localStorage.getItem("hc_ref_at")) localStorage.setItem("hc_ref_at", new Date().toISOString());
+    } catch {
+      /* ignora */
+    }
+  }, [params, sim]);
+
   // Contador de passos: abriu a tela (e, se veio do Instagram pelo Chrome, "chegou no Chrome"). Não conta o teste do Master.
   const openedTracked = useRef(false);
   useEffect(() => {

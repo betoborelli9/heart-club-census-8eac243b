@@ -232,4 +232,9 @@ describe("Entrar — teste do Master (?sim=1) não grava nada", () => {
     state.authed = false;
     state.email = "fan@exemplo.com";
   });
+
+  it("?ref= na URL: guarda o código de quem indicou no aparelho (credita o Embaixador depois do login)", async () => {
+    renderAt("/entrar?ref=HC4X9K");
+    await waitFor(() => expect(localStorage.getItem("hc_ref_code")).toBe("HC4X9K"));
+  });
 });

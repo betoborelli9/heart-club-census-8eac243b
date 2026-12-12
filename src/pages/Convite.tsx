@@ -1,10 +1,11 @@
 /**
  * 📁 src/pages/Convite.tsx
- * 🎟️ Redirecionamento — Convite agora cai direto no splash.
- * Mantém o ref code no localStorage para creditar o embaixador.
+ * 🎟️ Redirecionamento — o link do convite cai DIRETO na porta de entrada (escolher o time → Google/e-mail → voto).
+ * Guarda o ref code (localStorage + na própria URL, para sobreviver ao salto Instagram → Chrome) para creditar o embaixador.
  */
 import { useEffect } from "react";
 import { useNavigate, useSearchParams } from "react-router-dom";
+import { anonymousTarget } from "@/lib/entry-flow";
 
 const Convite = () => {
   const [params] = useSearchParams();
@@ -18,7 +19,7 @@ const Convite = () => {
         localStorage.setItem("hc_ref_at", new Date().toISOString());
       } catch {}
     }
-    navigate("/splash", { replace: true });
+    navigate(ref ? `${anonymousTarget()}?ref=${encodeURIComponent(ref)}` : anonymousTarget(), { replace: true });
   }, [params, navigate]);
 
   return null;
