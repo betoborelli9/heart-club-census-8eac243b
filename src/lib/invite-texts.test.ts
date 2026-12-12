@@ -74,10 +74,13 @@ describe("sem promessa de prêmio e 'código' (não 'senha') de convite", () => 
     expect(html).not.toMatch(/prêmios exclusivos/i);
   });
 
-  it("o convite diz 'poderão/podrán/may' no lugar da promessa", () => {
-    expect(pt.components.share_tropa.invite_text).toContain("poderão ter prêmios exclusivos");
-    expect(es.components.share_tropa.invite_text).toContain("podrán tener premios exclusivos");
-    expect(en.components.share_tropa.invite_text).toContain("may get exclusive rewards");
+  it("o convite do botão WhatsApp é genérico: sem prêmio, sem níveis e sem 'nosso time'", () => {
+    for (const l of [pt, es, en]) {
+      const txt = l.components.share_tropa.invite_text;
+      expect(txt).not.toMatch(/prêmio|premio|reward|Diamante|Diamond|Diamante|nosso time|nuestro equipo|\bour team/i);
+      expect(txt).toContain("Heart Club");
+    }
+    expect(pt.components.share_tropa.invite_text).toContain("Vote no seu time");
   });
 
   it("'senha de convite' virou 'código de convite'", () => {
@@ -85,7 +88,5 @@ describe("sem promessa de prêmio e 'código' (não 'senha') de convite", () => 
       expect(text).not.toMatch(/senha de convite|clave de invitaci/i);
     }
     expect(html).not.toMatch(/senha de convite/i);
-    expect(pt.components.share_tropa.invite_text).toContain("Código de Convite");
-    expect(es.components.share_tropa.invite_text).toContain("Código de Invitación");
   });
 });

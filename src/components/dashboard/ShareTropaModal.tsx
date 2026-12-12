@@ -9,6 +9,7 @@ import { Send, Copy, Share2 } from "lucide-react";
 import { WhatsAppIcon } from "@/components/BrandIcons";
 import { useToast } from "@/hooks/use-toast";
 import { useTranslationApp } from "@/hooks/useTranslationApp";
+import { useUser } from "@/contexts/UserContext";
 import logo from "@/assets/logo.png";
 
 interface Props {
@@ -22,10 +23,13 @@ const BASE_URL = "https://heartclubapp.com/convite";
 export default function ShareTropaModal({ open, onOpenChange, refCode }: Props) {
   const { toast } = useToast();
   const { t } = useTranslationApp();
+  const { profile } = useUser();
   const TEXT = t("components.share_tropa.invite_text");
+  // Link curto: usa o código de convite do torcedor (ex.: HC4X9K); só cai no id comprido se não houver código.
+  const code = (profile as any)?.codigo_indicacao || refCode;
   const link = useMemo(
-    () => (refCode ? `${BASE_URL}?ref=${encodeURIComponent(refCode)}` : BASE_URL),
-    [refCode],
+    () => (code ? `${BASE_URL}?ref=${encodeURIComponent(code)}` : BASE_URL),
+    [code],
   );
   // Link aparece ABAIXO do texto (coerente com "clique no link abaixo"),
   // tanto no desktop quanto no mobile. WhatsApp/Telegram ainda geram preview clicável.
