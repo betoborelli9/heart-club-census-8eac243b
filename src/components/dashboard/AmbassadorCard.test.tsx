@@ -39,6 +39,15 @@ describe("AmbassadorCard — mensagem compartilhada", () => {
     expect(sharedText()).not.toMatch(/Vila Nova/);
   });
 
+  it("escolhendo 'mesmo time' o texto cita o clube do torcedor; o padrão nunca cita", async () => {
+    await setup();
+    render(<AmbassadorSection />);
+    fireEvent.click(screen.getByTestId("invite-kind-club"));
+    fireEvent.click(screen.getByText("WhatsApp"));
+    expect(sharedText()).toContain("Ajude o Vila Nova a dominar a sua região");
+    expect(sharedText().endsWith("https://heartclubapp.com/convite?ref=ABC123")).toBe(true);
+  });
+
   it("sem nome no perfil: 'Um amigo está te convidando…', sem 'undefined'", async () => {
     await setup();
     state.profile = { nome_exibicao: "", codigo_indicacao: "ABC123" };

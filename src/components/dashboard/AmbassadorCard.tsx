@@ -15,7 +15,8 @@ import { useToast } from "@/hooks/use-toast";
 import { useUser } from "@/contexts/UserContext";
 import { useClubTheme } from "@/hooks/useClubTheme";
 import { useTranslationApp } from "@/hooks/useTranslationApp";
-import { buildInviteText } from "@/lib/invite-message";
+import { useInviteMessage } from "@/hooks/useInviteMessage";
+import InviteKindPicker from "@/components/InviteKindPicker";
 
 const medals = ["🥇", "🥈", "🥉"];
 
@@ -31,8 +32,9 @@ const AmbassadorSection = () => {
   const link = refCode
     ? `https://heartclubapp.com/convite?ref=${refCode}`
     : "https://heartclubapp.com/convite";
-  // Mesmo texto neutro do Embaixador: "NOME está te convidando a votar…" (sem clube) + link embaixo
-  const message = `${buildInviteText(t as any, { kind: "neutral", name: profile?.nome_exibicao })}\n\n${link}`;
+  // Mesmo convite do Embaixador: neutro por padrão (sem clube); "mesmo time" só se o torcedor escolher. Link embaixo.
+  const { kind, setKind, hasClub, text: inviteText } = useInviteMessage(clubName);
+  const message = `${inviteText}\n\n${link}`;
 
   const nativeShare = async () => {
     if (typeof navigator !== "undefined" && (navigator as any).share) {
@@ -60,7 +62,7 @@ const AmbassadorSection = () => {
   };
   const shareTelegram = () => {
     window.open(
-      `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(message)}`,
+      `https://t.me/share/url?url=${encodeURIComponent(link)}&text=${encodeURIComponent(inviteText)}`,
       "_blank"
     );
   };
@@ -113,6 +115,8 @@ const AmbassadorSection = () => {
                 <Copy className="w-3 h-3 mr-1" /> {t("common.copy")}
               </Button>
             </div>
+
+            {hasClub && <InviteKindPicker kind={kind} onChange={setKind} />}
 
             {/* Botão Nativo Principal */}
             <Button
