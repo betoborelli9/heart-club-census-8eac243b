@@ -4,8 +4,10 @@
  * Conta como o censo conta: voto original e aprovado. Atualiza ao abrir e a cada 5 min.
  */
 import { useEffect, useState } from "react";
-import { Vote } from "lucide-react";
+import { ShieldAlert, Vote } from "lucide-react";
+import { useNavigate } from "react-router-dom";
 import { supabase } from "@/integrations/supabase/client";
+import { useMasterNewVotes } from "@/hooks/useMasterNewVotes";
 
 type Totals = { total: number; hoje: number; sete_dias: number; clubes: number };
 
@@ -14,6 +16,11 @@ const fmt = (n: number) => n.toLocaleString("pt-BR");
 export default function MasterVoteTotal() {
   const [totals, setTotals] = useState<Totals | null>(null);
   const [failed, setFailed] = useState(false);
+  const navigate = useNavigate();
+  // Botãozinho do Master: verde piscando com voto novo desde a última visita ao painel, vermelho piscando sem voto novo
+  const { count: newVotes, markSeen } = useMasterNewVotes();
+  const hasNew = (newVotes ?? 0) > 0;
+  const pulseLabel = newVotes === null ? "Painel Master" : hasNew ? `${fmt(newVotes)} ${newVotes === 1 ? "voto novo" : "votos novos"}` : "Nenhum voto novo";
 
   useEffect(() => {
     let alive = true;
@@ -48,6 +55,23 @@ export default function MasterVoteTotal() {
           <p className="mt-2 text-[14px] text-hc-text-2">
             Hoje: <b>{fmt(totals.hoje)}</b> · Últimos 7 dias: <b>{fmt(totals.sete_dias)}</b> · Clubes com voto: <b>{fmt(totals.clubes)}</b>
           </p>
+          <button
+            type="button"
+            onClick={() => {
+              markSeen();
+              navigate("/admin");
+            }}
+            data-testid="master-pulse"
+            data-state={newVotes === null ? "loading" : hasNew ? "new" : "none"}
+            aria-label={`${pulseLabel} — abrir o Painel Master`}
+            className={`mt-3.5 flex min-h-[44px] w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-[12px] font-black uppercase italic text-white transition-all duration-300 sm:w-auto ${
+              newVotes === null ? "bg-white/10" : hasNew ? "animate-pulse bg-green-600 shadow-[0_0_15px_rgb(var(--cor-green-500)/0.6)]" : "animate-pulse bg-red-600"
+            }`}
+          >
+            <ShieldAlert className="h-4 w-4 flex-none" aria-hidden />
+            <span>{pulseLabel}</span>
+            <span className="text-white/70">· Painel Master</span>
+          </button>
         </>
       ) : (
         <p className="text-[14px] font-bold text-red-400">Não consegui contar os votos agora. Vou tentar de novo em 5 minutos.</p>
