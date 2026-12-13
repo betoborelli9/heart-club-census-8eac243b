@@ -10,6 +10,9 @@ import { WhatsAppIcon } from "@/components/BrandIcons";
 import { useToast } from "@/hooks/use-toast";
 import { useTranslationApp } from "@/hooks/useTranslationApp";
 import { useUser } from "@/contexts/UserContext";
+import { useViewedClubOptional } from "@/contexts/ViewedClubContext";
+import { useInviteMessage } from "@/hooks/useInviteMessage";
+import InviteKindPicker from "@/components/InviteKindPicker";
 import logo from "@/assets/logo.png";
 
 interface Props {
@@ -24,7 +27,9 @@ export default function ShareTropaModal({ open, onOpenChange, refCode }: Props) 
   const { toast } = useToast();
   const { t } = useTranslationApp();
   const { profile } = useUser();
-  const TEXT = t("components.share_tropa.invite_text");
+  // Convite: por padrão neutro (sem clube); o torcedor pode escolher "mesmo time" e aí o texto cita o clube dele.
+  const heartName = useViewedClubOptional()?.heartClubName ?? null;
+  const { kind, setKind, hasClub, text: TEXT } = useInviteMessage(heartName);
   // Link curto: usa o código de convite do torcedor (ex.: HC4X9K); só cai no id comprido se não houver código.
   const code = (profile as any)?.codigo_indicacao || refCode;
   const link = useMemo(
@@ -131,6 +136,11 @@ export default function ShareTropaModal({ open, onOpenChange, refCode }: Props) 
             loading="lazy"
           />
         </a>
+
+        {hasClub && <InviteKindPicker kind={kind} onChange={setKind} className="mt-1" />}
+        <p className="whitespace-pre-line rounded-lg bg-white/5 px-3 py-2.5 text-[12px] leading-[1.5] text-white/70" data-testid="share-preview">
+          {TEXT}
+        </p>
 
         <div className="grid grid-cols-2 gap-3 mt-2">
           <Btn icon={WhatsAppIcon} label="WhatsApp" brand="bg-hc-whatsapp" onClick={handleWhats} />

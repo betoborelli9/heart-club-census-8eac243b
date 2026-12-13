@@ -1631,5 +1631,13 @@
     "body": "O ranking, o mapa de calor da sua torcida e todas as páginas do censo se abrem assim que você vota. É grátis e leva menos de um minuto.",
     "button": "Votar no meu time",
     "foot": "Um torcedor, um voto, no time do coração."
+  },
+  "invite_share": {
+    "friend": "Um amigo",
+    "neutral": "🧡 {{name}} está te convidando a votar no Heart Club, o maior censo de torcidas do mundo!\n\nVote no time do seu coração e mostre a força da sua torcida. É grátis e leva menos de 1 minuto 👇",
+    "club": "🧡 {{name}} está te convidando a votar no Heart Club!\n\nAjude o {{club}} a dominar a sua região. É grátis e leva menos de 1 minuto 👇",
+    "opt_label": "Quem vai receber o convite?",
+    "opt_neutral": "Para qualquer amigo",
+    "opt_club": "Para quem torce pelo mesmo time"
   }
 }

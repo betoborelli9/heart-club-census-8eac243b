@@ -31,6 +31,8 @@ import { getCountryDials, COUNTRY_DIALS, type CountryDial } from "@/data/country
 import { formatPhoneByCountry, isValidPhoneByCountry } from "@/lib/phone";
 import { buildStoryImage } from "@/lib/story-image";
 import { cn } from "@/lib/utils";
+import { useInviteMessage } from "@/hooks/useInviteMessage";
+import InviteKindPicker from "@/components/InviteKindPicker";
 
 type Standing = { pos: number; nome: string; cidade: string | null; indicados: number; is_me: boolean };
 type Disputa = { top: Standing[]; me: { pos: number; indicados: number } | null; leader_n: number; leader_days: number | null };
@@ -99,8 +101,9 @@ export default function AmbassadorCenter() {
   const inviteUrl = useMemo(() => `https://heartclubapp.com/convite?ref=${encodeURIComponent(myCode ?? user?.id ?? "")}`, [myCode, user?.id]);
   const clubShown = clubDisplayName(heartName || "") || "Heart Club";
   const apelido = team.nickname || clubShown;
-  const inviteMsg = t("ambassador_page.invite_msg", { club: clubShown, link: inviteUrl });
-  const inviteBody = inviteMsg.replace(inviteUrl, "").replace(/\s+$/, "");
+  // Convite: neutro por padrão (sem clube); "mesmo time" só se o torcedor escolher. Link sempre em linha própria, embaixo.
+  const { kind: inviteKind, setKind: setInviteKind, hasClub: inviteHasClub, text: inviteBody } = useInviteMessage(heartName);
+  const inviteMsg = `${inviteBody}\n\n${inviteUrl}`;
 
   useEffect(() => {
     if (isLoading) return;
@@ -340,7 +343,8 @@ export default function AmbassadorCenter() {
                   {copied ? <Check className="h-[18px] w-[18px]" aria-hidden /> : <Copy className="h-[18px] w-[18px]" aria-hidden />} {t("ambassador_page.copy")}
                 </button>
               </div>
-              <p className="mt-3.5 rounded-field bg-hc-surface-2 px-4 py-3.5 text-[14px] leading-[1.5] text-hc-text-2 [overflow-wrap:anywhere]" data-testid="invite-msg">
+              {inviteHasClub && <InviteKindPicker kind={inviteKind} onChange={setInviteKind} className="mt-3.5" />}
+              <p className="mt-3.5 whitespace-pre-line rounded-field bg-hc-surface-2 px-4 py-3.5 text-[14px] leading-[1.5] text-hc-text-2 [overflow-wrap:anywhere]" data-testid="invite-msg">
                 “{inviteMsg}”
               </p>
               <div className="mt-3.5 grid grid-cols-2 gap-2 sm:grid-cols-[1fr_1fr_1fr_52px]" data-testid="share-buttons">

@@ -1631,5 +1631,13 @@
     "body": "The ranking, your fans' heat map and every census page open up as soon as you vote. It's free and takes less than a minute.",
     "button": "Vote for my club",
     "foot": "One fan, one vote, for the club you love."
+  },
+  "invite_share": {
+    "friend": "A friend",
+    "neutral": "🧡 {{name}} is inviting you to vote on Heart Club, the biggest fan census in the world!\n\nVote for the team you love and show your fans' strength. It's free and takes less than 1 minute 👇",
+    "club": "🧡 {{name}} is inviting you to vote on Heart Club!\n\nHelp {{club}} dominate your region. It's free and takes less than 1 minute 👇",
+    "opt_label": "Who is getting this invite?",
+    "opt_neutral": "Any friend",
+    "opt_club": "Fans of the same team"
   }
 }

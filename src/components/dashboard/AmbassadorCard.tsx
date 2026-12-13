@@ -15,6 +15,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useUser } from "@/contexts/UserContext";
 import { useClubTheme } from "@/hooks/useClubTheme";
 import { useTranslationApp } from "@/hooks/useTranslationApp";
+import { buildInviteText } from "@/lib/invite-message";
 
 const medals = ["🥇", "🥈", "🥉"];
 
@@ -30,11 +31,8 @@ const AmbassadorSection = () => {
   const link = refCode
     ? `https://heartclubapp.com/convite?ref=${refCode}`
     : "https://heartclubapp.com/convite";
-  // Mesma mensagem da página dos Embaixadores: "NOME te convidou para o Heart Club…" (sem nome no perfil, versão sem nome)
-  const inviterName = (profile?.nome_exibicao || "").trim();
-  const message = inviterName
-    ? t("ambassadors.referral_msg", { name: inviterName, link })
-    : t("ambassadors.referral_msg_anon", { link });
+  // Mesmo texto neutro do Embaixador: "NOME está te convidando a votar…" (sem clube) + link embaixo
+  const message = `${buildInviteText(t as any, { kind: "neutral", name: profile?.nome_exibicao })}\n\n${link}`;
 
   const nativeShare = async () => {
     if (typeof navigator !== "undefined" && (navigator as any).share) {

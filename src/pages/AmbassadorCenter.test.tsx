@@ -151,12 +151,29 @@ describe("Embaixador — página única (visual novo)", () => {
     expect(await screen.findByTestId("share-modal")).toBeTruthy();
   });
 
+  it("convite: escolhendo 'mesmo time' o texto passa a citar o clube; voltando, é neutro de novo", async () => {
+    renderPage();
+    const wa = await screen.findByTestId("share-whatsapp");
+    fireEvent.click(screen.getByTestId("invite-kind-club"));
+    const sent = decodeURIComponent(wa.getAttribute("href")!);
+    expect(sent).toContain("invite_share.club");
+    expect(sent).toContain("Vila Nova");
+    fireEvent.click(screen.getByTestId("invite-kind-neutral"));
+    const back = decodeURIComponent(wa.getAttribute("href")!);
+    expect(back).toContain("invite_share.neutral");
+    expect(back).not.toContain("Vila Nova");
+  });
+
   it("compartilhar: WhatsApp e Telegram com a mensagem pronta, Stories e mais opções; cada clique fica registrado", async () => {
     shares.length = 0;
     renderPage();
     const wa = await screen.findByTestId("share-whatsapp");
     expect(wa.getAttribute("href")).toContain("https://wa.me/?text=");
-    expect(decodeURIComponent(wa.getAttribute("href")!)).toContain("ambassador_page.invite_msg");
+    // padrão = neutro (nunca cita o clube sem o torcedor escolher) e o link vai embaixo
+    const sent = decodeURIComponent(wa.getAttribute("href")!);
+    expect(sent).toContain("invite_share.neutral");
+    expect(sent).not.toContain("invite_share.club");
+    expect(sent.trimEnd().endsWith("https://heartclubapp.com/convite?ref=ABC123")).toBe(true);
     expect(screen.getByTestId("share-telegram").getAttribute("href")).toContain("https://t.me/share/url?url=");
     expect(screen.getByTestId("share-stories")).toBeTruthy();
     fireEvent.click(wa);

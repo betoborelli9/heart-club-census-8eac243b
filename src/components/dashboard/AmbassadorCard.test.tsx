@@ -29,22 +29,23 @@ describe("AmbassadorCard — mensagem compartilhada", () => {
     vi.spyOn(window, "open").mockImplementation(() => null);
   };
 
-  it("com nome no perfil: 'NOME te convidou para o Heart Club…' e o link do torcedor", async () => {
+  it("com nome no perfil: 'PRIMEIRO NOME está te convidando a votar…' (sem clube) e o link do torcedor", async () => {
     await setup();
     render(<AmbassadorSection />);
     fireEvent.click(screen.getByText("WhatsApp"));
     expect(sharedText()).toBe(
-      "🧡 Beto Borelli te convidou para o Heart Club, o maior censo de torcidas do mundo!\n\nVote no seu time e mostre a força da sua torcida. É grátis e leva menos de 1 minuto 👉 https://heartclubapp.com/convite?ref=ABC123",
+      "🧡 Beto está te convidando a votar no Heart Club, o maior censo de torcidas do mundo!\n\nVote no time do seu coração e mostre a força da sua torcida. É grátis e leva menos de 1 minuto 👇\n\nhttps://heartclubapp.com/convite?ref=ABC123",
     );
+    expect(sharedText()).not.toMatch(/Vila Nova/);
   });
 
-  it("sem nome no perfil: versão sem nome, sem 'undefined'", async () => {
+  it("sem nome no perfil: 'Um amigo está te convidando…', sem 'undefined'", async () => {
     await setup();
     state.profile = { nome_exibicao: "", codigo_indicacao: "ABC123" };
     render(<AmbassadorSection />);
     fireEvent.click(screen.getByText("WhatsApp"));
     const msg = sharedText();
-    expect(msg.startsWith("🧡 Você foi convidado para o Heart Club")).toBe(true);
+    expect(msg.startsWith("🧡 Um amigo está te convidando a votar no Heart Club")).toBe(true);
     expect(msg).not.toMatch(/undefined|dominar o mapa/);
     state.profile = { nome_exibicao: "Beto Borelli", codigo_indicacao: "ABC123", clube_coracao: "Vila Nova" };
   });
