@@ -525,7 +525,12 @@ const Entrar = () => {
     linkSentTo ? (
       <div className="flex items-start gap-3 rounded-[18px] border border-hc-success/35 bg-hc-success-bg p-4 text-[15px] text-hc-success-text" role="status" data-testid="entrar-link-sent">
         <CheckCircle2 className="mt-0.5 h-5 w-5 flex-none text-hc-success" aria-hidden />
-        <span>{t("entrar.link_sent_to", { email: linkSentTo })}</span>
+        <span>
+          {t("entrar.link_sent_to", { email: linkSentTo })}
+          <span className="mt-1.5 block text-[13px] opacity-90" data-testid="entrar-link-sent-spam-hint">
+            {t("entrar.link_sent_spam_hint")}
+          </span>
+        </span>
       </div>
     ) : (
       <form onSubmit={onSubmit}>

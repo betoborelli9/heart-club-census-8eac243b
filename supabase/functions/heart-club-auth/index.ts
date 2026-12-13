@@ -81,14 +81,26 @@ Deno.serve(async (req) => {
     const normalizedEmail = email.trim().toLowerCase()
 
     const token = crypto.randomUUID()
-    // A escolha do time (clube + simpatias) viaja no link: se ele abrir em outro navegador (ex.: Chrome, fora do
-    // Instagram), a tela "Confirme seu voto" refaz a escolha sem depender do aparelho antigo.
-    const accessUrl = `${resolveRedirectOrigin(redirectOrigin)}/voting?token=${token}${safePendingVoteParam(pendingVote)}`
+    // A escolha do time (clube + simpatias) precisa chegar mesmo se o link abrir em outro navegador (ex.: Chrome,
+    // fora do Instagram). Ela fica guardada no banco junto do token (coluna pv) e o link leva SÓ o token: link curto
+    // pesa menos no filtro de spam. Se a coluna não existir (ou a gravação falhar), cai no jeito antigo (?pv= no link).
+    const origin = resolveRedirectOrigin(redirectOrigin)
+    const pvParam = safePendingVoteParam(pendingVote)
     const expiresAt = new Date(Date.now() + 15 * 60 * 1000).toISOString()
 
-    const { error: dbError } = await supabase
+    let accessUrl = `${origin}/voting?token=${token}`
+    let { error: dbError } = await supabase
       .from('auth_tokens')
-      .insert([{ email: normalizedEmail, token, expires_at: expiresAt }])
+      .insert([{ email: normalizedEmail, token, expires_at: expiresAt, pv: pvParam ? pendingVote : null }])
+
+    if (dbError && !dbError.message?.includes('magic_link_rate_limited') && pvParam) {
+      console.error('[heart-club-auth] não gravou a escolha no banco, usando link longo', dbError.message)
+      accessUrl = `${origin}/voting?token=${token}${pvParam}`
+      const retry = await supabase
+        .from('auth_tokens')
+        .insert([{ email: normalizedEmail, token, expires_at: expiresAt }])
+      dbError = retry.error
+    }
 
     if (dbError) {
       // Limite anti-abuso do banco (trigger auth_tokens_magic_link_limit):

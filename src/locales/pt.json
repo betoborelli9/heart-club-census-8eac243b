@@ -949,6 +949,7 @@
     "perk_data": "Seus dados\nnão são repassados",
     "email_help": "Enviamos um link de acesso. Sem senha para lembrar.",
     "link_sent_to": "Link enviado para {{email}}. Abra no mesmo aparelho.",
+    "link_sent_spam_hint": "Não chegou em 1 minuto? Olhe o Spam ou a Lixeira e marque \"Não é spam\".",
     "after_title": "Depois de confirmar",
     "after_1_t": "Seu voto entra no censo",
     "after_1_d": "Ele é definitivo e conta para a sua cidade.",

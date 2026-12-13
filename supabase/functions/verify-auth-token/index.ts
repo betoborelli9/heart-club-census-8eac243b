@@ -30,11 +30,21 @@ Deno.serve(async (req) => {
       })
     }
 
-    const { data, error } = await supabase
+    // pv = escolha do time guardada junto do token (link curto). Se a coluna ainda não existir, lê sem ela.
+    let { data, error } = await supabase
       .from('auth_tokens')
-      .select('id, email, used, expires_at')
+      .select('id, email, used, expires_at, pv')
       .eq('token', token)
       .maybeSingle()
+    if (error) {
+      const fallback = await supabase
+        .from('auth_tokens')
+        .select('id, email, used, expires_at')
+        .eq('token', token)
+        .maybeSingle()
+      data = fallback.data ? { ...fallback.data, pv: null } : null
+      error = fallback.error
+    }
 
     if (error || !data) {
       return new Response(JSON.stringify({ valid: false, error: 'not_found' }), {
@@ -87,6 +97,7 @@ Deno.serve(async (req) => {
       email: data.email,
       token_hash: linkData.properties.hashed_token,
       type: linkType,
+      pv: typeof data.pv === 'string' && data.pv.length <= 1800 && /^[A-Za-z0-9_-]+$/.test(data.pv) ? data.pv : null,
     }), {
       status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' }
     })

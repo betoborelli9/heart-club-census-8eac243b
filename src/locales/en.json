@@ -949,6 +949,7 @@
     "perk_data": "Your data\nis never shared",
     "email_help": "We send you an access link. No password to remember.",
     "link_sent_to": "Link sent to {{email}}. Open it on this same device.",
+    "link_sent_spam_hint": "Not here after a minute? Check Spam or Trash and mark \"Not spam\".",
     "after_title": "After you confirm",
     "after_1_t": "Your vote joins the census",
     "after_1_d": "It is final and counts for your city.",
