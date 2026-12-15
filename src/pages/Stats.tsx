@@ -43,6 +43,8 @@ import { useTeamPalette } from "@/hooks/useTeamPalette";
 import { useVoteNumbers } from "@/hooks/useVoteNumbers";
 import { canonicalClubKey } from "@/lib/canonical-club";
 import { ordinalPt, percentText } from "@/lib/vote-visibility";
+import { buildRankingShareText } from "@/lib/ranking-share-text";
+import CopyRankingButton from "@/components/stats/CopyRankingButton";
 
 // ─────────────────────────────────────────────────────────
 // Helpers
@@ -443,6 +445,22 @@ const Stats = () => {
   const second = shown[1];
   const scopeKey = mode === "sympathy" ? "symp" : level === "global" ? "global" : level === "country" ? "country" : "in";
 
+  // texto do botão "Copiar ranking": os 10 primeiros do recorte que a tela está mostrando
+  const copyRankingText = () =>
+    buildRankingShareText({
+      rows: shown,
+      limit: LIST_N,
+      showNumbers,
+      pct: pctOf,
+      name: clubDisplayName,
+      labels: {
+        head: t("ranking.copy.head", { title: t(`ranking.new.list_${scopeKey}`, { scope: scopeKey === "country" ? countryDisplayName(scopeName) : scopeName }) }),
+        cta: t("ranking.copy.cta", { url: "www.votenoseutime.com.br" }),
+        tie: t("ranking.new.tie"),
+        votes: (count: number) => t("ranking.new.votes", { count }),
+      },
+    });
+
   const heroPill = !shownRow ? null : myRank === 1 && !(shown[1] && shown[1].votes === shownRow.votes) ? t("ranking.new.hero_lead") : (myRank ?? 99) <= 3 ? t("ranking.new.hero_podium") : t("ranking.new.hero_fight");
   const heroLine = shownRow
     ? [showNumbers ? t("ranking.new.votes", { count: shownRow.votes }) : null, myPct ? t("ranking.new.of_hc", { pct: myPct }) : null].filter(Boolean).join(" · ")
@@ -658,6 +676,11 @@ const Stats = () => {
               <h2 className={h2}>{t(`ranking.new.list_${scopeKey}`, { scope: scopeKey === "country" ? countryDisplayName(scopeName) : scopeName })}</h2>
               {loadingRanking && <Loader2 className="mt-2 h-4 w-4 animate-spin text-hc-muted" />}
             </div>
+            {shown.length > 0 && (
+              <div className="mt-3 px-1">
+                <CopyRankingButton getText={copyRankingText} />
+              </div>
+            )}
             {/* Coração | Simpatia */}
             <div className="mt-3 flex gap-2 px-1" role="tablist">
               {(["heart", "sympathy"] as const).map((m) => (

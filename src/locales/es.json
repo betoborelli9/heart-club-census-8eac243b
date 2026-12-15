@@ -168,6 +168,13 @@
     },
     "share_of": "{{pct}} de los votos",
     "share_hint": "El porcentaje es la parte de los votos de Heart Club en este recorte. No es el porcentaje de la afición del fútbol.",
+    "copy": {
+      "btn": "Copiar ranking",
+      "done": "¡Copiado!",
+      "fail": "No se pudo copiar",
+      "head": "HEART CLUB · {{title}}",
+      "cta": "Vota por tu equipo: {{url}}"
+    },
     "new": {
       "title": "Ranking",
       "subtitle": "Quién tiene la mayor hinchada en el censo.",
@@ -1512,6 +1519,10 @@
     "good_morning": "Buenos días,",
     "good_afternoon": "Buenas tardes,",
     "good_evening": "Buenas noches,",
+    "ig_title": "Sigue a Heart Club en Instagram",
+    "ig_sub": "bastidores y novedades de tu hinchada",
+    "ig_cta": "Seguir",
+    "ig_close": "Cerrar",
     "fan_of": "Hincha del {{club}}",
     "heart_pill": "Club del corazón",
     "since": "desde {{year}}",

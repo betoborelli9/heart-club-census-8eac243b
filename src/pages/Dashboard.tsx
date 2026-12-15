@@ -32,6 +32,7 @@ import { InicioTopBar } from "@/components/inicio/InicioTopBar";
 import { InicioHero, heroStats } from "@/components/inicio/InicioHero";
 import { ProximoJogoCard, ProximoJogoExtras, ProximoJogoTitle } from "@/components/inicio/ProximoJogoCard";
 import { SeusClubes } from "@/components/inicio/SeusClubes";
+import { SeguirInstagram } from "@/components/inicio/SeguirInstagram";
 import { RivaisCard } from "@/components/inicio/RivaisCard";
 import { TabelaCard } from "@/components/inicio/TabelaCard";
 import { FichaCard } from "@/components/inicio/FichaCard";
@@ -294,6 +295,9 @@ const Dashboard = () => {
             </p>
           )}
         </div>
+
+        {/* Convite discreto para seguir o Heart Club no Instagram (some ao seguir ou fechar) */}
+        <SeguirInstagram />
 
         {/* HERO (2/3) + PRÓXIMO JOGO (1/3); a Ficha do clube fica logo abaixo do hero (no computador, numa faixa embaixo dos dois) */}
         {bannerName ? (

@@ -168,6 +168,13 @@
     },
     "share_of": "{{pct}} of votes",
     "share_hint": "The percentage is the share of Heart Club votes in this view. It is not a share of all football fans.",
+    "copy": {
+      "btn": "Copy ranking",
+      "done": "Copied!",
+      "fail": "Couldn't copy",
+      "head": "HEART CLUB · {{title}}",
+      "cta": "Vote for your team: {{url}}"
+    },
     "new": {
       "title": "Ranking",
       "subtitle": "Who has the biggest fan base in the census.",
@@ -1512,6 +1519,10 @@
     "good_morning": "Good morning,",
     "good_afternoon": "Good afternoon,",
     "good_evening": "Good evening,",
+    "ig_title": "Follow Heart Club on Instagram",
+    "ig_sub": "behind the scenes and fan news",
+    "ig_cta": "Follow",
+    "ig_close": "Close",
     "fan_of": "{{club}} fan",
     "heart_pill": "Heart club",
     "since": "since {{year}}",

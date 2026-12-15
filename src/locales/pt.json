@@ -168,6 +168,13 @@
     },
     "share_of": "{{pct}} dos votos",
     "share_hint": "A porcentagem é a fatia dos votos do Heart Club neste recorte. Não é a porcentagem da torcida do futebol.",
+    "copy": {
+      "btn": "Copiar ranking",
+      "done": "Copiado!",
+      "fail": "Não consegui copiar",
+      "head": "HEART CLUB · {{title}}",
+      "cta": "Vote no seu time: {{url}}"
+    },
     "new": {
       "title": "Ranking",
       "subtitle": "Quem tem a maior torcida no censo.",
@@ -1512,6 +1519,10 @@
     "good_morning": "Bom dia,",
     "good_afternoon": "Boa tarde,",
     "good_evening": "Boa noite,",
+    "ig_title": "Siga o Heart Club no Instagram",
+    "ig_sub": "bastidores e novidades da sua torcida",
+    "ig_cta": "Seguir",
+    "ig_close": "Fechar",
     "fan_of": "Torcedor do {{club}}",
     "heart_pill": "Clube do coração",
     "since": "desde {{year}}",
