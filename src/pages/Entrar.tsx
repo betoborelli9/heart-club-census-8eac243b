@@ -35,6 +35,7 @@ import {
 } from "@/lib/entry-flow";
 import { buildChromeIntentUrl, detectInAppBrowser } from "@/lib/in-app-browser";
 import { GoogleIcon } from "@/components/GoogleIcon";
+import { useStuckButtonRelease } from "@/hooks/useStuckButtonRelease";
 import { useTeamPalette } from "@/hooks/useTeamPalette";
 import { isSimActive, startSim } from "@/lib/sim-fan";
 import type { ClubSearchResult } from "@/lib/search-clubs";
@@ -228,6 +229,11 @@ const Entrar = () => {
       if (choosing) navigate("/confirmar-voto?sim=1");
       return;
     }
+    // sem internet o Google não abre: avisa na hora, em vez de deixar o botão girando
+    if (navigator.onLine === false) {
+      toast({ variant: "destructive", title: t("entrar.slow_network") });
+      return;
+    }
     setBusy("google");
     trackEntry("google_iniciado", originId);
     // Login pelo Supabase (caminho antigo, que sempre funcionou). O caminho direto pelo Google
@@ -243,6 +249,12 @@ const Entrar = () => {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [stage, heartClub, sympathies, sim, navigate, toast, t, language]);
+
+  // O botão nunca fica preso girando: ao voltar da tela do Google ou com internet fraca, ele volta a funcionar.
+  useStuckButtonRelease(busy === "google", (reason) => {
+    setBusy((b) => (b === "google" ? null : b));
+    if (reason === "slow") toast({ title: t("entrar.slow_network") });
+  });
 
   // Android dentro do Instagram/Facebook: abre ESTA página no Chrome (levando o clube escolhido) e o Google começa sozinho lá.
   const openInChromeForGoogle = () => {

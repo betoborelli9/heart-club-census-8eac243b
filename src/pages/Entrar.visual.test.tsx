@@ -131,6 +131,18 @@ describe("Entrar — visual novo (mockup)", () => {
     expect(signInWithOAuth).not.toHaveBeenCalled();
   });
 
+  it("voltando da tela do Google, o botão volta a funcionar (não fica girando para sempre)", async () => {
+    renderEntrar();
+    await pick("Vila Nova");
+    const button = (await screen.findByText("entrar.google")).closest("button")!;
+    fireEvent.click(button);
+    await waitFor(() => expect(button.disabled).toBe(true));
+    const back = new Event("pageshow");
+    Object.defineProperty(back, "persisted", { value: true });
+    fireEvent(window, back);
+    await waitFor(() => expect(button.disabled).toBe(false));
+  });
+
   it("cartão 'Seu voto' na cor do clube: Vila Nova vermelho, Goiás verde (nunca vermelho)", async () => {
     renderEntrar();
     await pick("Vila Nova");

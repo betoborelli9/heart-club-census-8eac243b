@@ -957,6 +957,7 @@
     "email_help": "We send you an access link. No password to remember.",
     "link_sent_to": "Link sent to {{email}}. Open it on this same device.",
     "link_sent_spam_hint": "Not here after a minute? Check Spam or Trash and mark \"Not spam\".",
+    "slow_network": "Your connection seems slow. Tap again to sign in.",
     "after_title": "After you confirm",
     "after_1_t": "Your vote joins the census",
     "after_1_d": "It is final and counts for your city.",

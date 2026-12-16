@@ -957,6 +957,7 @@
     "email_help": "Te enviamos un enlace de acceso. Sin contraseña que recordar.",
     "link_sent_to": "Enlace enviado a {{email}}. Ábrelo en este mismo dispositivo.",
     "link_sent_spam_hint": "¿No llegó en 1 minuto? Mira Spam o Papelera y marca \"No es spam\".",
+    "slow_network": "Tu conexión parece lenta. Toca de nuevo para entrar.",
     "after_title": "Después de confirmar",
     "after_1_t": "Tu voto entra en el censo",
     "after_1_d": "Es definitivo y cuenta para tu ciudad.",

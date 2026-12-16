@@ -14,6 +14,7 @@ import { buildChromeIntentUrl, detectInAppBrowser } from "@/lib/in-app-browser";
 import { GoogleIcon } from "@/components/GoogleIcon";
 import { useTranslationApp } from "@/hooks/useTranslationApp";
 import logo from "@/assets/logo.png";
+import { useStuckButtonRelease } from "@/hooks/useStuckButtonRelease";
 
 // Configuração de Resiliência: Torcedor não pode esperar preso no loading
 const NETWORK_TIMEOUT_MS = 3000;
@@ -77,6 +78,9 @@ const Login = () => {
     const timer = window.setTimeout(() => setIsConnectingSlow(true), 3000);
     return () => window.clearTimeout(timer);
   }, [loadingProvider, isAuthReady, isAuthenticated, isLoading]);
+
+  // O botão do Google nunca fica preso girando (volta da tela do Google ou internet fraca).
+  useStuckButtonRelease(loadingProvider === "google", () => setLoadingProvider((p) => (p === "google" ? null : p)));
 
   // --- AUTH GOOGLE (OAUTH2 COM FIX DE DNS E FLUXO IMPLÍCITO) ---
   const handleOAuth = async (provider: "google") => {
