@@ -18,7 +18,7 @@ import { Home, Trophy, Map, Megaphone, LayoutDashboard, CalendarDays } from "luc
 import { cn } from "@/lib/utils";
 import { useTranslationApp } from "@/hooks/useTranslationApp";
 import { useUser } from "@/contexts/UserContext";
-import { isMasterEmail } from "@/lib/master";
+import { isStaff } from "@/lib/staff";
 import { useCompactOnScroll } from "@/hooks/useCompactOnScroll";
 
 // rotas que também contam como o item (ex.: /clube/:id pertence a "Início"; /ranking e /estatisticas são o Ranking)
@@ -33,16 +33,16 @@ export const NAV_MATCH: Record<string, (p: string) => boolean> = {
 
 export function useNavItems() {
   const { t } = useTranslationApp();
-  const { user } = useUser();
-  const isMasterAdmin = isMasterEmail(user?.email);
+  const { user, profile } = useUser();
+  const isAdmin = isStaff(user?.email, profile?.role);
   return [
     { to: "/dashboard", label: t("navbar.home"), long: t("navbar.home"), icon: Home },
     { to: "/jogos", label: t("navbar.games"), long: t("navbar.games"), icon: CalendarDays },
     { to: "/stats", label: t("navbar.ranking"), long: t("navbar.ranking"), icon: Trophy },
     { to: "/mapa-calor", label: t("navbar.map"), long: t("navbar.map_long"), icon: Map },
     { to: "/embaixador", label: t("navbar.ambassadors"), long: t("navbar.ambassadors"), icon: Megaphone },
-    // Atalho pro painel admin, visível só pro master admin (betoborelli9)
-    ...(isMasterAdmin ? [{ to: "/admin", label: t("navbar.admin"), long: t("navbar.admin"), icon: LayoutDashboard }] : []),
+    // Atalho pro painel admin: dono e gestor
+    ...(isAdmin ? [{ to: "/admin", label: t("navbar.admin"), long: t("navbar.admin"), icon: LayoutDashboard }] : []),
   ];
 }
 

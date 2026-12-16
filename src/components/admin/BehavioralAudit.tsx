@@ -3,6 +3,7 @@
  * Detecção de fraude por comportamento (clusters de votos).
  * Estética: avisos em amarelo/laranja, scatter plot, Verdana Italic.
  */
+import { useCanManage } from "@/contexts/AdminAccess";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Button } from "@/components/ui/button";
@@ -25,6 +26,7 @@ export default function BehavioralAudit() {
   const [data, setData] = useState<Summary | null>(null);
   const [loading, setLoading] = useState(true);
   const [busy, setBusy] = useState<string | null>(null);
+  const manage = useCanManage();
 
   const load = async () => {
     setLoading(true);
@@ -101,6 +103,7 @@ export default function BehavioralAudit() {
       <Card>
         <CardHeader><CardTitle className="text-base">Ações de Auditoria</CardTitle></CardHeader>
         <CardContent className="flex flex-wrap gap-3">
+          {manage && <>
           <Button onClick={runDetect} disabled={!!busy} className="bg-orange-600 hover:bg-orange-700 text-white">
             <Network className="w-4 h-4 mr-2" />
             {busy === "detect" ? "Detectando…" : "Detectar Clusters (IP+Bairro+Profissão)"}
@@ -113,6 +116,7 @@ export default function BehavioralAudit() {
             <Trash2 className="w-4 h-4 mr-2" />
             {busy === "purge" ? "Limpando…" : "🧹 Limpar Base Suspeita"}
           </Button>
+          </>}
           <Button onClick={load} variant="ghost" size="sm"><RefreshCw className="w-4 h-4 mr-1" />Atualizar</Button>
         </CardContent>
       </Card>

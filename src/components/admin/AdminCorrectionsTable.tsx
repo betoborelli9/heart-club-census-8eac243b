@@ -5,6 +5,7 @@
  * Embaixo, o histórico de todos os pedidos.
  */
 
+import { useCanManage } from "@/contexts/AdminAccess";
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -75,6 +76,7 @@ export default function AdminCorrectionsTable({ onPending }: { onPending?: (n: n
   const [loading, setLoading] = useState(true);
   const [onlyWrong, setOnlyWrong] = useState(false);
   const [deciding, setDeciding] = useState<string | null>(null);
+  const manage = useCanManage();
   const [failed, setFailed] = useState<string | null>(null);
 
   useEffect(() => {
@@ -138,6 +140,7 @@ export default function AdminCorrectionsTable({ onPending }: { onPending?: (n: n
                 {!isRival(r.field_name) && r.applied_value && (
                   <p className="mt-1 text-sm text-foreground">A IA sugere: <span className="font-bold">{valueText(r.field_name, r.applied_value)}</span></p>
                 )}
+                {manage && (
                 <div className="mt-3 flex flex-wrap gap-2">
                   <button type="button" disabled={deciding !== null} onClick={() => decide(r, "torcedor")} className={`${action} border-emerald-600/50 bg-emerald-600/20 text-emerald-200`}>
                     Aceitar o do torcedor
@@ -152,6 +155,7 @@ export default function AdminCorrectionsTable({ onPending }: { onPending?: (n: n
                   </button>
                   {deciding === r.id && <Loader2 className="h-5 w-5 animate-spin self-center text-primary" />}
                 </div>
+                )}
                 {failed === r.id && <p className="mt-2 text-sm text-red-300">Não consegui gravar. Tente de novo.</p>}
               </li>
             ))}

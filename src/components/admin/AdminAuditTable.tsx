@@ -14,6 +14,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Trash2, RefreshCw, Check, Heart, XOctagon, MapPin, UserCheck, Sparkles, Globe2, UserX, Users } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { useCanManage } from "@/contexts/AdminAccess";
 
 /* ═══════════════════════════════════════════════════════════
     🧩 MÓDULO 1: TIPAGEM (Sincronizada com RPC v11.0)
@@ -52,6 +53,7 @@ const AdminAuditTable = () => {
   const [openSympathyId, setOpenSympathyId] = useState<string | null>(null);
   const [sympathyCache, setSympathyCache] = useState<Record<string, string[]>>({});
   const { toast } = useToast();
+  const manage = useCanManage();
 
   /* 🔄 MÓDULO 2.1: BUSCA DE DADOS */
   const fetchVotes = async () => {
@@ -86,11 +88,7 @@ const AdminAuditTable = () => {
 
   const handleReject = async (id: string) => {
     setActingId(id);
-    const { error } = await supabase.from("votos").update({
-      status_aprovacao: "recusado",
-      is_suspicious: true,
-      motivo_suspicao: "Fraude manual detectada pelo Administrador."
-    }).eq("id", id);
+    const { error } = await (supabase as any).rpc("admin_reject_vote", { p_voto_id: id });
     if (!error) {
       setVotes(prev => prev.map(v => v.voto_id === id ? { ...v, status_aprovacao: 'recusado', is_suspicious: true, motivo_suspicao: "Fraude manual detectada pelo Administrador." } : v));
       toast({ title: "Voto recusado. Alerta pulsante ativado." });
@@ -180,9 +178,9 @@ Não dá para desfazer.`)) return;
         <Button onClick={fetchVotes} variant="outline" size="sm" disabled={loading} className="font-black italic uppercase">
           <RefreshCw className={`mr-2 h-4 w-4 ${loading ? "animate-spin" : ""}`} /> Atualizar Base
         </Button>
-        <Button onClick={handleBackfillLocation} variant="outline" size="sm" disabled={backfilling} className="font-black italic uppercase border-primary text-primary hover:bg-primary/10">
+        {manage && <Button onClick={handleBackfillLocation} variant="outline" size="sm" disabled={backfilling} className="font-black italic uppercase border-primary text-primary hover:bg-primary/10">
           <Globe2 className={`mr-2 h-4 w-4 ${backfilling ? "animate-spin" : ""}`} /> {backfilling ? "Atualizando…" : "Preencher Localização (IP)"}
-        </Button>
+        </Button>}
       </div>
 
       <Card className="overflow-hidden border-border bg-card">
@@ -278,8 +276,8 @@ Não dá para desfazer.`)) return;
                         <Button size="sm" variant="outline" className="h-8 w-8 p-0" onClick={() => handleToggleSympathy(v.voto_id)}><Heart className="w-3.5 h-3.5" /></Button>
                         <Button size="sm" variant="outline" className="h-8 w-8 p-0 border-green-600 text-green-500 hover:bg-green-600/10" disabled={actingId === v.voto_id || isApproved} onClick={() => handleApprove(v.voto_id)}><Check className="w-4 h-4" /></Button>
                         <Button size="sm" variant="outline" className="h-8 w-8 p-0 border-red-600 text-red-500 hover:bg-red-600/10" disabled={actingId === v.voto_id || isRejected} onClick={() => handleReject(v.voto_id)}><XOctagon className="w-4 h-4" /></Button>
-                        <Button size="sm" variant="outline" className="h-8 w-8 p-0 border-destructive text-destructive hover:bg-destructive/10" disabled={actingId === v.voto_id} title="Apagar só este voto" onClick={() => handleDelete(v.voto_id)}><Trash2 className="w-3.5 h-3.5" /></Button>
-                        <Button size="sm" variant="outline" className="h-8 w-8 p-0 border-red-700 bg-red-950/40 text-red-400 hover:bg-red-900/50" disabled={actingId === v.voto_id} title="Apagar o torcedor POR COMPLETO (volta como novato)" aria-label="Apagar torcedor por completo" onClick={() => handleDeleteFan(v)}><UserX className="w-3.5 h-3.5" /></Button>
+                        {manage && <Button size="sm" variant="outline" className="h-8 w-8 p-0 border-destructive text-destructive hover:bg-destructive/10" disabled={actingId === v.voto_id} title="Apagar só este voto" onClick={() => handleDelete(v.voto_id)}><Trash2 className="w-3.5 h-3.5" /></Button>}
+                        {manage && <Button size="sm" variant="outline" className="h-8 w-8 p-0 border-red-700 bg-red-950/40 text-red-400 hover:bg-red-900/50" disabled={actingId === v.voto_id} title="Apagar o torcedor POR COMPLETO (volta como novato)" aria-label="Apagar torcedor por completo" onClick={() => handleDeleteFan(v)}><UserX className="w-3.5 h-3.5" /></Button>}
                       </div>
                     </TableCell>
                   </TableRow>

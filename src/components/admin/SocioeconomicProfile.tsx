@@ -8,6 +8,7 @@
  * - Mix de dispositivos (iOS vs Android) → validador socioeconômico
  * - Botão: Gerar Relatório PDF + botão de re-auditoria por dispositivo
  */
+import { useCanManage } from "@/contexts/AdminAccess";
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { Loader2, ShieldCheck, FileDown, Smartphone, Briefcase, AlertTriangle } from "lucide-react";
@@ -49,6 +50,7 @@ const SocioeconomicProfile = () => {
   const [data, setData] = useState<ProfileData | null>(null);
   const [loading, setLoading] = useState(false);
   const [auditing, setAuditing] = useState(false);
+  const manage = useCanManage();
   const [states, setStates] = useState<string[]>([]);
 
   const load = async () => {
@@ -260,10 +262,10 @@ const SocioeconomicProfile = () => {
         <Button onClick={load} disabled={loading} className="btn-orange-gradient">
           {loading ? <Loader2 className="w-4 h-4 animate-spin" /> : "Atualizar"}
         </Button>
-        <Button variant="outline" onClick={auditDevices} disabled={auditing} className="border-primary/40">
+        {manage && <Button variant="outline" onClick={auditDevices} disabled={auditing} className="border-primary/40">
           {auditing ? <Loader2 className="w-4 h-4 animate-spin mr-2" /> : <ShieldCheck className="w-4 h-4 mr-2" />}
           Auditar Dispositivos
-        </Button>
+        </Button>}
       </div>
 
       {!data ? (

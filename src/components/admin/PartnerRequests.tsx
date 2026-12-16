@@ -3,6 +3,7 @@
  * [MÓDULO]: Aba "Parceiros" do Admin: pedidos de acesso à página do parceiro. Só admin/master (o banco recusa os demais).
  * Autorizar libera a página exclusiva; Retirar acesso encerra na hora.
  */
+import { useCanManage } from "@/contexts/AdminAccess";
 import { useCallback, useEffect, useState } from "react";
 import { Handshake, Loader2, RefreshCw } from "lucide-react";
 import { toast } from "sonner";
@@ -38,6 +39,7 @@ export default function PartnerRequests() {
   const [rows, setRows] = useState<Req[] | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null);
+  const manage = useCanManage();
 
   const load = useCallback(async () => {
     const { data, error: err } = await rpc("admin_list_partner_requests");
@@ -101,17 +103,17 @@ export default function PartnerRequests() {
               <span className={`rounded-full px-2.5 py-1 text-[10px] font-black uppercase ${LABEL[r.status].cls}`}>{LABEL[r.status].text}</span>
             </div>
             <div className="mt-3 flex flex-wrap gap-2">
-              {r.status !== "approved" && (
+              {manage && r.status !== "approved" && (
                 <Button size="sm" disabled={busy === r.user_id} onClick={() => decide(r, "approved")} className="btn-orange-gradient font-black uppercase italic">
                   Autorizar
                 </Button>
               )}
-              {r.status === "pending" && (
+              {manage && r.status === "pending" && (
                 <Button size="sm" variant="outline" disabled={busy === r.user_id} onClick={() => decide(r, "rejected", `Recusar o pedido de ${r.company}?`)}>
                   Recusar
                 </Button>
               )}
-              {r.status === "approved" && (
+              {manage && r.status === "approved" && (
                 <Button
                   size="sm"
                   variant="outline"

@@ -9,7 +9,7 @@ import { isMasterEmail } from "@/lib/master";
 
 export const VOTE_NUMBERS_FROM = 10_000;
 
-const STAFF_ROLES = new Set(["admin", "master", "master_admin", "super_admin"]);
+const STAFF_ROLES = new Set(["admin", "gestor", "master", "master_admin", "super_admin"]);
 
 /** Admin / Master: sempre veem os números reais. */
 export function isStaffViewer(email?: string | null, role?: string | null): boolean {

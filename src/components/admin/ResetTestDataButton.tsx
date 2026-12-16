@@ -1,5 +1,5 @@
 /**
- * ResetTestDataButton.tsx — Limpa TODOS os votos via TRUNCATE CASCADE (master admin).
+ * ResetTestDataButton.tsx — Apaga SOMENTE os votos fictícios, de teste (master admin).
  */
 import { useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
@@ -11,14 +11,14 @@ export default function ResetTestDataButton() {
   const [loading, setLoading] = useState(false);
 
   const run = async () => {
-    if (!confirm("⚠ ATENÇÃO: Limpar TODOS os votos? Essa ação não pode ser desfeita.")) return;
+    if (!confirm("Apagar os votos de teste (fictícios)? Os votos reais não são tocados.")) return;
     setLoading(true);
-    toast.loading("Limpando base de dados...", { id: "purge" });
+    toast.loading("Apagando votos de teste...", { id: "purge" });
     try {
       const { data, error } = await supabase.rpc("purge_fake_votes" as any);
       if (error) throw error;
       const r = data as any;
-      toast.success(`Base limpa! ${r?.removidos ?? 0} votos removidos.`, { id: "purge" });
+      toast.success(`Pronto: ${r?.removidos ?? 0} votos de teste apagados.`, { id: "purge" });
       setTimeout(() => window.location.reload(), 800);
     } catch (e: any) {
       toast.error(e.message || "Falha ao limpar dados", { id: "purge" });

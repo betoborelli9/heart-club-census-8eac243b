@@ -11,6 +11,7 @@
  */
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useCanManage } from "@/contexts/AdminAccess";
 import { Gauge } from "lucide-react";
 
 type Health = {
@@ -53,6 +54,7 @@ function Meter({ title, value, detail, tone, pct }: { title: string; value: stri
 }
 
 export default function DbHealthThermometers() {
+  const manage = useCanManage();
   const [health, setHealth] = useState<Health | null>(null);
   const [latencyMs, setLatencyMs] = useState<number | null>(null);
   const [failed, setFailed] = useState(false);
@@ -164,13 +166,13 @@ export default function DbHealthThermometers() {
       </div>
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2 mt-3">
         <p className="text-xs font-bold text-white/80">{verdict}</p>
-        <button
+        {manage && <button
           onClick={cleanNow}
           disabled={cleaning}
           className="rounded-full border border-white/20 px-3 py-1 text-[10px] font-black uppercase text-white/70 hover:text-white disabled:opacity-50"
         >
           {cleaning ? "Limpando…" : "Limpar agora"}
-        </button>
+        </button>}
         {cleanMsg && <span className="text-xs text-white/60">{cleanMsg}</span>}
         <span className="text-[10px] text-white/30 ml-auto">
           Última limpeza automática:{" "}

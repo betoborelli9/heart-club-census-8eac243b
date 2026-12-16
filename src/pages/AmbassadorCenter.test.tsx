@@ -17,7 +17,7 @@ vi.mock("@/integrations/supabase/client", () => ({
   },
 }));
 // objetos FIXOS (como no site de verdade): um objeto novo a cada renderização faria a página recarregar sem parar
-const userCtx = { user: { id: "u1", email: "fan@exemplo.com" }, profile: { codigo_indicacao: "ABC123" }, isLoading: false };
+const userCtx = { user: { id: "u1", email: "fan@exemplo.com" as string }, profile: { codigo_indicacao: "ABC123" }, isLoading: false };
 vi.mock("@/contexts/UserContext", () => ({ useUser: () => userCtx }));
 vi.mock("@/contexts/ViewedClubContext", () => ({ useViewedClubOptional: () => ({ heartClubName: "Vila Nova" }) }));
 vi.mock("@/hooks/useTranslationApp", () => ({
@@ -124,6 +124,23 @@ describe("Embaixador — página única (visual novo)", () => {
     expect(within(box).getByTestId("contest-me").textContent).toContain("Beto B.");
     expect(within(box).getByTestId("contest-me").textContent).toContain("ambassador_page.you");
     expect(within(box).getAllByTestId("contest-row")).toHaveLength(3);
+  });
+
+  it("cada embaixador aparece com o time do coração", async () => {
+    renderPage();
+    const clubs = await screen.findAllByTestId("contest-club");
+    expect(clubs[0].textContent).toBe("Vila Nova · Goiânia");
+    expect(clubs[3].textContent).toBe("Vila Nova");
+  });
+
+  it("o dono do app não concorre: não vê o quadro 'sua posição', mas continua com a contagem dele", async () => {
+    userCtx.user.email = "betoborelli9@gmail.com";
+    state.disputa = { top: top5.filter((s) => !s.is_me), me: { pos: null, indicados: 35 }, leader_n: 15, leader_days: 1 };
+    renderPage();
+    await screen.findByTestId("disputa");
+    expect(screen.queryByTestId("my-standing")).toBeNull();
+    expect(screen.getByTestId("stat-confirmed").textContent).toContain("35");
+    userCtx.user.email = "fan@exemplo.com";
   });
 
   it("últimas indicações: só quem votou, com nome curto e quanto tempo faz", async () => {

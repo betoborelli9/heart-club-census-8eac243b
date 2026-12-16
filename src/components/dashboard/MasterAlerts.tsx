@@ -7,6 +7,7 @@
  * Cada alerta fica isolado: se um deles der erro ao desenhar, some sozinho e NUNCA derruba o Dashboard.
  */
 import { Component, type ReactNode } from "react";
+import { AdminAccessContext } from "@/contexts/AdminAccess";
 import ApiHealthAlert from "@/components/dashboard/ApiHealthAlert";
 import LovableCommitAlert from "@/components/dashboard/LovableCommitAlert";
 import DbHealthThermometers from "@/components/dashboard/DbHealthThermometers";
@@ -26,8 +27,10 @@ class Isolated extends Component<{ children: ReactNode }, { failed: boolean }> {
   }
 }
 
-export default function MasterAlerts() {
+/** readOnly: o gestor vê os avisos e as contas, sem nenhum botão. */
+export default function MasterAlerts({ readOnly = false }: { readOnly?: boolean }) {
   return (
+    <AdminAccessContext.Provider value={!readOnly}>
     <div className="cores-admin contents" data-testid="master-alerts">
       <Isolated>
         <MasterVoteTotal />
@@ -45,5 +48,6 @@ export default function MasterAlerts() {
         <DbHealthThermometers />
       </Isolated>
     </div>
+    </AdminAccessContext.Provider>
   );
 }

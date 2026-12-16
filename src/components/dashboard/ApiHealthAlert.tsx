@@ -9,6 +9,7 @@
  */
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useCanManage } from "@/contexts/AdminAccess";
 import { AlertTriangle, CheckCircle2, Clock, XCircle } from "lucide-react";
 
 type HealthRow = {
@@ -57,6 +58,7 @@ function nextSupabaseRenewal() {
 export default function ApiHealthAlert() {
   const [rows, setRows] = useState<HealthRow[] | null>(null);
   const supaRenewal = nextSupabaseRenewal();
+  const manage = useCanManage();
   // A Supabase não informa pagamento por API: o "Já paguei" vale pro ciclo
   // atual (a chave inclui a data) e some sozinho quando o ciclo vira.
   const [supaPaid, setSupaPaid] = useState<boolean>(() => {
@@ -71,7 +73,30 @@ export default function ApiHealthAlert() {
       localStorage.setItem(supaRenewal.key, "1");
     } catch {}
     setSupaPaid(true);
+    void savePaid();
   };
+
+  // O "Já paguei" também fica no banco, para o gestor ver que está pago e ninguém pagar duas vezes.
+  const cycle = supaRenewal.key.slice("hc_supa_paid_".length);
+  const savePaid = async () => {
+    try {
+      await (supabase as any).rpc("admin_marcar_pago", { p_servico: "Supabase", p_ciclo: cycle });
+    } catch {}
+  };
+  useEffect(() => {
+    let alive = true;
+    void (async () => {
+      try {
+        const { data } = await (supabase as any).rpc("admin_pagamentos_feitos");
+        if (!alive || !Array.isArray(data)) return;
+        if (data.some((p: any) => p.servico === "Supabase" && p.ciclo === cycle)) setSupaPaid(true);
+        else if (manage && supaPaid) void savePaid(); // marcado antes só neste aparelho
+      } catch {}
+    })();
+    return () => {
+      alive = false;
+    };
+  }, [cycle]); // eslint-disable-line react-hooks/exhaustive-deps
 
   const [loadFailed, setLoadFailed] = useState(false);
 
@@ -159,7 +184,7 @@ export default function ApiHealthAlert() {
       </div>
       <div className="flex-1 min-w-0">
         <p className="text-[10px] font-black uppercase tracking-widest text-white/40 mb-1">
-          Painel Master · Só você vê isso
+          {manage ? "Painel Master · Só você vê isso" : "Painel Master · somente para ver"}
         </p>
         {football && (
           <div className="flex flex-wrap items-start gap-x-3 gap-y-1">
@@ -182,7 +207,7 @@ export default function ApiHealthAlert() {
               <>🚨 API-Football com problema: {football.details?.error || "verifique a assinatura"}</>
             )}
           </p>
-          <PayLink href={API_FOOTBALL_PAY_URL} urgent={footballBlink} />
+          {manage && <PayLink href={API_FOOTBALL_PAY_URL} urgent={footballBlink} />}
           </div>
         )}
         <div className={`mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 ${supaBlink ? "hc-alert-blink" : ""}`}>
@@ -193,8 +218,8 @@ export default function ApiHealthAlert() {
             </span>
             <span className="text-white/50 font-normal"> ({supaRenewal.date.toLocaleDateString("pt-BR")})</span>
           </p>
-          <PayLink href={SUPABASE_PAY_URL} urgent={supaBlink} />
-          {!supaPaid && supaRenewal.daysLeft <= 10 && (
+          {manage && <PayLink href={SUPABASE_PAY_URL} urgent={supaBlink} />}
+          {manage && !supaPaid && supaRenewal.daysLeft <= 10 && (
             <button
               onClick={markSupaPaid}
               className="rounded-full bg-green-500 px-2.5 py-0.5 text-[10px] font-black uppercase text-black hover:bg-green-400"

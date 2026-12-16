@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useUser } from "@/contexts/UserContext";
 import { supabase } from "@/integrations/supabase/client";
-import { Loader2, ShieldAlert, ArrowLeft } from "lucide-react";
+import { Loader2, ShieldAlert, ArrowLeft, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import AdminAuditTable from "@/components/admin/AdminAuditTable";
@@ -25,13 +25,69 @@ import ExecutiveReportButton from "@/components/admin/ExecutiveReportButton";
 import ResetTestDataButton from "@/components/admin/ResetTestDataButton";
 import ResetMyVoteButton from "@/components/admin/ResetMyVoteButton";
 import RankingTextButton from "@/components/admin/RankingTextButton";
+import AmbassadorsList from "@/components/admin/AmbassadorsList";
+import AdminPending from "@/components/admin/AdminPending";
+import AdminRemovals from "@/components/admin/AdminRemovals";
+import { AdminAccessContext } from "@/contexts/AdminAccess";
+import { isMasterEmail } from "@/lib/master";
+import { canManage, isStaff } from "@/lib/staff";
 import logo from "@/assets/logo.png";
+
+/** Os painéis em 4 assuntos, para achar rápido. */
+const GROUPS = [
+  {
+    id: "votos",
+    label: "Votos",
+    tabs: [
+      { id: "pending", label: "Pendentes" },
+      { id: "audit", label: "Todos os votos" },
+      { id: "removals", label: "Apagados e resetados" },
+      { id: "sympathy", label: "Simpatias" },
+      { id: "corrections", label: "Correções de clube" },
+      { id: "incomplete", label: "Cadastros incompletos" },
+      { id: "behavior", label: "Comportamento" },
+    ],
+  },
+  {
+    id: "torcida",
+    label: "Torcida",
+    tabs: [
+      { id: "bi", label: "Resumo" },
+      { id: "access", label: "Acessos" },
+      { id: "neighborhoods", label: "Bairros" },
+      { id: "cities", label: "Cidades fanáticas" },
+      { id: "socio", label: "Perfil socioeconômico" },
+      { id: "affinity", label: "Afinidades" },
+    ],
+  },
+  {
+    id: "divulgacao",
+    label: "Divulgação",
+    tabs: [
+      { id: "ambassadors", label: "Embaixadores" },
+      { id: "whatsapp", label: "WhatsApp" },
+      { id: "press", label: "Imprensa" },
+    ],
+  },
+  {
+    id: "parceiros",
+    label: "Parceiros",
+    tabs: [
+      { id: "partners", label: "Pedidos" },
+      { id: "mediakit", label: "Mídia Kit" },
+      { id: "revenue", label: "Receita" },
+    ],
+  },
+];
 
 const Admin = () => {
   const navigate = useNavigate();
   const { user, profile, isLoading } = useUser();
   const [isAdmin, setIsAdmin] = useState<boolean | null>(null);
   const [pendingFixes, setPendingFixes] = useState(0);
+  const [pendingVotes, setPendingVotes] = useState(0);
+  const [tab, setTab] = useState("audit");
+  const [toolsOpen, setToolsOpen] = useState(false);
 
   // Correções que a IA não confirmou: o número na aba avisa que há decisão esperando.
   useEffect(() => {
@@ -41,6 +97,9 @@ const Admin = () => {
       .select("id", { count: "exact", head: true })
       .eq("status", "pending")
       .then(({ count }) => setPendingFixes(count || 0));
+    void Promise.resolve((supabase as any).rpc("admin_votos_pendentes"))
+      .then((res: any) => setPendingVotes(Array.isArray(res?.data) ? res.data.length : 0))
+      .catch(() => undefined);
   }, [isAdmin]);
 
   useEffect(() => {
@@ -49,14 +108,8 @@ const Admin = () => {
       navigate("/login");
       return;
     }
-    // Acesso liberado para admins OU para o fundador (master), independente
-    // do valor de profile.role — evita travar o dono do projeto.
-    const isMaster = user.email?.toLowerCase() === "betoborelli9@gmail.com";
-    if (profile?.role === "admin" || isMaster) {
-      setIsAdmin(true);
-    } else {
-      setIsAdmin(false);
-    }
+    // Entram: o fundador (master), "admin" e "gestor" (o gestor vê tudo e aprova votos, sem apagar).
+    setIsAdmin(isStaff(user.email, profile?.role));
   }, [user, profile, isLoading, navigate]);
 
   if (isLoading || isAdmin === null) {
@@ -84,7 +137,19 @@ const Admin = () => {
     );
   }
 
+  const owner = isMasterEmail(user?.email);
+  const manage = canManage(user?.email, profile?.role);
+  const group = GROUPS.find((g) => g.tabs.some((x) => x.id === tab)) ?? GROUPS[0];
+  const alert = (testId: string) =>
+    pendingVotes > 0 && (
+      <span className="ml-2 animate-pulse rounded-full bg-red-600 px-2 text-[12px] font-black leading-5 text-white" data-testid={testId}>
+        {pendingVotes}
+      </span>
+    );
+  const tool = "gap-1 border-primary/50 text-primary hover:bg-primary/10";
+
   return (
+    <AdminAccessContext.Provider value={manage}>
     <div className="min-h-screen bg-background text-foreground">
       <header className="sticky top-0 z-50 border-b border-border bg-background/90 backdrop-blur-xl">
         <div className="max-w-7xl mx-auto px-4 min-h-16 py-3 flex items-center justify-between flex-wrap gap-y-2">
@@ -98,104 +163,78 @@ const Admin = () => {
           <div className="flex items-center gap-2 flex-wrap justify-end">
             <RankingTextButton />
             <ExecutiveReportButton days={30} />
-            {user?.email === "betoborelli9@gmail.com" && (
-              <>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="gap-1 border-primary/50 text-primary hover:bg-primary/10"
-                  onClick={() => navigate("/master/votos")}
-                >
-                  🛠 Corrigir Votos
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="gap-1 border-primary/50 text-primary hover:bg-primary/10"
-                  onClick={() => navigate("/master/perfil")}
-                >
-                  👤 Meu Perfil (Master)
-                </Button>
-                <Button
-                  size="sm"
-                  variant="outline"
-                  className="gap-1 border-primary/50 text-primary hover:bg-primary/10"
-                  onClick={() => navigate("/admin/votos-ficticios")}
-                >
-                  🧪 Votos Fictícios
-                </Button>
-                <ResetMyVoteButton />
-                <ResetTestDataButton />
-              </>
+            {owner && (
+              <Button size="sm" variant="outline" className={tool} aria-expanded={toolsOpen} onClick={() => setToolsOpen((v) => !v)}>
+                <Wrench className="h-4 w-4" aria-hidden /> Ferramentas
+              </Button>
             )}
-            <Button variant="ghost" size="sm" onClick={() => navigate("/dashboard")}>
-              <ArrowLeft className="w-4 h-4 mr-1" /> Dashboard
-            </Button>
           </div>
-
         </div>
+        {owner && toolsOpen && (
+          <div className="border-t border-border" data-testid="admin-tools">
+            <div className="max-w-7xl mx-auto flex flex-wrap justify-end gap-2 px-4 py-3">
+              <Button size="sm" variant="outline" className={tool} onClick={() => navigate("/master/votos")}>
+                Corrigir Votos
+              </Button>
+              <Button size="sm" variant="outline" className={tool} onClick={() => navigate("/master/perfil")}>
+                Meu Perfil (Master)
+              </Button>
+              <Button size="sm" variant="outline" className={tool} onClick={() => navigate("/admin/votos-ficticios")}>
+                Votos Fictícios
+              </Button>
+              <ResetMyVoteButton />
+              <ResetTestDataButton />
+            </div>
+          </div>
+        )}
       </header>
 
-      <main className="max-w-7xl mx-auto px-4 py-8">
-        <Tabs defaultValue="audit" className="w-full">
-          <TabsList className="bg-card border border-border mb-8 h-auto flex-wrap justify-start gap-1 py-1">
-            <TabsTrigger value="audit" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-              🔍 Auditoria de Votos
-            </TabsTrigger>
-            <TabsTrigger value="sympathy" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-              💛 Simpatias
-            </TabsTrigger>
-            <TabsTrigger value="bi" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-              📊 BI & Estatísticas
-            </TabsTrigger>
-            <TabsTrigger value="access" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-              📈 Acessos
-            </TabsTrigger>
-            <TabsTrigger value="neighborhoods" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-              🗺️ Bairros
-            </TabsTrigger>
-            <TabsTrigger value="socio" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-              💼 Perfil Socioeconômico
-            </TabsTrigger>
-            <TabsTrigger value="affinity" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-              🕸️ Afinidades
-            </TabsTrigger>
-            <TabsTrigger value="revenue" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-              💵 ROI Terminal
-            </TabsTrigger>
-            <TabsTrigger value="press" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-              📰 Imprensa
-            </TabsTrigger>
-            <TabsTrigger value="mediakit" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-              🤝 Mídia Kit
-            </TabsTrigger>
-            <TabsTrigger value="whatsapp" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-              📣 WhatsApp
-            </TabsTrigger>
-            <TabsTrigger value="partners" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-              🤝 Parceiros
-            </TabsTrigger>
-            <TabsTrigger value="incomplete" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-              📋 Cadastros Incompletos
-            </TabsTrigger>
-            <TabsTrigger value="behavior" className="data-[state=active]:bg-yellow-500 data-[state=active]:text-black">
-              ⚠ Auditoria Comportamental
-            </TabsTrigger>
-            <TabsTrigger value="cities" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-              🔥 Cidades Fanáticas
-            </TabsTrigger>
-            <TabsTrigger value="corrections" className="data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
-              📝 Correções
-              {pendingFixes > 0 && (
-                <span className="ml-1.5 rounded-full bg-red-600 px-1.5 text-[11px] font-bold leading-4 text-white" data-testid="pending-fixes">
-                  {pendingFixes}
-                </span>
-              )}
-            </TabsTrigger>
+      <main className="max-w-7xl mx-auto px-4 py-6">
+        <nav className="mb-3 grid grid-cols-2 gap-2 sm:grid-cols-4" aria-label="Assuntos do painel">
+          {GROUPS.map((g) => (
+            <Button
+              key={g.id}
+              variant="outline"
+              aria-pressed={g.id === group.id}
+              className={g.id === group.id ? "border-primary bg-primary text-primary-foreground hover:bg-primary hover:text-primary-foreground font-black" : "font-bold"}
+              onClick={() => setTab(g.id === "votos" && pendingVotes > 0 ? "pending" : g.tabs[g.id === "votos" ? 1 : 0].id)}
+              data-testid={`group-${g.id}`}
+            >
+              {g.label}
+              {g.id === "votos" && alert("pending-group")}
+            </Button>
+          ))}
+        </nav>
+
+        <Tabs value={tab} onValueChange={setTab} className="w-full">
+          <TabsList className="bg-card border border-border mb-6 h-auto w-full flex-wrap justify-start gap-1 py-1">
+            {group.tabs.map((x) => (
+              <TabsTrigger key={x.id} value={x.id} className="data-[state=active]:bg-primary/15 data-[state=active]:text-primary font-bold">
+                {x.label}
+                {x.id === "pending" && alert("pending-votes")}
+                {x.id === "corrections" && pendingFixes > 0 && (
+                  <span className="ml-1.5 rounded-full bg-red-600 px-1.5 text-[11px] font-bold leading-4 text-white" data-testid="pending-fixes">
+                    {pendingFixes}
+                  </span>
+                )}
+              </TabsTrigger>
+            ))}
           </TabsList>
+
+          <TabsContent value="removals">
+            <AdminRemovals />
+          </TabsContent>
+
+          <TabsContent value="pending">
+            <AdminPending onCount={setPendingVotes} />
+          </TabsContent>
 
           <TabsContent value="audit">
             <AdminAuditTable />
+          </TabsContent>
+
+          <TabsContent value="ambassadors">
+            <AmbassadorsList />
           </TabsContent>
 
           <TabsContent value="sympathy">
@@ -260,6 +299,7 @@ const Admin = () => {
         </Tabs>
       </main>
     </div>
+    </AdminAccessContext.Provider>
   );
 };
 

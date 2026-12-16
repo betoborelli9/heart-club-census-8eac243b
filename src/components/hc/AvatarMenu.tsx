@@ -20,7 +20,7 @@ import {
 import PartnerRequestDialog from "@/components/partner/PartnerRequestDialog";
 import { useUser } from "@/contexts/UserContext";
 import { useTranslationApp } from "@/hooks/useTranslationApp";
-import { isMasterEmail } from "@/lib/master";
+import { isStaff } from "@/lib/staff";
 import { openFeedback } from "@/lib/feedback-bus";
 
 export function initialsOf(name?: string | null, email?: string | null): string {
@@ -38,7 +38,7 @@ export function AvatarMenu() {
   const { t } = useTranslationApp();
   const { user, realUser, profile, signOut } = useUser() as any;
   const [partnerOpen, setPartnerOpen] = useState(false);
-  const isAdmin = profile?.role === "admin" || isMasterEmail((realUser ?? user)?.email);
+  const isAdmin = isStaff((realUser ?? user)?.email, profile?.role);
   const name = profile?.nome_exibicao as string | null | undefined;
 
   const item = "flex min-h-[44px] cursor-pointer items-center gap-3 rounded-xl px-3 text-[15px] focus:bg-hc-surface-2 focus:text-hc-text";

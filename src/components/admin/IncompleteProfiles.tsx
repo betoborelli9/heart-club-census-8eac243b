@@ -8,6 +8,7 @@
  * administrador. NUNCA incluir aqui (nem copiar pra) relatório de parceiro.
  * Parceiros só recebem números somados, nunca dados de uma pessoa.
  */
+import { useCanManage } from "@/contexts/AdminAccess";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { AlertTriangle, CheckCircle2, Loader2, RefreshCw, Search, ShieldCheck, UserX } from "lucide-react";
 import { Input } from "@/components/ui/input";
@@ -56,6 +57,7 @@ export default function IncompleteProfiles() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [filter, setFilter] = useState<FormKey | "todos">("todos");
   const [query, setQuery] = useState("");
+  const manage = useCanManage();
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -153,7 +155,7 @@ export default function IncompleteProfiles() {
         </div>
       </div>
 
-      <FormSwitches
+      {manage && <FormSwitches
         total={total}
         missing={{
           form_termos: rows.filter((r) => r.falta_termos).length,
@@ -161,7 +163,7 @@ export default function IncompleteProfiles() {
           form_socio: rows.filter((r) => r.falta_profissao).length,
           form_embaixador: rows.filter((r) => r.falta_embaixador).length,
         }}
-      />
+      />}
 
       <div className="grid grid-cols-2 md:grid-cols-3 gap-3">
         {FORMS.map((f) => {
@@ -272,13 +274,11 @@ export default function IncompleteProfiles() {
         <ShieldCheck className="w-4 h-4 text-primary shrink-0 mt-0.5" />
         <p>
           Relatório <b className="text-foreground">somente do administrador</b>: tem nome e e-mail de torcedor e nunca
-          vai para relatório de parceiro. Para chamar essas pessoas, abra a aba <b className="text-foreground">E-mail</b> e
-          marque <b className="text-foreground">"Só quem ainda não completou o cadastro"</b> (o contador mostra quantos
-          receberão).
+          vai para relatório de parceiro.
         </p>
       </div>
 
-      <DeletionRequests />
+      {manage && <DeletionRequests />}
     </div>
   );
 }

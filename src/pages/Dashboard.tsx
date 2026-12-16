@@ -251,6 +251,7 @@ const Dashboard = () => {
 
         {/* Alertas e termômetros — SÓ Master Admin (o banco também recusa os demais) */}
         {isMasterAdmin && <MasterAlerts />}
+        {!isMasterAdmin && profile?.role === "gestor" && <MasterAlerts readOnly />}
 
         {/* Ferramenta do Master: consultar outro clube no Início (o torcedor usa a busca do topo, que abre a Página do clube) */}
         {isMasterAdmin && (

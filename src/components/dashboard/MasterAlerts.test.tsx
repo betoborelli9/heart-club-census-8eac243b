@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router-dom";
 
 const answers: Record<string, unknown> = {
@@ -97,6 +97,22 @@ describe("MasterAlerts", () => {
     const one = await screen.findByTestId("master-pulse");
     await waitFor(() => expect(one.textContent).toContain("1 voto novo"));
     expect(one.textContent).not.toContain("votos novos");
+  });
+
+  it("gestor vê votos, contas e avisos, sem nenhum botão nem link", async () => {
+    cleanup();
+    localStorage.clear();
+    render(
+      <MemoryRouter>
+        <MasterAlerts readOnly />
+      </MemoryRouter>,
+    );
+    await waitFor(() => expect(screen.getByText(/API-Football vence em/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/A Lovable subiu 1 alteração/)).toBeTruthy());
+    await waitFor(() => expect(screen.getByText(/Saúde do banco/)).toBeTruthy());
+    const box = screen.getByTestId("master-alerts");
+    expect(box.querySelectorAll("button, a")).toHaveLength(0);
+    expect(box.textContent).toContain("somente para ver");
   });
 
   it("não derruba a tela se o banco devolver lixo", async () => {

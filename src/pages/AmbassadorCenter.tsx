@@ -31,6 +31,7 @@ import { getCountryDials, COUNTRY_DIALS, type CountryDial } from "@/data/country
 import { formatPhoneByCountry, isValidPhoneByCountry } from "@/lib/phone";
 import { buildStoryImage } from "@/lib/story-image";
 import { cn } from "@/lib/utils";
+import { isMasterEmail } from "@/lib/master";
 import { useInviteMessage } from "@/hooks/useInviteMessage";
 import InviteKindPicker from "@/components/InviteKindPicker";
 
@@ -514,7 +515,7 @@ export default function AmbassadorCenter() {
                           {s.nome}
                           {s.is_me && <span className="font-semibold text-hc-orange-text"> · {t("ambassador_page.you")}</span>}
                         </p>
-                        {s.cidade && <p className="truncate text-[13px] leading-tight text-hc-muted">{s.cidade}</p>}
+                        <p className="truncate text-[13px] leading-tight text-hc-muted" data-testid="contest-club">{[clubShown, s.cidade].filter(Boolean).join(" · ")}</p>
                       </div>
                       <p className="flex-none font-display text-[22px] font-extrabold leading-none tabular-nums">{s.indicados}</p>
                     </li>
@@ -522,7 +523,8 @@ export default function AmbassadorCenter() {
                 </ol>
               )}
 
-              {/* sua posição na disputa */}
+              {/* sua posição na disputa (o dono do app não concorre) */}
+              {!isMasterEmail(user?.email) && (
               <div className="mt-4 flex items-center gap-3 rounded-row bg-hc-surface-2 px-4 py-3" data-testid="my-standing">
                 {me ? (
                   <p className="w-12 flex-none font-display text-[28px] font-extrabold leading-none">{ordinalPt(me.pos)}</p>
@@ -535,6 +537,7 @@ export default function AmbassadorCenter() {
                   {iAmLeader ? `🎉 ${t("ambassador_page.you_are_ambassador", { club: apelido })}` : t("ambassador_page.missing", { count: missing, club: apelido })}
                 </p>
               </div>
+              )}
             </div>
 
             {/* ATIVIDADE */}

@@ -8,6 +8,7 @@
  */
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { useCanManage } from "@/contexts/AdminAccess";
 import { GitCommit } from "lucide-react";
 
 type LovableAlert = {
@@ -35,6 +36,7 @@ const BLINK_CSS = `
 export default function LovableCommitAlert() {
   const [alerts, setAlerts] = useState<LovableAlert[]>([]);
   const [busy, setBusy] = useState(false);
+  const manage = useCanManage();
 
   useEffect(() => {
     let alive = true;
@@ -77,7 +79,7 @@ export default function LovableCommitAlert() {
       </div>
       <div className="flex-1 min-w-0">
         <p className="text-[10px] font-black uppercase tracking-widest text-white/40 mb-1">
-          Painel Master · Só você vê isso
+          {manage ? "Painel Master · Só você vê isso" : "Painel Master · somente para ver"}
         </p>
         <p className={`text-sm font-bold text-white ${critical ? "hc-alert-blink" : ""}`}>
           🔔 A Lovable subiu {alerts.length} alteraç{alerts.length === 1 ? "ão" : "ões"} no código
@@ -98,6 +100,7 @@ export default function LovableCommitAlert() {
           ))}
           {alerts.length > 3 && <li className="text-xs text-white/40">e mais {alerts.length - 3}…</li>}
         </ul>
+        {manage && <>
         <p className="text-[11px] text-white/40 mt-2">
           Fale com o Claude para desfazer, ou clique em "Já vi" para manter e apagar o aviso.
         </p>
@@ -108,6 +111,7 @@ export default function LovableCommitAlert() {
         >
           {busy ? "…" : "Já vi"}
         </button>
+        </>}
       </div>
     </div>
   );
