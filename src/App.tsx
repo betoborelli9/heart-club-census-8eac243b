@@ -43,7 +43,7 @@ import { NEW_ENTRY_FLOW_ENABLED } from "@/lib/entry-flow";
 // onboarding/fluxo especial (splash, login, profile-setup, voting, convite,
 // verify) e em /debug — visível em todo o resto, inclusive /admin/*, que é
 // onde estava faltando o acesso ao painel de embaixador.
-const HIDE_NAV_ROUTES = ["/", "/splash", "/login", "/profile-setup", "/voting", "/convite", "/verify", "/entrar", "/confirmar-voto", "/simpatias", "/auth/google"];
+const HIDE_NAV_ROUTES = ["/", "/splash", "/login", "/profile-setup", "/voting", "/convite", "/verify", "/entrar", "/confirmar-voto", "/simpatias", "/auth/google", "/descadastrar"];
 // Telas de formulário com barra própria no pé (Cancelar + Enviar): sem a barra de baixo no celular (mockup tela 10)
 const HIDE_BOTTOM_NAV_ROUTES = ["/correcao"];
 /**
@@ -150,6 +150,7 @@ const NotFound = lazy(() => import("./pages/NotFound"));
 const Convite = lazy(() => import("./pages/Convite"));
 const Privacy = lazy(() => import("./pages/Privacy"));
 const Terms = lazy(() => import("./pages/Terms"));
+const Descadastrar = lazy(() => import("./pages/Descadastrar")); // "não quero mais receber lembretes"
 const PrivacyManagement = lazy(() => import("./pages/PrivacyManagement"));
 const NotificationSettings = lazy(() => import("./pages/NotificationSettings"));
 
@@ -220,6 +221,7 @@ const App = () => (
             {/* LGPD — Privacidade e Termos (públicos) */}
             <Route path="/privacidade" element={<Privacy />} />
             <Route path="/termos" element={<Terms />} />
+            <Route path="/descadastrar" element={<Descadastrar />} />
             <Route path="/gerenciar-dados" element={<PrivacyManagement />} />
             <Route path="/notificacoes" element={<NotificationSettings />} />
 

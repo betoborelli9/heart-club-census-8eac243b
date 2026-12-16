@@ -62,7 +62,9 @@ Deno.serve(async (req) => {
         const pv = row.pv && /^[A-Za-z0-9_-]+$/.test(row.pv) && row.pv.length <= 1800 ? `&pv=${row.pv}` : ''
         const accessUrl = `${SITE_ORIGIN}/voting?token=${token}${pv}`
 
-        const { html, text } = pendingVoteReminderEmail(row.clube_nome, accessUrl)
+        // Cancelar: link no rodapé (abre a página do site) e cabeçalho que o Gmail usa no botão "Cancelar inscrição".
+        const { html, text } = pendingVoteReminderEmail(row.clube_nome, accessUrl, `${SITE_ORIGIN}/descadastrar?p=${row.id}`)
+        const oneClickUrl = `${SUPABASE_URL}/functions/v1/email-unsubscribe?p=${row.id}`
         const emailRes = await fetch('https://api.resend.com/emails', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${RESEND_API_KEY}` },
@@ -73,6 +75,7 @@ Deno.serve(async (req) => {
             subject: reminderSubject(row.clube_nome),
             html,
             text,
+            headers: { 'List-Unsubscribe': `<${oneClickUrl}>`, 'List-Unsubscribe-Post': 'List-Unsubscribe=One-Click' },
             tags: [{ name: 'tipo', value: 'lembrete_voto' }],
           }),
         })

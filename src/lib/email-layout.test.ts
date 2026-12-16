@@ -46,6 +46,16 @@ describe("e-mail de acesso", () => {
   });
 });
 
+describe("cancelar lembretes", () => {
+  const sair = "https://www.votenoseutime.com.br/descadastrar?p=1";
+  it("o lembrete tem o link de cancelar; o link de acesso não", () => {
+    const lembrete = pendingVoteReminderEmail("Flamengo", LINK, sair);
+    expect(lembrete.html).toContain(`href="${sair}"`);
+    expect(lembrete.text).toContain(sair);
+    expect(magicLinkEmail(LINK).html).not.toContain("Não quero mais receber");
+  });
+});
+
 describe("conteúdo de fora é escapado", () => {
   it("nome de clube com HTML não vira código", () => {
     const { html } = pendingVoteReminderEmail('<script>alert("x")</script>', LINK);

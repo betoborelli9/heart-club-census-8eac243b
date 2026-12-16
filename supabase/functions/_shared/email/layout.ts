@@ -53,6 +53,8 @@ export type EmailContent = {
   note?: string;
   /** Por que a pessoa recebeu este e-mail (rodapé). */
   reason: string;
+  /** Link "não quero receber" (só lembretes; o link de acesso não tem, porque a pessoa acabou de pedir). */
+  unsubscribeUrl?: string;
   /** Pixel de abertura (só campanhas). */
   trackingPixelUrl?: string;
 };
@@ -125,6 +127,7 @@ export function renderEmail(c: EmailContent): { html: string; text: string } {
             <a href="${SITE_URL}/privacidade" target="_blank" style="color:${C.muted};text-decoration:underline;">Privacidade</a>
             &nbsp;·&nbsp;
             <a href="${SITE_URL}/termos" target="_blank" style="color:${C.muted};text-decoration:underline;">Termos de Uso</a>
+            ${c.unsubscribeUrl ? `<br /><a href="${escapeHtml(c.unsubscribeUrl)}" target="_blank" style="color:${C.muted};text-decoration:underline;">Não quero mais receber lembretes</a>` : ""}
             <br /><span style="color:${C.faint};">Heart Club · O censo global de torcidas · votenoseutime.com.br</span>
           </td>
         </tr>
@@ -148,6 +151,7 @@ ${c.trackingPixelUrl ? `<img src="${escapeHtml(c.trackingPixelUrl)}" width="1" h
     "—",
     c.reason,
     `Privacidade: ${SITE_URL}/privacidade · Termos: ${SITE_URL}/termos`,
+    c.unsubscribeUrl ? `Não quero mais receber lembretes: ${c.unsubscribeUrl}` : null,
     "Heart Club · O censo global de torcidas · votenoseutime.com.br",
   ]
     .filter((l): l is string => l !== null)
@@ -175,8 +179,9 @@ export function magicLinkEmail(accessUrl: string, minutes = 15) {
 
 export const reminderSubject = (club: string) => `Seu voto no ${club} está esperando`;
 
-export function pendingVoteReminderEmail(club: string, accessUrl: string) {
+export function pendingVoteReminderEmail(club: string, accessUrl: string, unsubscribeUrl?: string) {
   return renderEmail({
+    unsubscribeUrl,
     preheader: "Falta só um toque para confirmar o seu voto.",
     eyebrow: "Seu voto",
     title: "Seu voto no ",
