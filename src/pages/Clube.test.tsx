@@ -20,7 +20,7 @@ vi.mock("@/integrations/supabase/client", () => ({
         eq: () => q,
         maybeSingle: () =>
           Promise.resolve({
-            data: { cor_primaria: "#E30613", cor_secundaria: "#000000", cor_terciaria: null, cor_quarta: null, estadio_nome: "Estádio OBA", estadio_capacidade: 11788, mascote: "Tigrão", fundado: 1943, cidade: "Goiânia, Goiás", pais: "Brazil", tem_feminino: true },
+            data: { cor_primaria: "#E30613", cor_secundaria: "#000000", cor_terciaria: null, cor_quarta: null, estadio_nome: "Estádio OBA", estadio_capacidade: 11788, apelido: "Tigrão", mascote: "Tigre", fundado: 1943, cidade: "Goiânia, Goiás", pais: "Brazil", tem_feminino: true },
             error: null,
           }),
       };
@@ -269,6 +269,7 @@ describe("Página do clube — temporada completa", () => {
     renderAt();
     const ficha = await screen.findByTestId("club-ficha");
     await waitFor(() => expect(within(ficha).getByTestId("ficha-apelido").textContent).toContain("Tigrão"));
+    expect(within(ficha).getByTestId("ficha-mascote").textContent).toContain("Tigre"); // mascote separado do apelido
     expect(within(ficha).getByTestId("ficha-colors").children.length).toBe(2);
     expect(within(ficha).getByTestId("ficha-fundacao").textContent).toContain("1943");
     expect(within(ficha).getByTestId("ficha-cidade").textContent).toContain("Goiânia, GO");

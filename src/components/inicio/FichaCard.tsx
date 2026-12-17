@@ -1,7 +1,7 @@
 /**
  * [CAMINHO]: src/components/inicio/FichaCard.tsx
  * [MÓDULO]: "Ficha do clube" no Início, logo abaixo do cartão do time (volta da faixa de informações do layout antigo, no
- * visual novo e discreta): cores, apelido, fundação, cidade, estádio e capacidade, competições, time feminino e "Corrigir".
+ * visual novo e discreta): cores, apelido, mascote, fundação, cidade, estádio e capacidade, competições, time feminino e "Corrigir".
  * "Corrigir" só aparece no clube do coração (é o único que o torcedor pode corrigir).
  */
 import { Pencil } from "lucide-react";
@@ -12,6 +12,7 @@ import { cn } from "@/lib/utils";
 export type FichaInfo = {
   colors: string[];
   nickname: string | null;
+  mascot?: string | null;
   city: string | null;
   founded: number | null;
   stadium: string | null;
@@ -39,6 +40,7 @@ export function FichaCard({
   const seats = info.stadiumCapacity ? t("ficha.seats", { n: info.stadiumCapacity.toLocaleString(language) }) : null;
   const items: { key: string; label: string; value: React.ReactNode; wide?: boolean }[] = [];
   if (info.nickname) items.push({ key: "apelido", label: t("ficha.nickname"), value: info.nickname });
+  if (info.mascot) items.push({ key: "mascote", label: t("ficha.mascot"), value: info.mascot });
   if (info.founded) items.push({ key: "fundacao", label: t("ficha.founded"), value: info.founded });
   if (info.city) items.push({ key: "cidade", label: t("ficha.city"), value: placeDisplay(info.city) });
   if (info.hasWomenTeam != null) items.push({ key: "feminino", label: t("ficha.women"), value: t(info.hasWomenTeam ? "ficha.yes" : "ficha.no") });

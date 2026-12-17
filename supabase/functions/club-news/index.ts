@@ -1,4 +1,5 @@
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { aiChat } from "../_shared/ai-chat.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import {
   buildLocalQueries, coreName, dedupeStories, isLocalRelevant, isOtherClub, mergeNews, sanitizeProfile, selectByWindow, type LocalProfile,
@@ -292,7 +293,7 @@ async function resolveOfficialSite(admin: any, clubName: string): Promise<string
 
     const prompt = `Qual é o domínio do site OFICIAL do clube de futebol "${clubName}"? Responda APENAS com o domínio puro, sem "https://" e sem "www." (exemplo: "flamengo.com.br"). Se você não tiver certeza absoluta, responda exatamente "unknown".`;
 
-    const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    const res = await aiChat({
       method: "POST",
       headers: { Authorization: `Bearer ${LOVABLE_KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify({
@@ -386,7 +387,7 @@ Clube: "${clubName.replace(/["\n\r]/g, " ")}". Cidade: "${(cidade || "").replace
 Responda SOMENTE com um JSON, sem nenhum texto fora dele, neste formato:
 {"cc":"código ISO de 2 letras do país, em minúsculas","lang":"código de idioma usado pela imprensa do país, como ja-JP, ko-KR, es-AR, pt-BR, tr-TR","club_names":["nome do clube como a imprensa local escreve, na ESCRITA LOCAL; até 3"],"city_names":["nome da cidade na escrita local; até 2"],"football_words":["a palavra futebol na língua local; até 2"],"homonyms":["nome COMPLETO de OUTROS clubes de futebol que costumam ser confundidos com este por terem o mesmo nome ou nome parecido, em qualquer país (ex.: para o Nacional da Madeira: Nacional de Montevideo, Club Nacional de Football, Nacional Potosí); até 6; nunca o próprio clube"],"markers":["termos que identificam ESTE clube e quase só aparecem em notícia dele: apelido, estádio, torcida; até 5"]}
 Se não tiver certeza de algum campo, use lista vazia ou omita. Nunca invente links.`;
-    const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    const res = await aiChat({
       method: "POST",
       headers: { Authorization: `Bearer ${LOVABLE_KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify({ model: "google/gemini-2.5-flash", messages: [{ role: "user", content: prompt }], temperature: 0 }),

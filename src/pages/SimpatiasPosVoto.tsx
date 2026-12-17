@@ -41,7 +41,7 @@ import logo from "@/assets/logo-384.png";
 
 type Slot = { name: string; logo?: string | null };
 type NavState = { club?: { name: string; logo?: string | null } } | null;
-type HeartRow = { nome: string; nome_curto?: string | null; mascote?: string | null; escudo_url?: string | null; cor_primaria?: string | null; cor_secundaria?: string | null; cor_terciaria?: string | null };
+type HeartRow = { nome: string; nome_curto?: string | null; apelido?: string | null; mascote?: string | null; escudo_url?: string | null; cor_primaria?: string | null; cor_secundaria?: string | null; cor_terciaria?: string | null };
 
 /** Nomes dos clubes mais escolhidos como simpatia (a função do banco devolve também a quantidade; aqui só os NOMES importam). */
 async function mostChosenNames(): Promise<string[]> {
@@ -119,7 +119,7 @@ const SimpatiasPosVoto = () => {
       try {
         const { data } = await (supabase as any)
           .from("clubes_cache")
-          .select("nome, nome_curto, mascote, escudo_url, cor_primaria, cor_secundaria, cor_terciaria")
+          .select("nome, nome_curto, apelido, escudo_url, cor_primaria, cor_secundaria, cor_terciaria")
           .eq("nome", heartName)
           .limit(1);
         if (!off && Array.isArray(data) && data[0]) setHeartRow(data[0] as HeartRow);
@@ -159,7 +159,7 @@ const SimpatiasPosVoto = () => {
   const names = slots.map((s) => s.name);
   const full = names.length >= MAX_SYMPATHIES;
   const left = MAX_SYMPATHIES - names.length;
-  const nickname = (heartRow?.mascote && heartRow.mascote.trim()) || clubDisplayName(heartName);
+  const nickname = (heartRow?.apelido && heartRow.apelido.trim()) || clubDisplayName(heartName);
   const heartLogo = navClub?.logo || heartRow?.escudo_url || null;
   // Cor predominante do time do coração para o card "Voto registrado!" (do cadastro do clube; cor que não aparece no
   // escuro — quase branca/preta — cai para a próxima cor visível e, sem nenhuma, para o laranja do Heart Club).

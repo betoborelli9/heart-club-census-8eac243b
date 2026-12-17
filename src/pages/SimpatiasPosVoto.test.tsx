@@ -19,7 +19,7 @@ const clubRows = [
   { id: 3, nome: "Corinthians", nome_curto: "COR", api_id: "131", escudo_url: "x/131.png", cor_primaria: "#FFFFFF", cor_secundaria: "#000000" },
   { id: 4, nome: "Palmeiras", nome_curto: "PAL", api_id: "121", escudo_url: "x/121.png", cor_primaria: "#006437", cor_secundaria: "#FFFFFF" },
   { id: 5, nome: "Vasco DA Gama", nome_curto: "VAS", api_id: "133", escudo_url: "x/133.png", cor_primaria: "#000000", cor_secundaria: "#FFFFFF" },
-  { id: 6, nome: "Vila Nova", nome_curto: "VIL", api_id: "144", escudo_url: "x/144.png", mascote: "Tigrão", cor_primaria: "#FF0000", cor_secundaria: "#FFFFFF" },
+  { id: 6, nome: "Vila Nova", nome_curto: "VIL", api_id: "144", escudo_url: "x/144.png", apelido: "Tigrão", mascote: "Tigre", cor_primaria: "#FF0000", cor_secundaria: "#FFFFFF" },
 ];
 
 vi.mock("@/integrations/supabase/client", () => ({
@@ -101,7 +101,7 @@ describe("SimpatiasPosVoto — visual novo", () => {
     renderPage();
     const banner = await screen.findByTestId("heart-vote-ok");
     expect(banner.textContent).toContain("sympathy_page.registered_title");
-    expect(banner.textContent).toContain("Tigrão"); // apelido (mascote) do time
+    expect(banner.textContent).toContain("Tigrão"); // apelido do time (não o mascote)
     expect(banner.className).not.toContain("hc-success"); // nunca o verde de "deu certo"
     const bannerEl = banner as HTMLElement;
     await waitFor(() => expect(bannerEl.style.backgroundColor).toContain("255, 0, 0")); // Vila Nova: #FF0000 tingido

@@ -265,6 +265,7 @@ export type Database = {
           feminino: boolean | null
           fundado: number | null
           id: number
+          apelido: string | null
           mascote: string | null
           nome: string
           nome_curto: string | null
@@ -288,6 +289,7 @@ export type Database = {
           feminino?: boolean | null
           fundado?: number | null
           id?: number
+          apelido?: string | null
           mascote?: string | null
           nome: string
           nome_curto?: string | null
@@ -311,6 +313,7 @@ export type Database = {
           feminino?: boolean | null
           fundado?: number | null
           id?: number
+          apelido?: string | null
           mascote?: string | null
           nome?: string
           nome_curto?: string | null

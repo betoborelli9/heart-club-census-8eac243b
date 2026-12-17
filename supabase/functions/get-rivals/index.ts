@@ -9,6 +9,7 @@
  *  - Uma nova pesquisa nunca desfaz o que já foi confirmado ou decidido nas correções dos torcedores.
  */
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { aiChat } from "../_shared/ai-chat.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import {
   MAX_RIVALS,
@@ -308,7 +309,7 @@ Confiança mínima aceitável: 0.80. Abaixo disso, NÃO inclua.
 }`;
 
   const callModel = async (model: string) => {
-    const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    const res = await aiChat({
       method: "POST",
       headers: { Authorization: `Bearer ${LOVABLE_KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify({

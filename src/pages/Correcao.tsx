@@ -34,6 +34,7 @@ interface CacheRow {
   cor_secundaria: string | null;
   cor_terciaria: string | null;
   cor_quarta: string | null;
+  apelido?: string | null;
   mascote: string | null;
   fundado: number | null;
   cidade: string | null;
@@ -47,8 +48,8 @@ interface CacheRow {
   rivais: string[] | null;
 }
 
-type TextField = "mascote" | "fundado" | "cidade" | "pais" | "estadio_nome" | "estadio_cidade" | "estadio_capacidade" | "nome_curto" | "division";
-const TEXT_FIELDS: TextField[] = ["mascote", "fundado", "cidade", "pais", "estadio_nome", "estadio_cidade", "estadio_capacidade", "nome_curto", "division"];
+type TextField = "apelido" | "mascote" | "fundado" | "cidade" | "pais" | "estadio_nome" | "estadio_cidade" | "estadio_capacidade" | "nome_curto" | "division";
+const TEXT_FIELDS: TextField[] = ["apelido", "mascote", "fundado", "cidade", "pais", "estadio_nome", "estadio_cidade", "estadio_capacidade", "nome_curto", "division"];
 
 /** Valor do campo como texto (o que aparece no campo). O país aparece em português ("Brazil" → "Brasil"); só vira correção se
  * o torcedor escrever outro país. */
@@ -399,7 +400,8 @@ export default function Correcao() {
             <section id="sec-club" className={card} aria-labelledby="h-club">
               <h2 id="h-club" className={h2}>{t("correction.sec_club")}</h2>
               <div className="mt-4 grid grid-cols-1 gap-x-5 gap-y-5 lg:grid-cols-2">
-                {field("mascote", t("correction.nickname"), { placeholder: t("correction.mascot_ph") })}
+                {field("apelido", t("correction.nickname"))}
+                {field("mascote", t("correction.mascot"), { placeholder: t("correction.mascot_ph") })}
                 {field("fundado", t("correction.founded_short"), { placeholder: t("correction.founded_ph"), numeric: true })}
                 {field("cidade", t("correction.home_city"))}
                 {field("pais", t("correction.country"))}

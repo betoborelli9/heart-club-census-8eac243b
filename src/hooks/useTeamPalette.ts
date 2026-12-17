@@ -19,6 +19,8 @@ export type TeamInfo = {
   colors: string[];
   crest: string | null;
   nickname: string | null;
+  /** Mascote (bicho/personagem), separado do apelido desde 17/12/2026. */
+  mascot: string | null;
   shortName: string | null;
   city: string | null;
   founded: number | null;
@@ -29,7 +31,7 @@ export type TeamInfo = {
   loaded: boolean;
 };
 
-const EMPTY: TeamInfo = { palette: teamPalette(null), colors: [], crest: null, nickname: null, shortName: null, city: null, founded: null, stadium: null, stadiumCapacity: null, hasWomenTeam: null, apiId: null, loaded: false };
+const EMPTY: TeamInfo = { palette: teamPalette(null), colors: [], crest: null, nickname: null, mascot: null, shortName: null, city: null, founded: null, stadium: null, stadiumCapacity: null, hasWomenTeam: null, apiId: null, loaded: false };
 const cache = new Map<string, TeamInfo>();
 /** Uma tentativa de enriquecimento por clube na sessão (a função também tem trava de 10 min no servidor). */
 const enrichAttempted = new Set<string>();
@@ -59,7 +61,7 @@ export function useTeamPalette(clubName?: string | null): TeamInfo {
         const trimmed = (clubName || "").trim();
         // vários clubes podem ter nome parecido: vale a linha com escudo e cor preenchidos
         const fetchRow = async (): Promise<any> => {
-          const cols = "nome_curto, mascote, cidade, fundado, estadio_nome, estadio_capacidade, tem_feminino, api_id, escudo_url, cor_primaria, cor_secundaria, cor_terciaria, cor_quarta";
+          const cols = "nome_curto, apelido, mascote, cidade, fundado, estadio_nome, estadio_capacidade, tem_feminino, api_id, escudo_url, cor_primaria, cor_secundaria, cor_terciaria, cor_quarta";
           const { data } = await (supabase as any)
             .from("clubes_cache")
             .select(cols)
@@ -118,7 +120,8 @@ export function useTeamPalette(clubName?: string | null): TeamInfo {
             palette: teamPalette(row),
             colors: fichaColors(row),
             crest: row.escudo_url || null,
-            nickname: (row.mascote && String(row.mascote).trim()) || null,
+            nickname: (row.apelido && String(row.apelido).trim()) || null,
+            mascot: (row.mascote && String(row.mascote).trim()) || null,
             shortName: row.nome_curto || null,
             city: row.cidade || null,
             founded: Number(row.fundado) > 1700 ? Number(row.fundado) : null,

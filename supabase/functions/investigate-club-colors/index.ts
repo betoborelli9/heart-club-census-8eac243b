@@ -6,6 +6,7 @@
  */
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { geminiGenerate } from "../_shared/ai-chat.ts";
 
 /* ═══════════════════════════════════════════════════════════
    IMPORTS / CORS / TIPOS
@@ -90,8 +91,7 @@ const fetchTechnicalData = async (clubName: string): Promise<string> => {
   const apiKey = Deno.env.get("GEMINI_API_KEY");
   if (!apiKey) throw new Error("GEMINI_API_KEY não configurada");
 
-  const response = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
+  const response = await geminiGenerate(
     {
       method: "POST",
       headers: { "Content-Type": "application/json" },

@@ -1,12 +1,12 @@
 /**
  * [CAMINHO]: src/components/clube/ClubFicha.tsx
- * [MÓDULO]: "FICHA DO CLUBE" da Página do clube (mockup aprovado, tela 06): cores, apelido, fundação, cidade, estádio e
+ * [MÓDULO]: "FICHA DO CLUBE" da Página do clube (mockup aprovado, tela 06): cores, apelido, mascote, fundação, cidade, estádio e
  * capacidade, competição (todas as competições ativas, como a faixa antiga do Início), time feminino e "Corrigir" (tela 10,
  * só na página do clube do coração: o torcedor não corrige o clube dos outros).
  * Nenhum dado da faixa de informações antiga (ClubIdentityCard) falta aqui. Só leitura (clubes_cache).
  */
 import { Link } from "react-router-dom";
-import { CalendarDays, Home, MapPin, Palette, Pencil, Star, Trophy, Users } from "lucide-react";
+import { CalendarDays, Home, MapPin, Palette, PawPrint, Pencil, Star, Trophy, Users } from "lucide-react";
 import { useTranslationApp } from "@/hooks/useTranslationApp";
 import { countryDisplayName, placeDisplay } from "@/lib/display-names";
 
@@ -15,6 +15,7 @@ export type FichaRow = {
   cor_secundaria: string | null;
   cor_terciaria: string | null;
   cor_quarta: string | null;
+  apelido?: string | null;
   mascote: string | null;
   fundado: number | null;
   cidade: string | null;
@@ -60,7 +61,8 @@ export default function ClubFicha({ row, loading, competitions, canFix = false }
         </span>
       ),
     });
-  if (row?.mascote) items.push({ key: "apelido", icon: Star, label: t("ficha.nickname"), value: row.mascote });
+  if (row?.apelido) items.push({ key: "apelido", icon: Star, label: t("ficha.nickname"), value: row.apelido });
+  if (row?.mascote) items.push({ key: "mascote", icon: PawPrint, label: t("ficha.mascot"), value: row.mascote });
   if (row?.fundado) items.push({ key: "fundacao", icon: CalendarDays, label: t("ficha.founded"), value: String(row.fundado) });
   if (city) items.push({ key: "cidade", icon: MapPin, label: t("ficha.city"), value: city });
   if (row?.estadio_nome)

@@ -36,6 +36,7 @@ const FIELD_LABELS: Record<string, string> = {
   cor_secundaria: "Cor secundária",
   cor_terciaria: "Terceira cor",
   cor_quarta: "Quarta cor",
+  apelido: "Apelido",
   mascote: "Mascote",
   tem_feminino: "Time feminino",
   fundado: "Fundação",

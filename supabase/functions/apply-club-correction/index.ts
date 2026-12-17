@@ -18,6 +18,7 @@
  */
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { aiChat } from "../_shared/ai-chat.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import {
   RIVAL_FIELD,
@@ -48,6 +49,7 @@ const ALLOWED_FIELDS = new Set([
   "cor_secundaria",
   "cor_terciaria",
   "cor_quarta",
+  "apelido",
   "mascote",
   "tem_feminino",
   "fundado",
@@ -104,7 +106,8 @@ async function aiValidateField(
     cor_secundaria: "cor SECUNDÁRIA oficial (HEX 6 dígitos)",
     cor_terciaria: "cor TERCIÁRIA oficial (HEX 6 dígitos), pode não existir",
     cor_quarta: "cor QUATERNÁRIA oficial (HEX 6 dígitos), pode não existir",
-    mascote: "mascote oficial do clube (uma palavra, ex.: Raposa, Tigre, Leão)",
+    apelido: "apelido pelo qual o clube é conhecido pela torcida e pela imprensa (ex.: Mengão, Timão, Tigrão). NÃO é o mascote",
+    mascote: "mascote oficial do clube: o bicho ou personagem que o representa (ex.: Raposa, Urubu, Santo Paulino). NÃO é o apelido",
     tem_feminino: "se o clube possui equipe de futebol FEMININO oficial (true/false)",
     fundado: "ano de fundação (4 dígitos)",
     cidade: "cidade-sede oficial",
@@ -145,7 +148,7 @@ Regras de formato do "value":
 - Se "rejected": value = null.`;
 
   try {
-    const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    const res = await aiChat({
       method: "POST",
       headers: {
         Authorization: `Bearer ${LOVABLE_KEY}`,
@@ -236,7 +239,7 @@ Responda APENAS em JSON válido, sem markdown:
 {"itens":[{"acao":"incluir|retirar","nome":"<nome igual ao do pedido>","concorda":true,"motivo":"<frase curta em PT-BR>"}]}`;
 
   try {
-    const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    const res = await aiChat({
       method: "POST",
       headers: { Authorization: `Bearer ${LOVABLE_KEY}`, "Content-Type": "application/json" },
       body: JSON.stringify({

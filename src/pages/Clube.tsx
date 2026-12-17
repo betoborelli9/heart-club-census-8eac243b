@@ -211,7 +211,7 @@ const Clube = () => {
     (async () => {
       const { data: row } = await supabase
         .from("clubes_cache")
-        .select("cor_primaria, cor_secundaria, cor_terciaria, cor_quarta, mascote, fundado, cidade, pais, estadio_nome, estadio_capacidade, tem_feminino")
+        .select("cor_primaria, cor_secundaria, cor_terciaria, cor_quarta, apelido, mascote, fundado, cidade, pais, estadio_nome, estadio_capacidade, tem_feminino")
         .eq("api_id", String(teamId))
         .maybeSingle();
       if (!alive) return;

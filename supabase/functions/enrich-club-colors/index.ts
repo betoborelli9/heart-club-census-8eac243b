@@ -14,6 +14,7 @@
  */
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
+import { aiChat } from "../_shared/ai-chat.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import UPNG from "npm:upng-js@2.1.0";
 
@@ -185,7 +186,7 @@ PESQUISE NO GOOGLE:
 1. "quais são as cores do clube ${clubName}"
 2. "${clubName} cores oficiais uniforme futebol"
 3. "${clubName} official club colors football"
-4. "${clubName} mascote"
+4. "${clubName} mascote e apelido"
 5. "${clubName} futebol feminino"
 6. "${clubName} divisão atual série"
 
@@ -210,7 +211,8 @@ SAÍDA OBRIGATÓRIA — JSON puro, sem markdown, sem explicação:
   "cor_secundaria": "#HEX",
   "cor_terciaria": "#HEX ou null",
   "cor_quarta": "#HEX ou null",
-  "mascote": "Nome do mascote ou null",
+  "mascote": "Mascote oficial: o bicho ou personagem que representa o clube (ex.: Urubu, Raposa, Santo Paulino), ou null",
+  "apelido": "Apelido do clube usado pela torcida e imprensa (ex.: Mengão, Timão, Tigrão), ou null. NÃO repita o mascote se não for apelido de verdade",
   "tem_feminino": true | false,
   "division": "Série A | Série B | Série C | Série D | La Liga | Premier League | etc, ou null"
 }
@@ -227,7 +229,7 @@ async function callAIGrounded(clubName: string, country?: string): Promise<any |
   }
 
   try {
-    const res = await fetch("https://ai.gateway.lovable.dev/v1/chat/completions", {
+    const res = await aiChat({
       method: "POST",
       headers: {
         Authorization: `Bearer ${LOVABLE_KEY}`,
@@ -470,6 +472,8 @@ serve(async (req) => {
       estadio_cidade: venue.city || null,
       estadio_capacidade: venue.capacity || null,
       mascote: (ai?.mascote && String(ai.mascote).trim()) || null,
+      // apelido só entra quando a IA achou um: nunca apaga o que já foi conferido
+      ...(ai?.apelido && String(ai.apelido).trim() ? { apelido: String(ai.apelido).trim() } : {}),
       cor_primaria: cores[0] || null,
       cor_secundaria: cores[1] || null,
       cor_terciaria: cores[2] || null,
