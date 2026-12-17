@@ -8,6 +8,19 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { CLUBS_DATA } from "@/clubes-data";
 import { teamPalette, type TeamPalette } from "@/lib/team-palette";
+import * as ClubLogoModule from "@/components/ClubLogo";
+
+const API_SPORTS = /^https?:\/\/media\.api-sports\.io\//i;
+// lido na hora (nos testes o ClubLogo costuma ser trocado por um falso, sem o buscador)
+const resolveLogoCandidates = (name: string, src?: string | null): Promise<string[]> => {
+  let fn: unknown;
+  try {
+    fn = (ClubLogoModule as any).resolveLogoCandidates;
+  } catch {
+    fn = null;
+  }
+  return typeof fn === "function" ? (fn as (n: string, s?: string | null) => Promise<string[]>)(name, src) : Promise.resolve([]);
+};
 
 export type ClubInfo = { crest: string | null; palette: TeamPalette };
 
@@ -48,6 +61,26 @@ export function useClubInfos(names: string[]): Record<string, ClubInfo> {
         for (const name of missing) if (!cache.has(name)) cache.set(name, fallbackInfo(name));
       }
       if (!off) bump((n) => n + 1);
+      // o endereço media.api-sports.io não abre em muitas internets (escudo quebrado no mapa):
+      // troca pelo mesmo escudo que o resto do site usa (servidor / logos locais). Sem escudo: iniciais.
+      {
+        const broken = missing.filter((n) => API_SPORTS.test(cache.get(n)?.crest || ""));
+        if (broken.length) {
+          await Promise.all(
+            broken.map(async (n) => {
+              const info = cache.get(n);
+              if (!info) return;
+              try {
+                const urls = await resolveLogoCandidates(n, info.crest);
+                cache.set(n, { ...info, crest: urls.find((u) => !API_SPORTS.test(u)) || null });
+              } catch {
+                cache.set(n, { ...info, crest: null });
+              }
+            }),
+          );
+          if (!off) bump((n) => n + 1);
+        }
+      }
     })();
     return () => {
       off = true;

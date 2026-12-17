@@ -466,16 +466,16 @@ const Stats = () => {
   const second = shown[1];
   const scopeKey = mode === "sympathy" ? "symp" : level === "global" ? "global" : level === "country" ? "country" : "in";
 
-  // texto do botão "Copiar ranking": os 10 primeiros do recorte que a tela está mostrando
+  // texto do botão "Copiar ranking": TODOS os times do recorte que a tela está mostrando
   const copyRankingText = () =>
     buildRankingShareText({
       rows: shown,
-      limit: LIST_N,
+      limit: shown.length,
       showNumbers,
       pct: pctOf,
       name: clubDisplayName,
       labels: {
-        head: t("ranking.copy.head", { title: t(`ranking.new.list_${scopeKey}`, { scope: scopeKey === "country" ? countryDisplayName(scopeName) : scopeName }) }),
+        head: t("ranking.copy.head", { title: t(`ranking.new.list_${scopeKey}`, { scope: scopeKey === "country" ? countryDisplayName(scopeName) : scopeName }) }) + (mode === "sympathy" && sympByPos ? ` · ${sympPos > 0 ? t("ranking.new.share_symp_pos", { n: sympPos + 1 }) : t("ranking.new.share_symp_all")}` : ""),
         cta: t("ranking.copy.cta", { url: "www.votenoseutime.com.br" }),
         tie: t("ranking.new.tie"),
         votes: (count: number) => t("ranking.new.votes", { count }),

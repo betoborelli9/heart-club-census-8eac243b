@@ -232,7 +232,7 @@ const withTimeout = async <T,>(promise: Promise<T>, ms: number): Promise<T | nul
   return result as T | null;
 };
 
-async function resolveLogoCandidates(name: string, rawSrc?: string | null): Promise<string[]> {
+export async function resolveLogoCandidates(name: string, rawSrc?: string | null): Promise<string[]> {
   const key = normalizeName(name);
   if (!key) return [];
   if (resolvedCache.has(key)) return resolvedCache.get(key)!;
