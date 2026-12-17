@@ -17,7 +17,7 @@ export const SHARE_WIDTH = 540;
 export const SHARE_SITE = "votenoseutime.com.br";
 
 /** Recorte de um pedaço da logo oficial (o coração ou o nome), para a assinatura ficar deitada. */
-function LogoPart({ x, y, w, h, height, label }: { x: number; y: number; w: number; h: number; height: number; label?: string }) {
+export function LogoPart({ x, y, w, h, height, label }: { x: number; y: number; w: number; h: number; height: number; label?: string }) {
   const k = height / h;
   return (
     <span className="relative block flex-none overflow-hidden" style={{ width: w * k, height }}>

@@ -45,6 +45,8 @@ import { canonicalClubKey } from "@/lib/canonical-club";
 import { ordinalPt, percentText } from "@/lib/vote-visibility";
 import { buildRankingShareText } from "@/lib/ranking-share-text";
 import CopyRankingButton from "@/components/stats/CopyRankingButton";
+import ShareButton from "@/components/clube/tabela/ShareButton";
+import RankingShareCard, { type RankingShareRow } from "@/components/stats/RankingShareCard";
 
 // ─────────────────────────────────────────────────────────
 // Helpers
@@ -145,6 +147,12 @@ const Stats = () => {
   const [mode, setMode] = useState<"heart" | "sympathy">("heart");
   const [sympRows, setSympRows] = useState<RankRow[]>([]);
   const [showAll, setShowAll] = useState(false);
+  // Simpatia por posição (17/12/2026): 0 = todas juntas; 1..4 = 2º, 3º, 4º e 5º time do coração.
+  // sympByPos = false quando a função nova do banco ainda não existe: volta ao ranking antigo (até 50, todas juntas).
+  const [sympPos, setSympPos] = useState(0);
+  const [sympByPos, setSympByPos] = useState(true);
+  // "Ranking completo": procurar um clube na lista inteira (ver se o time pequeno já tem voto)
+  const [find, setFind] = useState("");
 
   // Rivais autônomos via clubes_cache.rivais (qualquer clube do mundo)
   const [cacheRivals, setCacheRivals] = useState<string[]>([]);
@@ -374,15 +382,23 @@ const Stats = () => {
     if (mode !== "sympathy") return;
     let off = false;
     (async () => {
+      const toRows = (data: unknown) => ((data as any[]) || []).map((r) => ({ club: r.club, votes: Number(r.votes), growth_24h: 0, growth_7d: 0 }));
       try {
-        const { data } = await supabase.rpc("get_sympathy_ranking", { p_limit: 50 });
-        if (!off) setSympRows(((data as any[]) || []).map((r) => ({ club: r.club, votes: Number(r.votes), growth_24h: 0, growth_7d: 0 })));
+        // lista inteira, por posição (2º a 5º time) ou todas juntas — só votos aprovados, como o ranking do coração
+        const { data, error } = await (supabase.rpc as any)("get_sympathy_ranking_pos", { p_position: sympPos, p_limit: 100000 });
+        if (!error && Array.isArray(data)) {
+          if (!off) { setSympByPos(true); setSympRows(toRows(data)); }
+          return;
+        }
+        // função nova ainda não está no banco: ranking antigo, sem as posições
+        const old = await supabase.rpc("get_sympathy_ranking", { p_limit: 50 });
+        if (!off) { setSympByPos(false); setSympRows(toRows(old.data)); }
       } catch {
         if (!off) setSympRows([]);
       }
     })();
     return () => { off = true; };
-  }, [mode]);
+  }, [mode, sympPos]);
 
   // ─── Invite link ───
   const inviteLink = useMemo(() => {
@@ -404,7 +420,7 @@ const Stats = () => {
   const shownIdx = findClubIdx(shown, clubName);
   const shownRow = shownIdx >= 0 ? shown[shownIdx] : null;
   const shownAbove = shownIdx > 0 ? shown[shownIdx - 1] : null;
-  const shownTotal = scopeTotal(shown, mode === "heart" ? Number.POSITIVE_INFINITY : 50);
+  const shownTotal = scopeTotal(shown, mode === "heart" || sympByPos ? Number.POSITIVE_INFINITY : 50);
   const countryPt = (c?: string | null) => canonPais(c) || "";
   const scopeName = level === "global" || mode === "sympathy" ? t("ranking.new.pill_world") : countryPt(scopeValue) || levelLabel(level);
   const posScopeText =
@@ -438,7 +454,12 @@ const Stats = () => {
   const rankOf = (i: number) => 1 + shown.filter((x) => x.votes > shown[i].votes).length;
   const tiedAt = (i: number) => shown.some((x, j) => j !== i && x.votes === shown[i].votes);
   const maxVotes = Math.max(1, shown[0]?.votes || 1);
-  const listVisible = showAll ? shown : shown.slice(0, LIST_N);
+  const findKey = norm(find);
+  const listVisible = showAll
+    ? findKey
+      ? shown.filter((r) => norm(r.club).includes(findKey) || norm(clubDisplayName(r.club)).includes(findKey))
+      : shown
+    : shown.slice(0, LIST_N);
   const mineHidden = shownIdx >= LIST_N && !showAll;
   const myRank = shownIdx >= 0 ? rankOf(shownIdx) : null;
   const myPct = shownRow ? pctOf(shownRow.votes) : null;
@@ -460,6 +481,25 @@ const Stats = () => {
         votes: (count: number) => t("ranking.new.votes", { count }),
       },
     });
+
+  // imagem "Compartilhar": top 10 do recorte que a tela está mostrando (mesmos números da lista)
+  const listTitle = t(`ranking.new.list_${scopeKey}`, { scope: scopeKey === "country" ? countryDisplayName(scopeName) : scopeName });
+  const shareSubtitle = mode === "heart" ? t("ranking.new.share_heart") : sympByPos && sympPos > 0 ? t("ranking.new.share_symp_pos", { n: sympPos + 1 }) : t("ranking.new.share_symp_all");
+  const toShareRow = (i: number): RankingShareRow => {
+    const r = shown[i];
+    const pct = pctOf(r.votes);
+    return {
+      club: r.club,
+      rank: rankOf(i),
+      tie: tiedAt(i),
+      value: showNumbers ? fmt(r.votes) : (pct ?? ""),
+      sub: showNumbers ? pct : null,
+      bar: r.votes / maxVotes,
+      logo: logoFor(r.club),
+      mine: norm(r.club) === norm(clubName || ""),
+    };
+  };
+  const shareFile = `heartclub-ranking-${norm(listTitle).replace(/[^a-z0-9]+/g, "-")}`;
 
   const heroPill = !shownRow ? null : myRank === 1 && !(shown[1] && shown[1].votes === shownRow.votes) ? t("ranking.new.hero_lead") : (myRank ?? 99) <= 3 ? t("ranking.new.hero_podium") : t("ranking.new.hero_fight");
   const heroLine = shownRow
@@ -677,7 +717,23 @@ const Stats = () => {
               {loadingRanking && <Loader2 className="mt-2 h-4 w-4 animate-spin text-hc-muted" />}
             </div>
             {shown.length > 0 && (
-              <div className="mt-3 px-1">
+              <div className="mt-3 flex flex-wrap gap-2 px-1">
+                <ShareButton
+                  fileName={shareFile}
+                  text={`${t("ranking.new.share_text")} · www.votenoseutime.com.br`}
+                  className="h-10 px-4 text-[15px]"
+                  card={(ref) => (
+                    <RankingShareCard
+                      ref={ref}
+                      title={listTitle}
+                      subtitle={shareSubtitle}
+                      top={shown.slice(0, LIST_N).map((_, i) => toShareRow(i))}
+                      mine={shownIdx >= LIST_N ? toShareRow(shownIdx) : null}
+                      total={shown.length}
+                      note={!showNumbers && shownTotal ? t("ranking.share_hint") : null}
+                    />
+                  )}
+                />
                 <CopyRankingButton getText={copyRankingText} />
               </div>
             )}
@@ -696,6 +752,54 @@ const Stats = () => {
                 </button>
               ))}
             </div>
+            {/* Simpatia: todas juntas ou por posição (2º, 3º, 4º e 5º time do coração) */}
+            {mode === "sympathy" && sympByPos && (
+              <>
+                <div className="no-scrollbar -mx-1 mt-2 flex gap-2 overflow-x-auto px-2" role="tablist" data-testid="symp-pos">
+                  {[0, 1, 2, 3, 4].map((p) => (
+                    <button
+                      key={p}
+                      role="tab"
+                      aria-selected={sympPos === p}
+                      onClick={() => setSympPos(p)}
+                      data-testid={`symp-pos-${p}`}
+                      className={cn("h-9 shrink-0 rounded-full border px-3.5 text-[14px] font-semibold", sympPos === p ? "border-hc-orange bg-hc-orange text-white" : "border-white/[.1] text-hc-text-2")}
+                    >
+                      {p === 0 ? t("ranking.new.symp_all") : t("ranking.new.symp_pos", { n: p + 1 })}
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-2 px-1 text-[14px] text-hc-muted" data-testid="symp-pos-hint">
+                  {sympPos === 0 ? t("ranking.new.symp_hint_all") : t("ranking.new.symp_hint_pos", { n: sympPos + 1 })}
+                </p>
+              </>
+            )}
+            {/* Ranking completo: todos os clubes votados, com busca (o time pequeno vê se já tem voto) */}
+            {shown.length > LIST_N && (
+              <button
+                type="button"
+                onClick={() => { setShowAll((v) => !v); setFind(""); }}
+                className={cn("hc-press mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-full border text-[15px] font-semibold", showAll ? "border-white bg-white text-black" : "border-hc-orange text-hc-orange-text")}
+                data-testid="full-ranking"
+                aria-expanded={showAll}
+              >
+                <Trophy className="h-[18px] w-[18px]" aria-hidden />
+                {showAll ? t("ranking.new.see_less") : t("ranking.new.full_btn", { n: shown.length })}
+              </button>
+            )}
+            {showAll && shown.length > LIST_N && (
+              <div className="relative mt-3 px-1">
+                <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-hc-muted" aria-hidden />
+                <input
+                  type="search"
+                  value={find}
+                  onChange={(e) => setFind(e.target.value)}
+                  placeholder={t("ranking.new.full_find")}
+                  className="h-11 w-full rounded-full border border-white/[.12] bg-hc-surface-2 pl-10 pr-4 text-[16px] text-hc-text placeholder:text-hc-muted focus:border-hc-orange focus:outline-none"
+                  data-testid="full-find"
+                />
+              </div>
+            )}
             {shownTotal && <p className="mt-3 px-1 text-[15px] leading-snug text-hc-muted" data-testid="share-note">{t("ranking.share_hint")}</p>}
             <p className="mt-2 px-1 text-[15px] font-semibold text-hc-text-2" data-testid="counting-scope">{t("ranking.new.counting", { scope: level === "global" || mode === "sympathy" ? t("ranking.new.counting_world") : scopeName })}</p>
             {shown.length === 0 && !loadingRanking ? (
@@ -704,6 +808,9 @@ const Stats = () => {
               <ul className="mt-3 space-y-1">
                 {listVisible.map((r) => renderRow(r, shown.indexOf(r)))}
                 {mineHidden && shownRow && <li className="list-none pt-1">{<ul>{renderRow(shownRow, shownIdx)}</ul>}</li>}
+                {showAll && findKey && listVisible.length === 0 && (
+                  <li className="list-none p-4 text-center text-[15px] text-hc-muted" data-testid="full-none">{t("ranking.new.full_none")}</li>
+                )}
               </ul>
             )}
             {shown.length > LIST_N && (

@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 
-const state: { rows: any[]; symp: any[]; numbers: boolean; heart: string } = { rows: [], symp: [], numbers: false, heart: "Vila Nova" };
+const state: { rows: any[]; symp: any[]; sympPos: Record<number, any[]> | null; numbers: boolean; heart: string } = { rows: [], symp: [], sympPos: null, numbers: false, heart: "Vila Nova" };
 
 const chain = (data: any = null): any => {
   // qualquer método encadeado (select, eq, not, in, order...) devolve o mesmo objeto; no fim, a consulta resolve vazia
@@ -17,7 +17,10 @@ const chain = (data: any = null): any => {
 vi.mock("@/integrations/supabase/client", () => ({
   supabase: {
     from: () => chain(),
-    rpc: (name: string) => {
+    rpc: (name: string, args?: any) => {
+      // função nova por posição: sem state.sympPos, simula banco antigo (função ainda não existe)
+      if (name === "get_sympathy_ranking_pos")
+        return Promise.resolve(state.sympPos ? { data: state.sympPos[args?.p_position ?? 0] ?? [], error: null } : { data: null, error: { code: "PGRST202" } });
       if (name === "get_ranking_with_growth") return Promise.resolve({ data: state.rows, error: null });
       if (name === "get_sympathy_ranking") return Promise.resolve({ data: state.symp, error: null });
       return Promise.resolve({ data: [], error: null });
@@ -61,6 +64,7 @@ describe("Ranking: porcentagem dos votos do Heart Club", () => {
     state.numbers = false;
     state.heart = "Vila Nova";
     state.symp = [];
+    state.sympPos = null;
     state.rows = [row("Vila Nova", 10), row("Goias", 9), row("Atletico Goianiense", 9), row("Flamengo", 9), row("Outros", 30)];
   });
 
@@ -206,5 +210,50 @@ describe("Ranking: visual novo", () => {
     renderIt();
     await screen.findByTestId("rank-list");
     expect(screen.queryByText(/profiss/i)).toBeNull();
+  });
+  it("Simpatia por posição: Todas, 2º, 3º, 4º e 5º time (cada um com sua lista)", async () => {
+    state.sympPos = { 0: [{ club: "Santos", votes: 8 }, { club: "Vasco", votes: 5 }], 1: [{ club: "Vasco", votes: 3 }], 4: [{ club: "Bahia", votes: 1 }] };
+    renderIt();
+    await screen.findByTestId("rank-list");
+    fireEvent.click(screen.getByTestId("tab-sympathy"));
+    await waitFor(() => expect(screen.getAllByTestId("rank-row")[0].textContent).toContain("Santos"));
+    expect(screen.getByTestId("symp-pos-1").textContent).toBe('ranking.new.symp_pos:{"n":2}');
+    fireEvent.click(screen.getByTestId("symp-pos-1"));
+    await waitFor(() => expect(screen.getAllByTestId("rank-row")[0].textContent).toContain("Vasco"));
+    fireEvent.click(screen.getByTestId("symp-pos-4"));
+    await waitFor(() => expect(screen.getAllByTestId("rank-row")[0].textContent).toContain("Bahia"));
+    expect(screen.getByTestId("symp-pos-hint").textContent).toBe('ranking.new.symp_hint_pos:{"n":5}');
+  });
+
+  it("sem a função nova no banco, Simpatia continua como antes (sem as posições)", async () => {
+    state.sympPos = null;
+    state.symp = [{ club: "Santos", votes: 8 }];
+    renderIt();
+    await screen.findByTestId("rank-list");
+    fireEvent.click(screen.getByTestId("tab-sympathy"));
+    await waitFor(() => expect(screen.getAllByTestId("rank-row")[0].textContent).toContain("Santos"));
+    expect(screen.queryByTestId("symp-pos")).toBeNull();
+  });
+
+  it("'Ranking completo' mostra todos os clubes e acha o time pequeno pela busca", async () => {
+    state.rows = Array.from({ length: 30 }, (_, i) => row(i === 27 ? "Goiatuba EC" : `Clube ${i + 1}`, 100 - i));
+    renderIt();
+    await waitFor(() => expect(screen.getAllByTestId("rank-row").length).toBe(10));
+    expect(screen.queryByTestId("full-find")).toBeNull();
+    fireEvent.click(screen.getByTestId("full-ranking"));
+    await waitFor(() => expect(screen.getAllByTestId("rank-row").length).toBe(30));
+    fireEvent.change(screen.getByTestId("full-find"), { target: { value: "goiatuba" } });
+    await waitFor(() => expect(screen.getAllByTestId("rank-row").length).toBe(1));
+    expect(screen.getAllByTestId("rank-row")[0].textContent).toContain("28"); // a posição real dele no ranking
+    fireEvent.change(screen.getByTestId("full-find"), { target: { value: "zzz" } });
+    await screen.findByTestId("full-none");
+    fireEvent.click(screen.getByTestId("full-ranking"));
+    await waitFor(() => expect(screen.getAllByTestId("rank-row").length).toBe(10));
+  });
+
+  it("botão Compartilhar (imagem) aparece ao lado de Copiar ranking", async () => {
+    renderIt();
+    await screen.findByTestId("rank-copy");
+    expect(screen.getByTestId("table-share")).toBeTruthy();
   });
 });
