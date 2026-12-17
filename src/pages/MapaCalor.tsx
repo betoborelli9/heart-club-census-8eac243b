@@ -42,6 +42,9 @@ import AddressModal from "@/components/AddressModal";
 import { useTranslationApp } from "@/hooks/useTranslationApp";
 import { countryNameToIso2, countryNameToIso3 } from "@/lib/country-iso";
 import { HEAT_PALETTE, INVADER_PALETTE, getColorByVotes } from "@/lib/heat-scale";
+
+/** Divisas do mapa (países/estados/cidades/bairros): linha fina cinza-claro sobre o fundo preto. */
+const MAP_BORDER = "#8E8E96";
 import QuemManda from "@/components/mapa/QuemManda";
 
 /* ---------- Helpers ---------- */
@@ -120,8 +123,8 @@ function countryIso2FromName(country: string): string | null {
   return countryNameToIso2(country);
 }
 
-/* Escala de cor do mapa: src/lib/heat-scale.ts (sem voto = cor natural; 1 voto já pinta claro
-   e vai escurecendo com os votos — regra do dono, restaurada do site antigo). */
+/* Escala de cor do mapa: src/lib/heat-scale.ts (sem voto = cor natural; 1 voto pinta escuro e clareia com mais votos
+   — regra do dono de 17/12/2026; divisas em cinza-claro MAP_BORDER). */
 
 const COUNTRY_DB_TO_GEO: Record<string, string> = {
   Brazil: "Brazil",
@@ -1649,8 +1652,9 @@ const MapaCalor = () => {
       return {
         fillColor,
         fillOpacity: hasVotes ? 0.95 : 0.9,
-        color: "#0B0B0C",
-        weight: 1.2,
+        // divisas em linha fina cinza-claro em todos os lugares (com ou sem voto), para o mapa não sumir no fundo preto
+        color: MAP_BORDER,
+        weight: 0.8,
         opacity: 1,
       };
     },
@@ -1675,7 +1679,7 @@ const MapaCalor = () => {
         },
         mouseout: (e: any) => {
           const l = e.target;
-          l.setStyle({ weight: 1.2, color: "#0B0B0C", opacity: 1 });
+          l.setStyle({ weight: 0.8, color: MAP_BORDER, opacity: 1 });
         },
         click: () => {
           const featureBbox = getFeatureBounds(feature);
@@ -2044,7 +2048,7 @@ const MapaCalor = () => {
                   )}
                   {isolatedGeo && <GeoJSON key={geoKey} data={isolatedGeo} style={geoStyle as any} onEachFeature={onEachFeature} />}
                   {parentFeature && viewMode !== "world" && (
-                    <GeoJSON key={`parent-outline-${geoKey}`} data={parentFeature} style={{ fill: false, color: "#3A3A40", weight: 1, opacity: 1, interactive: false } as any} />
+                    <GeoJSON key={`parent-outline-${geoKey}`} data={parentFeature} style={{ fill: false, color: MAP_BORDER, weight: 1, opacity: 1, interactive: false } as any} />
                   )}
                 </MapContainer>
 

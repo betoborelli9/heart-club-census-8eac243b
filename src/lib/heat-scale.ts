@@ -1,25 +1,24 @@
 /**
  * [CAMINHO]: src/lib/heat-scale.ts
- * [MÓDULO]: Escala de cor do Mapa de Calor do clube — regra do dono:
- * sem voto = cor natural do mapa (quem chama decide o fundo); com 1 voto o lugar já pinta
- * no tom mais claro e vai escurecendo conforme os votos naquele lugar aumentam
- * (log: poucos votos sobem rápido de tom, o máximo é o mais escuro).
- * Restaurada do site antigo (pré-layout novo, 81933d2): o layout novo tinha invertido
- * a escala (escuro = poucos votos, claro = muitos).
+ * [MÓDULO]: Escala de cor do Mapa de Calor do clube — regra do dono (17/12/2026, ideia do Vinícius):
+ * o fundo do mapa é preto, então "escurecer" fazia o lugar sumir. Agora é o inverso:
+ * sem voto = cor natural do mapa (quem chama decide o fundo); com 1 voto o lugar já aparece
+ * num tom escuro, só um pouco destacado do mapa, e vai CLAREANDO conforme os votos aumentam
+ * (log: poucos votos sobem rápido de tom, o máximo é o mais claro/brilhante).
  */
 
-/** Clube em foco ("coração"): laranja claro → marrom-escuro. */
-export const HEAT_PALETTE = ["#F7A35C", "#E08F4F", "#C97B41", "#B36734", "#9C5226", "#853E19", "#6E2A0B"];
+/** Clube em foco ("coração"): marrom-escuro (1 voto) → laranja claro brilhante (mais votos). */
+export const HEAT_PALETTE = ["#4A2614", "#6E3816", "#93501C", "#B86A26", "#D98838", "#F0A75A", "#FFD3A0"];
 
-/** Clube consultado ("invasor", na comparação): lilás claro → roxo escuro (mesma direção da escala). */
+/** Clube consultado ("invasor", na comparação): roxo escuro → lilás claro (mesma direção da escala). */
 export const INVADER_PALETTE = [
-  "#e9c2ff",
-  "#cf95ff",
-  "#b066ff",
-  "#9333ea",
-  "#7322c2",
-  "#561799",
-  "#380c66",
+  "#2E1A47",
+  "#432266",
+  "#5C2E8C",
+  "#7A3DB8",
+  "#9A5BD9",
+  "#BD8AF0",
+  "#E2C8FF",
 ];
 
 export function getColorByVotes(value: number, max: number, palette: string[] = HEAT_PALETTE): string {
