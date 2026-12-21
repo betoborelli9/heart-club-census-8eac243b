@@ -329,7 +329,7 @@ const SENSITIVE_RX = new RegExp(
   "(?<![\\p{L}\\p{N}])(" + [
     "cocaina", "cocaine", "kokain", "cracolandias?", "maconha", "marihuana", "marijuana", "cannabis", "drogas?(?! raia)", "drugs?", "entorpecentes?", "narcotraf\\p{L}*",
     "narcotic\\p{L}*", "traficantes?", "overdoses?", "metanfetamina", "dependentes? quimic\\p{L}+", "dependencia quimica", "toxicodepend\\p{L}*",
-    "pcc", "comando vermelho", "policia federal", "inquerito", "presos?", "presas?", "prisao", "delegacia", "lula", "bolsonaro", "stf", "estupr\\p{L}+", "pedofil\\p{L}+", "pornogra\\p{L}+", "prostitu\\p{L}+", "feminicid\\p{L}+", "homicid\\p{L}+", "latrocini\\p{L}+",
+    "pcc", "comando vermelho", "policia federal", "inquerito", "presos?", "presas?", "prisao", "delegacia", "lula", "bolsonaro", "stf", "(?:confronto|briga|brigas|confrontos) (?:entre|de) torcid\\p{L}*", "baleados?", "tiroteio", "esfaquead\\p{L}*", "assassinad\\p{L}*", "terminou com morte", "mortos?", "estupr\\p{L}+", "pedofil\\p{L}+", "pornogra\\p{L}+", "prostitu\\p{L}+", "feminicid\\p{L}+", "homicid\\p{L}+", "latrocini\\p{L}+",
   ].join("|") + ")(?![\\p{L}\\p{N}])",
   "u",
 );

@@ -420,6 +420,7 @@ describe("trava: só notícia do time pesquisado (caso CRAC x crack, 21/12/2026)
     for (const t of ["CRB anuncia contratação do volante Breno, ex-Figueirense e Botafogo", "Clube da Série B anuncia contratações de campeão por Vasco e ex-Botafogo para 2027", "Ex-Santos e Botafogo, Neilton revela pausa na carreira e planos para voltar em 2027", "Villa Nova anuncia trio de reforços, e campeões por Vasco e Botafogo jogarão Mineiro 2027"]) {
       expect(isAboutClub({ title: t }, rj)).toBe(false);
     }
+    expect(isAboutClub({ title: "MP alertou a polícia antes de confronto entre torcidas de Santos e Botafogo que terminou com morte em SP" }, rj)).toBe(false);
     expect(isAboutClub({ title: "Polícia Federal abre inquérito para investigar declarações do dono da SAF do Botafogo-PB contra Lula" }, pb)).toBe(false);
     for (const t of ["Rodrigo Caetano fecha com o Botafogo e será CEO do futebol por três anos", "Botafogo encaminha contratação do técnico Paulo Pezzolano, diz blog", "Recuperado de lesão, jogador do Botafogo participa de jogo festivo"]) {
       expect(isAboutClub({ title: t }, rj)).toBe(true);
