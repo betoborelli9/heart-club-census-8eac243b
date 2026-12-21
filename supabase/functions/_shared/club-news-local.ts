@@ -283,6 +283,7 @@ export function isLocalRelevant(
   if (!title) return false;
   if (AMATEUR.some((w) => hay.includes(w))) return false;
   if (isOtherClub(`${item.title} ${item.description ?? ""}`, ctx)) return false; // é de outro clube de mesmo nome
+  if (!isAboutClub(item, ctx)) return false; // título não cita o time, não é futebol ou é assunto proibido
 
   const core = norm(coreName(ctx.clubName));
   const full = norm(ctx.clubName);
@@ -292,19 +293,140 @@ export function isLocalRelevant(
   const football = hasFootballWord(hay, fwExtra);
 
   // 1) nome do clube na escrita local (outro alfabeto ou apelido): específico do clube, vale mesmo sem palavra de futebol
-  if (localNames.some((n) => n.length >= 2 && hay.includes(n))) return football || localNames.some((n) => !isLatin(n));
+  if (localNames.some((n) => n.length >= 2 && hasName(hay, n))) return football || localNames.some((n) => !isLatin(n));
   // nome de UMA palavra comum a muitos clubes ("América", "Nacional"…): sem a cidade no texto não dá para saber qual clube é
   const single = core.split(" ").length === 1;
   const ambiguousOne = single && AMBIGUOUS_ONE_WORD.has(core);
   if (ambiguousOne && !city.some((c) => c && hay.includes(c))) return false;
   // 2) nome completo do clube
-  if (full.length >= 4 && hay.includes(full) && football) return true;
+  if (full.length >= 4 && hasName(hay, full) && football) return true;
   // 3) nome núcleo ("Goiatuba", "Rio Verde"): exige palavra de futebol (o nome pode ser também o da cidade)
-  if (core.length >= 3 && hay.includes(core) && football) return true;
+  if (core.length >= 3 && hasName(hay, core) && football) return true;
   // 4) apelido / nome curto
   const sn = norm(ctx.shortName || "");
-  if (sn.length >= 4 && sn !== core && title.includes(sn) && football) return true;
+  if (sn.length >= 4 && sn !== core && hasName(title, sn) && football) return true;
   return false;
+}
+
+// ── TRAVA FINAL: só entra notícia DO TIME pesquisado (21/12/2026) ───────────────────────────────────────────────────
+// Caso real: na página do CRAC entrou "Usuários de crack vão receber cocaína…" porque "crack" contém as letras "crac".
+// Regras para QUALQUER clube, em qualquer busca:
+//  1) o nome só vale como PALAVRA INTEIRA (CRAC ≠ crack, Remo ≠ remoção, Goiás ≠ "Goiaseg");
+//  2) o TÍTULO precisa citar o time (não basta o nome perdido na descrição de notícia sobre outro assunto);
+//  3) a notícia precisa ser de futebol de verdade (no Brasil, uma palavra solta como "jogo" ou "contrato" não basta);
+//  4) droga, crime organizado e violência sexual nunca entram na página de um clube.
+
+const wholeRx = (name: string) => new RegExp(`(?<![\\p{L}\\p{N}])${escapeRe(name)}(?![\\p{L}\\p{N}])`, "u");
+/** O nome aparece como palavra inteira? (escrita sem espaço entre palavras — japonês, chinês, tailandês… —: vale o trecho) */
+export function hasName(text: string, name: string): boolean {
+  const n = norm(name);
+  if (n.length < 2) return false;
+  const t = norm(text);
+  return isLatin(n) ? wholeRx(n).test(t) : t.includes(n);
+}
+
+const SENSITIVE_RX = new RegExp(
+  "(?<![\\p{L}\\p{N}])(" + [
+    "cocaina", "cocaine", "kokain", "cracolandias?", "maconha", "marihuana", "marijuana", "cannabis", "drogas?(?! raia)", "drugs?", "entorpecentes?", "narcotraf\\p{L}*",
+    "narcotic\\p{L}*", "traficantes?", "overdoses?", "metanfetamina", "dependentes? quimic\\p{L}+", "dependencia quimica", "toxicodepend\\p{L}*",
+    "pcc", "comando vermelho", "estupr\\p{L}+", "pedofil\\p{L}+", "pornogra\\p{L}+", "prostitu\\p{L}+", "feminicid\\p{L}+", "homicid\\p{L}+", "latrocini\\p{L}+",
+  ].join("|") + ")(?![\\p{L}\\p{N}])",
+  "u",
+);
+const CRACK_RX = /(?<![\p{L}\p{N}])crack(?![\p{L}\p{N}])/u;
+/** Assunto que nunca pode aparecer na página de um clube. "Crack" em espanhol é "craque": fora do Brasil só bloqueia com as outras palavras. */
+export function isSensitive(text: string, country?: string | null): boolean {
+  const t = norm(text);
+  return SENSITIVE_RX.test(t) || ((!country || isBrazil(country)) && CRACK_RX.test(t));
+}
+
+// palavras de futebol que também aparecem em notícia de outros assuntos: sozinhas provam pouco
+const WEAK_FOOTBALL = new Set([
+  "copa", "estadual", "tecnico", "treinador", "meia", "lateral", "elenco", "partida", "partido", "jogo", "contrato", "contratacao", "reforco",
+  "transferencia", "estadio", "vence", "empata", "derrota", "gol", "liga", "torneo", "match", "mac", "league", "cup", "manager", "transfer",
+  "trainer", "defender", "squad", "signing", "fixture",
+]);
+const EXTRA_WEAK = [
+  "acerta", "acerto", "anuncia", "anunciado", "apresenta", "temporada", "classico", "diretor executivo", "executivo", "reforca", "renovacao", "renova",
+  "retorno", "negocia", "negociacao", "proposta", "venda", "emprestimo", "campeao", "bicampeao", "tricampeao", "titulo", "patrocinio", "adversario",
+  "pre-jogo", "duelo", "estreia", "lesao", "lesoes", "idolo", "base", "camisa", "direitos", "mercado", "interesse", "despede", "saida", "divida",
+].map((w) => wordRx(norm(w)));
+// nome de outro time no texto também prova que o assunto é futebol ("Grêmio conversa com a Chapecoense por…")
+const CLUBS_AS_PROOF = [
+  "flamengo", "corinthians", "palmeiras", "gremio", "botafogo", "fluminense", "cruzeiro", "vasco", "vila nova", "atletico go", "atletico mg", "athletico pr",
+  "chapecoense", "coritiba", "novorizontino", "mirassol", "anapolina", "goianesia", "aparecidense", "guarani", "ponte preta", "paysandu", "avai", "figueirense",
+  "juventude", "bragantino", "nautico", "abc fc", "inter",
+];
+const EXTRA_STRONG = [
+  "amistoso", "goleada", "goleia", "pre temporada", "volante", "centroavante", "meio campista", "rebaixamento", "sergipao", "gauchao", "cariocao",
+  "mineirao", "baianao", "cbf", "cnrd", "conmebol", "fifa", "saf", "socio torcedor", "socios torcedores", "direitos de imagem", "meio campo", "cearense 20", "mercado da bola", "copinha", "escalacao", "onde assistir", "artilheiro",
+].map((w) => ({ w, rx: wordRx(w) }));
+
+/** É de futebol mesmo? No Brasil: uma palavra forte (campeonato, goleiro, Série B…) ou duas fracas (jogo + técnico). */
+export function isFootballNews(text: string, opts: { own?: string[]; minWeak?: number } = {}): boolean {
+  const t = norm(text);
+  if (EXTRA_STRONG.some(({ rx }) => rx?.test(t))) return true;
+  const own = (opts.own ?? []).map(norm);
+  if (CLUBS_AS_PROOF.some((c) => !own.some((o) => o.includes(c) || c.includes(o)) && hasName(t, c))) return true;
+  const min = opts.minWeak ?? 2;
+  let weak = EXTRA_WEAK.filter((rx) => rx?.test(t)).length;
+  if (weak >= min) return true;
+  for (const { w, rx } of FOOTBALL_MATCHERS) {
+    if (!(rx ? rx.test(t) : t.includes(w))) continue;
+    if (!WEAK_FOOTBALL.has(w)) return true;
+    if (++weak >= min) return true;
+  }
+  return false;
+}
+
+// como a imprensa chama clubes cujo cadastro tem outro nome (vale mesmo quando a IA ainda não montou o perfil)
+const PRESS_NAMES: Record<string, string[]> = {
+  internacional: ["Inter"], "boca juniors": ["Boca"], barcelona: ["Barça"], "paris saint germain": ["PSG", "Paris SG"], "bayern munchen": ["Bayern"],
+  "vasco da gama": ["Vasco"], "atletico goianiense": ["Atlético-GO"], "atletico mg": ["Atlético Mineiro"], "atletico paranaense": ["Athletico", "Atlético-PR"],
+  "america mineiro": ["América-MG"], "manchester united": ["Man United", "Man Utd"], "manchester city": ["Man City"], "borussia dortmund": ["Dortmund", "BVB"],
+  "chapecoense sc": ["Chapecoense", "Chape"], "rb bragantino": ["Bragantino"], "sport recife": ["Sport"], "nautico recife": ["Náutico"],
+  "guarani campinas": ["Guarani"], "cfrj / marica": ["Maricá"], "uniao espanola": ["Unión Española"], "club atletico de madrid": ["Atlético de Madrid", "Atleti"],
+};
+// pessoas e cidades que carregam o nome de um clube
+const NOT_THE_CLUB = /vasco seabra|vila nova de (?:famalicao|gaia|cerveira|milfontes)|vasco da gama (?:tower|bridge)|inter(?:nazionale)? (?:de |di )?(?:milao|milano|milan|miami|limeira|lages|turku|bogota)/gu;
+/** O nome aparece no título com letra maiúscula? "árbitra internacional" e "ano santo" são palavras comuns; "Internacional" é o time. */
+const hasProperName = (rawTitle: string, name: string): boolean => {
+  if (!isLatin(name)) return true;
+  const raw = rawTitle.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/[-–]/g, " ").replace(/\s+/g, " ");
+  const rx = new RegExp(`(?<![\\p{L}\\p{N}])${escapeRe(name)}(?![\\p{L}\\p{N}])`, "giu");
+  return [...raw.matchAll(rx)].some((m) => !/^\p{Ll}/u.test(m[0]));
+};
+
+// outros esportes: "Goiás" no vôlei ou na MotoGP não é notícia do time de futebol
+const OTHER_SPORT_RX = /(?<![\p{L}\p{N}])(motogp|motovelocidade|formula 1|volei|voleibol|superliga|basquete|nbb|handebol|futsal|futmesa|natacao|atletismo|ciclismo|jiu jitsu|mma|ufc)(?![\p{L}\p{N}])/u;
+
+/** A notícia é DESTE time? (última conferência antes de ir para a tela; vale para portais grandes e imprensa local) */
+export function isAboutClub(
+  item: { title: string; description?: string | null },
+  ctx: { clubName: string; cidade?: string | null; country?: string | null; profile?: LocalProfile | null },
+): boolean {
+  // só vale para clube do Brasil: para a Inter de Milão ou o Famalicão, esses nomes SÃO o time
+  const strip = (x: string) => (!ctx.country || isBrazil(ctx.country) ? norm(x).replace(NOT_THE_CLUB, " ") : norm(x));
+  const title = strip(item.title);
+  const desc = strip(item.description ?? "");
+  if (!title.trim() || isSensitive(`${title} ${desc}`, ctx.country)) return false;
+  const core = norm(coreName(ctx.clubName));
+  const names = [...new Set([norm(ctx.clubName), core, ...(PRESS_NAMES[norm(ctx.clubName)] ?? []), ...(ctx.profile?.club_names ?? [])].map(norm))].filter((n) => n.length >= 2);
+  const named = names.some((n) => hasName(title, n) && hasProperName(item.title, n)) ||
+    // "Atlético contrata…", "Tigrão vence…": apelido, estádio ou parte do nome no título só vale se a descrição disser o nome do time
+    ([...core.split(" ").filter((tk) => tk.length >= 4), ...(ctx.profile?.markers ?? [])].some((n) => hasName(title, norm(n)) && hasProperName(item.title, norm(n))) && names.some((n) => hasName(desc, n)));
+  if (!named) return false;
+  if (names.some((n) => !isLatin(n) && title.includes(n))) return true; // nome na escrita local é inconfundível
+  // fora do Brasil a palavra de futebol na língua do país já foi conferida na busca
+  if (ctx.country && !isBrazil(ctx.country)) return true;
+  if (OTHER_SPORT_RX.test(`${title} ${desc}`)) return false;
+  // time com nome de cidade ou estado (Goiás, Uberaba, Rio Verde): o próprio TÍTULO tem que ser de futebol, senão entra notícia do lugar
+  const isPlace = norm(ctx.cidade || "").includes(core) || BR_UF[core] !== undefined;
+  if (isPlace && /futebol amador|(?<!\p{L})amador(?:es)?(?!\p{L})/u.test(title)) return false; // campeonato amador da cidade não é o clube
+  if (isPlace && !isFootballNews(title, { own: names, minWeak: 1 })) return false;
+  // nome que também é cidade/estado, sigla curta ou palavra comum (Goiás, Uberaba, CRAC, Remo, Vila Nova): prova mais forte
+  const place = isPlace || core.length <= 4 || AMBIGUOUS_ONE_WORD.has(core) || core === "vila nova";
+  return isFootballNews(`${title} ${desc}`, { own: names, minWeak: place ? 2 : 1 });
 }
 
 // ── Janela de tempo adaptativa ─────────────────────────────────────────────────────────────────────────────────────

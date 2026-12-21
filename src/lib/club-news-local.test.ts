@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
-  buildLocalQueries, coreName, dedupeStories, footballWordFor, hasFootballWord, isLocalRelevant, isOtherClub, marketFor, mergeNews, sameStory,
+  buildLocalQueries, coreName, dedupeStories, footballWordFor, hasFootballWord, hasName, isAboutClub, isLocalRelevant, isSensitive, isOtherClub, marketFor, mergeNews, sameStory,
   sanitizeProfile, selectByWindow, storyTokens,
 } from "../../supabase/functions/_shared/club-news-local";
 
@@ -356,5 +356,68 @@ describe("a divisão (Série A/B/C) diz qual dos Botafogos é", () => {
   it("sem outro clube de nome parecido, a divisão não é usada (não descarta notícia certa)", () => {
     const solo = { clubName: "Flamengo", cidade: "Rio de Janeiro", country: "Brazil", divisions: ["Serie A"] };
     expect(isOtherClub("Flamengo vence o Palmeiras e olha para a Série B de 2027 com respeito", solo)).toBe(false);
+  });
+});
+
+describe("trava: só notícia do time pesquisado (caso CRAC x crack, 21/12/2026)", () => {
+  const crac = { clubName: "CRAC", cidade: "Catalão, Goiás", country: "Brazil" };
+
+  it("notícia de droga nunca entra na página do CRAC", () => {
+    const n = { title: "Usuários de crack vão receber cocaína de graça em teste contra dependência, na Suíça", description: "O jogo político e o clube de apoio; partida do estudo" };
+    expect(isAboutClub(n, crac)).toBe(false);
+    expect(isLocalRelevant(n, crac)).toBe(false);
+    for (const t of ["Polícia apreende crack e jogador do CRAC é citado no campeonato", "Tráfico de drogas perto do estádio do CRAC", "PCC tenta cooptar times de futebol como o CRAC"]) {
+      expect(isAboutClub({ title: t }, crac)).toBe(false);
+    }
+    expect(isSensitive("Mateo Sánchez, el nuevo crack de Boca Juniors", "Argentina")).toBe(false); // "crack" = craque em espanhol
+  });
+
+  it("as notícias de verdade do CRAC continuam", () => {
+    for (const t of ["Com 23 reforços anunciados, confira o elenco do Crac para a disputa do Goianão", "CRAC contrata atacante equatoriano ex-Europa para 2027", "Ídolo do Clube do Remo, goleiro Vinícius é anunciado pelo CRAC-GO"]) {
+      expect(isLocalRelevant({ title: t }, crac)).toBe(true);
+    }
+  });
+
+  it("o nome vale só como palavra inteira", () => {
+    expect(hasName("Usuários de crack", "CRAC")).toBe(false);
+    expect(hasName("CRAC-GO vence", "CRAC")).toBe(true);
+    expect(hasName("A remoção dos carros", "Remo")).toBe(false);
+    expect(hasName("FC岐阜、堅守で首位", "岐阜")).toBe(true);
+  });
+
+  it("título sobre outro assunto ou outro time fica fora, mesmo com o nome na descrição", () => {
+    const d = (title: string, description: string, ctx: Parameters<typeof isAboutClub>[1]) => isAboutClub({ title, description }, ctx);
+    expect(d("Atlético-GO tem entrave para reforçar o elenco", "Estreia no Goiano contra o Crac.", crac)).toBe(false);
+    expect(d("Lâmpada de Moser: como funciona a garrafa PET", "Criada em Uberaba, antes do jogo do campeonato", { clubName: "Uberaba", cidade: "Uberaba, Minas Gerais", country: "Brazil" })).toBe(false);
+    expect(d("Fogo em caixa d'água chama a atenção em Goiás; vídeo", "", { clubName: "Goias", cidade: "Goiânia, Goiás", country: "Brazil" })).toBe(false);
+    expect(d("Vasco Seabra: Benfica? Temos de defrontar os melhores", "treinador na liga", { clubName: "Vasco DA Gama", country: "Brazil" })).toBe(false);
+  });
+
+  it("time com nome de estado: notícia do estado e de outro esporte fica fora, a do time fica", () => {
+    const go = { clubName: "Goias", cidade: "Goiânia, Goiás", country: "Brazil" };
+    const no = (title: string, description = "") => expect(isAboutClub({ title, description }, go)).toBe(false);
+    no("Goiás vive ano histórico no esporte com MotoGP, acesso do Vila Nova e projeção internacional em 2026");
+    no("Estrangeiro se surpreende ao perceber que viagem até Goiás equivale a atravessar cinco países europeus", "Na temporada de jogos do campeonato");
+    no("Monte Carmelo x Goiás: onde assistir ao duelo por vaga na Copa Brasil", "Equipes de vôlei se enfrentam");
+    for (const t of ["Rio Verde anuncia contratação de volante ex-Goiás", "Tadeu de saída do Goiás? Imprensa gaúcha aponta acerto com o Internacional"]) {
+      expect(isAboutClub({ title: t }, go)).toBe(true);
+    }
+  });
+
+  it("Internacional: palavra comum e outros clubes chamados Inter ficam fora", () => {
+    const inter = { clubName: "Internacional", cidade: "Porto Alegre, Rio Grande do Sul", country: "Brazil" };
+    for (const t of ["Inter de Milão x Lazio: onde assistir, escalações e arbitragem", "Ex-árbitra internacional de futebol Stéphanie Frappart é campeã francesa", "PSG conquista cinco títulos em 2026 e consolida domínio no futebol internacional"]) {
+      expect(isAboutClub({ title: t, description: "campeonato de futebol internacional" }, inter)).toBe(false);
+    }
+    for (const t of ["Internacional confirma saída do goleiro Rochet", "Inter aposta em reforços experientes para voltar à Série A", "INTERNACIONAL VENCE O CAMPEONATO"]) {
+      expect(isAboutClub({ title: t }, inter)).toBe(true);
+    }
+    expect(isAboutClub({ title: "Inter Milan beat Lazio in Serie A" }, { clubName: "Inter", country: "Italy" })).toBe(true);
+  });
+
+  it("clube grande chamado pelo nome da imprensa continua", () => {
+    expect(isAboutClub({ title: "Thiago Galhardo se oferece ao Inter após rebaixamento à Série B" }, { clubName: "Internacional", cidade: "Porto Alegre, Rio Grande do Sul", country: "Brazil" })).toBe(true);
+    expect(isAboutClub({ title: "Grêmio anuncia Bruno Rodrigues com contrato até 2029" }, { clubName: "Gremio", cidade: "Porto Alegre", country: "Brazil" })).toBe(true);
+    expect(isAboutClub({ title: "Mercato PSG : 2 tendances pour Chevalier" }, { clubName: "Paris Saint Germain", country: "France" })).toBe(true);
   });
 });

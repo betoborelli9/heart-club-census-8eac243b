@@ -2,7 +2,7 @@ import { serve } from "https://deno.land/std@0.168.0/http/server.ts";
 import { aiChat } from "../_shared/ai-chat.ts";
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 import {
-  buildLocalQueries, coreName, dedupeStories, isLocalRelevant, isOtherClub, mergeNews, sanitizeProfile, selectByWindow, type LocalProfile,
+  buildLocalQueries, coreName, dedupeStories, hasName, isAboutClub, isFootballNews, isLocalRelevant, isOtherClub, mergeNews, sanitizeProfile, selectByWindow, type LocalProfile,
 } from "../_shared/club-news-local.ts";
 
 const SUPABASE_URL = Deno.env.get("SUPABASE_URL") || "";
@@ -14,6 +14,9 @@ const corsHeaders = {
   "Access-Control-Allow-Headers":
     "authorization, x-client-info, apikey, content-type, x-supabase-client-platform, x-supabase-client-platform-version, x-supabase-client-runtime, x-supabase-client-runtime-version",
 };
+
+// Versão das regras do filtro: notícia guardada com regra antiga é ignorada e buscada de novo.
+const NEWS_RULES_VERSION = 4;
 
 const STOPWORDS = new Set([
   "fc",
@@ -92,15 +95,16 @@ function getClubTokens(clubName: string): string[] {
 function isStrictlyRelevant(title: string, clubName: string): boolean {
   const titleNorm = normalize(title);
   const fullNorm = normalize(clubName);
-  if (titleNorm.includes(fullNorm)) return true;
+  // nome sempre como palavra inteira: "crack" não é o CRAC
+  if (hasName(titleNorm, fullNorm)) return true;
 
   const tokens = getClubTokens(clubName);
   if (tokens.length === 0) return false;
 
   // aceita "vila-go", "atletico-mg", etc. (token + UF)
-  if (new RegExp(`\\b${tokens[0]}[- ]?[a-z]{2}\\b`).test(titleNorm)) return true;
+  if (new RegExp(`\\b${tokens[0]}[- ][a-z]{2}\\b`).test(titleNorm)) return true;
 
-  const matches = tokens.filter((token) => titleNorm.includes(token));
+  const matches = tokens.filter((token) => hasName(titleNorm, token));
   if (tokens.length === 1) return matches.length === 1;
   return matches.length >= Math.min(tokens.length, 2);
 }
@@ -277,6 +281,20 @@ async function urlIsAlive(url: string): Promise<boolean> {
   }
 }
 
+/** A página fala de futebol? Empresa com o mesmo nome do clube não pode virar "site oficial". */
+async function siteIsFootball(url: string): Promise<boolean> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 5000);
+  try {
+    const r = await fetch(url, { redirect: "follow", signal: controller.signal });
+    return r.ok && isFootballNews(decodeHtmlEntities((await r.text()).replace(/<[^>]+>/g, " ")));
+  } catch {
+    return false;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 // Resolve (e cacheia em clubes_cache.site_oficial) o domínio do site oficial
 // do clube, perguntando a IA e verificando se o domínio de fato responde
 // antes de confiar nele — nunca aceita um domínio "alucinado" sem checar.
@@ -309,6 +327,7 @@ async function resolveOfficialSite(admin: any, clubName: string): Promise<string
 
     if (!domain || domain === "unknown" || !/^[a-z0-9.-]+\.[a-z]{2,}$/.test(domain)) return null;
     if (!(await urlIsAlive(`https://${domain}`))) return null;
+    if (!(await siteIsFootball(`https://${domain}`))) return null; // crac.com.br é de uma empresa, não do clube
 
     if (row?.id) {
       await admin.from("clubes_cache").update({ site_oficial: domain }).eq("id", row.id);
@@ -464,7 +483,7 @@ serve(async (req) => {
         trusted = known || validApiId;
         if (trusted) {
           const { data: hit } = await admin.from("club_news_cache").select("payload, expires_at").eq("club_key", clubKey).maybeSingle();
-          if (hit?.payload && new Date(hit.expires_at).getTime() > Date.now()) {
+          if (hit?.payload?.v === NEWS_RULES_VERSION && new Date(hit.expires_at).getTime() > Date.now()) {
             return new Response(JSON.stringify(hit.payload), { headers: { ...corsHeaders, "Content-Type": "application/json" } });
           }
         }
@@ -772,6 +791,7 @@ serve(async (req) => {
             guid: get("guid") || `${titleNorm}-${existingIdx}`,
             isOfficial,
             sourceRank,
+            description,
           };
         }
         continue;
@@ -789,6 +809,7 @@ serve(async (req) => {
         guid: get("guid") || `${titleNorm}-${items.length}`,
         isOfficial,
         sourceRank,
+        description,
       });
       debug.accepted++;
       }
@@ -803,7 +824,10 @@ serve(async (req) => {
 
     // CLUBE DE MESMO NOME: tira do que veio dos portais grandes o que é de outro clube homônimo (Nacional de Montevideo,
     // Botafogo-SP, Santos Laguna…). Sem prova de que é outro, a notícia fica.
-    const bigItems = items.filter((it) => !isOtherClub(it.title, idCtx));
+    // E a trava final: o título cita o time, é futebol de verdade e não é assunto proibido (droga, crime).
+    const bigItems = items
+      .filter((it) => !isOtherClub(it.title, idCtx) && isAboutClub(it, idCtx))
+      .map(({ description: _d, ...it }) => it);
     // Clube de fora do Brasil: os portais brasileiros quase só falam dos grandes; a imprensa DO PAÍS dele é sempre consultada.
     const needLocal = bigItems.length < 5 || !brazilian;
 
@@ -817,7 +841,7 @@ serve(async (req) => {
     pool = dedupeStories(pool, idCtx);
     // 48 h; se houver pouca notícia, 7 dias; ainda pouca, 30 dias. A tela mostra "há N dias".
     const sel = selectByWindow(pool, Date.now(), 3);
-    const result = { data: sel.items.slice(0, 12), windowDays: sel.windowDays, local: localUsed };
+    const result = { v: NEWS_RULES_VERSION, data: sel.items.slice(0, 12), windowDays: sel.windowDays, local: localUsed };
 
     // clube que o site não conhece: só guarda cache enquanto a tabela estiver pequena (nome aleatório não enche o banco)
     let canCache = !!admin && trusted;

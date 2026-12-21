@@ -108,14 +108,14 @@ const RouteFallback = () => {
 
 const GlobalNav = () => {
   const { pathname } = useLocation();
-  if (HIDE_NAV_ROUTES.includes(pathname) || HIDE_BOTTOM_NAV_ROUTES.includes(pathname)) return null;
+  if (HIDE_NAV_ROUTES.includes(pathname) || HIDE_BOTTOM_NAV_ROUTES.includes(pathname) || pathname.startsWith("/time/")) return null;
   if (pathname.startsWith("/debug")) return null;
   return <AppNavBar />;
 };
 // Cabeçalho do computador (design novo): mesmas regras da barra de baixo
 const GlobalHeader = () => {
   const { pathname } = useLocation();
-  if (HIDE_NAV_ROUTES.includes(pathname)) return null;
+  if (HIDE_NAV_ROUTES.includes(pathname) || pathname.startsWith("/time/")) return null;
   if (pathname.startsWith("/debug")) return null;
   return <AppHeader />;
 };
@@ -133,6 +133,7 @@ const AuthGoogle = lazy(() => import("./pages/AuthGoogle")); // volta do login d
 const ProfileSetup = lazy(() => import("./pages/ProfileSetup"));
 const Voting = lazy(() => import("./pages/Voting"));
 const Entrar = lazy(() => import("./pages/Entrar")); // fluxo novo (escolhe o clube antes do login)
+const TimeLink = lazy(() => import("./pages/TimeLink")); // QR Code / link de um clube: /time/crac-10671
 const ConfirmarVoto = lazy(() => import("./pages/ConfirmarVoto"));
 const SimpatiasPosVoto = lazy(() => import("./pages/SimpatiasPosVoto")); // depois do voto: até 4 times de simpatia
 const Dashboard = lazy(() => import("./pages/Dashboard"));
@@ -199,6 +200,7 @@ const App = () => (
             {/* Experiência do Torcedor */}
             <Route path="/voting" element={<LegacyVoting />} />
             <Route path="/entrar" element={<Entrar />} />
+            <Route path="/time/:slug" element={<TimeLink />} />
             <Route path="/confirmar-voto" element={<ConfirmarVoto />} />
             <Route path="/simpatias" element={<SimpatiasPosVoto />} />
             <Route path="/dashboard" element={<Dashboard />} />
