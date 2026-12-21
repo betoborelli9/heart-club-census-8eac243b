@@ -5,7 +5,7 @@
  * QR Code (com o escudo no meio) que abre /time/<clube>-<código> já com o clube escolhido, e o endereço votenoseutime.com.br.
  */
 import qrcode from "qrcode-generator";
-import logoUrl from "@/assets/logo.png";
+import logoUrl from "@/assets/logo-heartclub-oficial.png"; // logo OFICIAL (faixa azul curva), nunca logo.png
 
 export const BANNER_W = 1080;
 export const BANNER_H = 1440;
