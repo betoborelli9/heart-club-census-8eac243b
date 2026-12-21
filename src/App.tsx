@@ -163,6 +163,7 @@ const DebugApi = lazy(() => import("./pages/DebugApi"));
 const AdminIngestion = lazy(() => import("./pages/AdminIngestion"));
 const ClubColors = lazy(() => import("./pages/Admin/ClubColors"));
 const ClubFeminino = lazy(() => import("./pages/Admin/ClubFeminino"));
+const ClubBanner = lazy(() => import("./pages/Admin/ClubBanner")); // banner com QR Code de qualquer clube (dono e gestor)
 const GlobalBI = lazy(() => import("./pages/Admin/GlobalBI"));
 const VotosFicticios = lazy(() => import("./pages/VotosFicticios"));
 const MasterProfile = lazy(() => import("./pages/MasterProfile"));
@@ -233,6 +234,7 @@ const App = () => (
             <Route path="/admin-ingestion" element={<AdminIngestion />} />
             <Route path="/admin/cores" element={<ClubColors />} />
             <Route path="/admin/feminino" element={<ClubFeminino />} />
+            <Route path="/admin/banner" element={<ClubBanner />} />
             <Route path="/admin/global" element={<GlobalBI />} />
             <Route path="/admin/votos-ficticios" element={<VotosFicticios />} />
             <Route path="/master/perfil" element={<MasterProfile />} />

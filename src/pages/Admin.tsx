@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useUser } from "@/contexts/UserContext";
 import { supabase } from "@/integrations/supabase/client";
-import { Loader2, ShieldAlert, ArrowLeft, Wrench } from "lucide-react";
+import { Loader2, ShieldAlert, ArrowLeft, Wrench, QrCode } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import AdminAuditTable from "@/components/admin/AdminAuditTable";
@@ -161,6 +161,9 @@ const Admin = () => {
             </span>
           </div>
           <div className="flex items-center gap-2 flex-wrap justify-end">
+            <Button size="sm" variant="outline" className={tool} onClick={() => navigate("/admin/banner")} data-testid="admin-banner-btn">
+              <QrCode className="h-4 w-4" aria-hidden /> Banner do clube
+            </Button>
             <RankingTextButton />
             <ExecutiveReportButton days={30} />
             {owner && (

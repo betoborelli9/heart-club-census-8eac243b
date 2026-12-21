@@ -329,7 +329,7 @@ const SENSITIVE_RX = new RegExp(
   "(?<![\\p{L}\\p{N}])(" + [
     "cocaina", "cocaine", "kokain", "cracolandias?", "maconha", "marihuana", "marijuana", "cannabis", "drogas?(?! raia)", "drugs?", "entorpecentes?", "narcotraf\\p{L}*",
     "narcotic\\p{L}*", "traficantes?", "overdoses?", "metanfetamina", "dependentes? quimic\\p{L}+", "dependencia quimica", "toxicodepend\\p{L}*",
-    "pcc", "comando vermelho", "estupr\\p{L}+", "pedofil\\p{L}+", "pornogra\\p{L}+", "prostitu\\p{L}+", "feminicid\\p{L}+", "homicid\\p{L}+", "latrocini\\p{L}+",
+    "pcc", "comando vermelho", "policia federal", "inquerito", "presos?", "presas?", "prisao", "delegacia", "lula", "bolsonaro", "stf", "estupr\\p{L}+", "pedofil\\p{L}+", "pornogra\\p{L}+", "prostitu\\p{L}+", "feminicid\\p{L}+", "homicid\\p{L}+", "latrocini\\p{L}+",
   ].join("|") + ")(?![\\p{L}\\p{N}])",
   "u",
 );
@@ -400,6 +400,16 @@ const hasProperName = (rawTitle: string, name: string): boolean => {
 // outros esportes: "Goiás" no vôlei ou na MotoGP não é notícia do time de futebol
 const OTHER_SPORT_RX = /(?<![\p{L}\p{N}])(motogp|motovelocidade|formula 1|volei|voleibol|superliga|basquete|nbb|handebol|futsal|futmesa|natacao|atletismo|ciclismo|jiu jitsu|mma|ufc)(?![\p{L}\p{N}])/u;
 
+// "ex-Botafogo", "campeão pelo Botafogo", "revelado pelo Botafogo": a notícia é do outro clube, que contratou o jogador
+const PAST_LINK_RX = /(?:^|[^\p{L}\p{N}])(?:ex|campe(?:ao|oes) (?:pelo|pela|por)|revelado (?:pelo|pela|no|na)|cria (?:do|da)|passagem (?:pelo|pela)|ex (?:jogador|atacante|zagueiro|goleiro|meia|volante|lateral|tecnico|treinador|tecnica|diretor|presidente) (?:do|da))(?: [\p{L}\p{N}]+(?: [\p{L}\p{N}]+)?(?:,| e)){0,3} $/u;
+/** O nome aparece no título como o time de agora (não só "ex-…")? */
+const hasCurrentName = (title: string, name: string): boolean => {
+  const n = norm(name);
+  if (!isLatin(n)) return title.includes(n);
+  const rx = new RegExp(`(?<![\\p{L}\\p{N}])${escapeRe(n)}(?![\\p{L}\\p{N}])`, "gu");
+  return [...title.matchAll(rx)].some((m) => !PAST_LINK_RX.test(title.slice(Math.max(0, m.index! - 60), m.index!)));
+};
+
 /** A notícia é DESTE time? (última conferência antes de ir para a tela; vale para portais grandes e imprensa local) */
 export function isAboutClub(
   item: { title: string; description?: string | null },
@@ -412,7 +422,7 @@ export function isAboutClub(
   if (!title.trim() || isSensitive(`${title} ${desc}`, ctx.country)) return false;
   const core = norm(coreName(ctx.clubName));
   const names = [...new Set([norm(ctx.clubName), core, ...(PRESS_NAMES[norm(ctx.clubName)] ?? []), ...(ctx.profile?.club_names ?? [])].map(norm))].filter((n) => n.length >= 2);
-  const named = names.some((n) => hasName(title, n) && hasProperName(item.title, n)) ||
+  const named = names.some((n) => hasCurrentName(title, n) && hasProperName(item.title, n)) ||
     // "Atlético contrata…", "Tigrão vence…": apelido, estádio ou parte do nome no título só vale se a descrição disser o nome do time
     ([...core.split(" ").filter((tk) => tk.length >= 4), ...(ctx.profile?.markers ?? [])].some((n) => hasName(title, norm(n)) && hasProperName(item.title, norm(n))) && names.some((n) => hasName(desc, n)));
   if (!named) return false;

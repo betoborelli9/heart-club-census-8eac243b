@@ -16,7 +16,7 @@ const corsHeaders = {
 };
 
 // Versão das regras do filtro: notícia guardada com regra antiga é ignorada e buscada de novo.
-const NEWS_RULES_VERSION = 4;
+const NEWS_RULES_VERSION = 5;
 
 const STOPWORDS = new Set([
   "fc",

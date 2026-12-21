@@ -399,9 +399,8 @@ describe("trava: só notícia do time pesquisado (caso CRAC x crack, 21/12/2026)
     no("Goiás vive ano histórico no esporte com MotoGP, acesso do Vila Nova e projeção internacional em 2026");
     no("Estrangeiro se surpreende ao perceber que viagem até Goiás equivale a atravessar cinco países europeus", "Na temporada de jogos do campeonato");
     no("Monte Carmelo x Goiás: onde assistir ao duelo por vaga na Copa Brasil", "Equipes de vôlei se enfrentam");
-    for (const t of ["Rio Verde anuncia contratação de volante ex-Goiás", "Tadeu de saída do Goiás? Imprensa gaúcha aponta acerto com o Internacional"]) {
-      expect(isAboutClub({ title: t }, go)).toBe(true);
-    }
+    no("Rio Verde anuncia contratação de volante ex-Goiás"); // notícia do Rio Verde, não do Goiás
+    expect(isAboutClub({ title: "Tadeu de saída do Goiás? Imprensa gaúcha aponta acerto com o Internacional" }, go)).toBe(true);
   });
 
   it("Internacional: palavra comum e outros clubes chamados Inter ficam fora", () => {
@@ -413,6 +412,19 @@ describe("trava: só notícia do time pesquisado (caso CRAC x crack, 21/12/2026)
       expect(isAboutClub({ title: t }, inter)).toBe(true);
     }
     expect(isAboutClub({ title: "Inter Milan beat Lazio in Serie A" }, { clubName: "Inter", country: "Italy" })).toBe(true);
+  });
+
+  it("Botafogo: ex-jogador e caso de polícia ficam fora; notícia do próprio time fica", () => {
+    const rj = { clubName: "Botafogo", cidade: "Rio de Janeiro", country: "Brazil" };
+    const pb = { clubName: "Botafogo PB", cidade: "João Pessoa, Paraíba", country: "Brazil" };
+    for (const t of ["CRB anuncia contratação do volante Breno, ex-Figueirense e Botafogo", "Clube da Série B anuncia contratações de campeão por Vasco e ex-Botafogo para 2027", "Ex-Santos e Botafogo, Neilton revela pausa na carreira e planos para voltar em 2027", "Villa Nova anuncia trio de reforços, e campeões por Vasco e Botafogo jogarão Mineiro 2027"]) {
+      expect(isAboutClub({ title: t }, rj)).toBe(false);
+    }
+    expect(isAboutClub({ title: "Polícia Federal abre inquérito para investigar declarações do dono da SAF do Botafogo-PB contra Lula" }, pb)).toBe(false);
+    for (const t of ["Rodrigo Caetano fecha com o Botafogo e será CEO do futebol por três anos", "Botafogo encaminha contratação do técnico Paulo Pezzolano, diz blog", "Recuperado de lesão, jogador do Botafogo participa de jogo festivo"]) {
+      expect(isAboutClub({ title: t }, rj)).toBe(true);
+    }
+    expect(isAboutClub({ title: "Botafogo-PB goleia Atlético-PE por 8 a 1 no primeiro teste da pré-temporada 2027" }, pb)).toBe(true);
   });
 
   it("clube grande chamado pelo nome da imprensa continua", () => {
