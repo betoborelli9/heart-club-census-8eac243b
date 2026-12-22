@@ -278,6 +278,7 @@
       "ranking_title": "Ranking de Embaixadores"
     },
     "address_modal": {
+      "type_city": "Digitar minha cidade",
       "title": "Onde pulsa seu coração?",
       "subtitle_prefix": "Seu território alimenta o mapa global do",
       "detected": "Detectamos sua cidade:",
@@ -1668,5 +1669,39 @@
     "opt_label": "Quem vai receber o convite?",
     "opt_neutral": "Para qualquer amigo",
     "opt_club": "Para quem torce pelo mesmo time"
+  },
+  "censo": {
+    "step": "Pergunta {{n}} de {{total}}",
+    "partial_title": "Por enquanto é só!",
+    "partial_sub": "O que ficou sem resposta espera por você no Início, para quando quiser.",
+    "year": "Ano em que você nasceu",
+    "percent": "Seu perfil está {{percent}}% completo",
+    "invite_cta": "Completar",
+    "invite_sub": "Responda o que falta e apareça por inteiro no censo da sua torcida.",
+    "continue": "Continuar",
+    "title": "Complete o seu censo",
+    "sub": "Seu voto já está valendo. Agora mostre quem é a torcida do {{club}}: quanto mais respostas, mais fiel é o retrato.",
+    "done_title": "Censo completo!",
+    "done_sub": "Obrigado! Agora você aparece por inteiro no retrato da torcida do {{club}}.",
+    "later": "Agora não",
+    "go_home": "Ir para o início",
+    "save": "Salvar",
+    "skip": "Pular",
+    "optional": "Opcional",
+    "error": "Não deu para salvar agora. Tente de novo em instantes.",
+    "gender": "Gênero",
+    "territorio_title": "Onde você mora",
+    "territorio_why": "Libera o Mapa de Calor e coloca você no mapa da torcida do {{club}}. O bairro é opcional.",
+    "territorio_cta": "Informar onde moro",
+    "nascimento_genero_title": "Nascimento e gênero",
+    "nascimento_genero_why": "Todo censo começa assim: mostra as idades e quantos homens e mulheres formam a torcida do {{club}}.",
+    "profissao_title": "Sua profissão",
+    "profissao_why": "Mostra que a torcida do {{club}} está em todo lugar, do campo ao escritório.",
+    "profissao_placeholder": "Digite sua profissão",
+    "whatsapp_title": "Seu WhatsApp",
+    "whatsapp_why": "Só para o Heart Club falar com você sobre o censo e os seus convites. Sem spam.",
+    "open_map": "Abrir o Mapa de Calor",
+    "open_amb": "Ver o Ranking de Embaixador",
+    "privacy": "Responda só o que quiser. Seus dados não são vendidos nem repassados: clubes e imprensa só veem números somados."
   }
 }

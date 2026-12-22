@@ -6,7 +6,7 @@ import { MemoryRouter, Route, Routes, useLocation } from "react-router-dom";
 // Design novo (mockup aprovado, tela 03): card "Voto registrado!" na cor predominante do time do coração (nunca verde no
 // Vila Nova), 4 vagas iguais, busca, "Sugestões" com "+ Adicionar"
 // (com confirmação, porque a escolha é definitiva) e "Ir para o meu painel".
-const state = { simActive: false, saved: [] as string[], ranking: [] as any[] };
+const state = { profile: null as any, simActive: false, saved: [] as string[], ranking: [] as any[] };
 const saveSympathy = vi.fn(async (_uid: string, club: any) => {
   state.saved = [...state.saved, club.name];
   return state.saved;
@@ -34,7 +34,7 @@ vi.mock("@/integrations/supabase/client", () => ({
   },
 }));
 vi.mock("@/contexts/UserContext", () => ({
-  useUser: () => ({ user: { id: "u1", email: "fan@exemplo.com" }, isAuthReady: true, isLoading: false, isAuthenticated: true, hasVoted: true, simActive: state.simActive }),
+  useUser: () => ({ user: { id: "u1", email: "fan@exemplo.com" }, profile: state.profile, isAuthReady: true, isLoading: false, isAuthenticated: true, hasVoted: true, simActive: state.simActive }),
 }));
 vi.mock("@/contexts/ViewedClubContext", () => ({ useViewedClubOptional: () => null }));
 vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast: vi.fn() }) }));
@@ -85,6 +85,7 @@ const adicionar = async (name: string, confirm = true) => {
 describe("SimpatiasPosVoto — visual novo", () => {
   beforeEach(() => {
     state.simActive = false;
+    state.profile = null;
     state.saved = [];
     state.ranking = [
       { club: "Goias", votes: 9 },
@@ -192,5 +193,19 @@ describe("SimpatiasPosVoto — visual novo", () => {
   it("tem a busca por qualquer clube do mundo", async () => {
     renderPage();
     expect(await screen.findByPlaceholderText("sympathy_page.search_placeholder")).toBeTruthy();
+  });
+
+  it("logo depois do voto: perfil incompleto segue para 'Complete o seu censo' (também no Pular); completo vai ao painel", async () => {
+    state.profile = { address_confirmed: false };
+    const a = renderPage();
+    const go = await screen.findByTestId("go-dashboard");
+    expect(go.textContent).toContain("censo.continue");
+    fireEvent.click(screen.getByTestId("simpatias-skip"));
+    await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/completar-perfil"));
+    a.unmount();
+    state.profile = { address_confirmed: true, data_nascimento: "1990-01-01", genero: "outros", profissao: "Gari" };
+    renderPage();
+    fireEvent.click(await screen.findByTestId("go-dashboard"));
+    await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/dashboard"));
   });
 });

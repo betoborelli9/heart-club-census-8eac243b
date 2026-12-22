@@ -278,6 +278,7 @@
       "ranking_title": "Ambassador Ranking"
     },
     "address_modal": {
+      "type_city": "Type my city",
       "title": "Where does your heart beat?",
       "subtitle_prefix": "Your territory powers the global map of",
       "detected": "We detected your city:",
@@ -1668,5 +1669,39 @@
     "opt_label": "Who is getting this invite?",
     "opt_neutral": "Any friend",
     "opt_club": "Fans of the same team"
+  },
+  "censo": {
+    "step": "Question {{n}} of {{total}}",
+    "partial_title": "That's it for now!",
+    "partial_sub": "Anything left unanswered waits for you on the home page, whenever you like.",
+    "year": "Year you were born",
+    "percent": "Your profile is {{percent}}% complete",
+    "invite_cta": "Complete",
+    "invite_sub": "Answer what is missing and be fully part of your fans' census.",
+    "continue": "Continue",
+    "title": "Complete your census",
+    "sub": "Your vote already counts. Now show who the {{club}} fans are: the more answers, the truer the picture.",
+    "done_title": "Census complete!",
+    "done_sub": "Thank you! You are now fully part of the picture of the {{club}} fans.",
+    "later": "Not now",
+    "go_home": "Go to home",
+    "save": "Save",
+    "skip": "Skip",
+    "optional": "Optional",
+    "error": "Could not save right now. Please try again shortly.",
+    "gender": "Gender",
+    "territorio_title": "Where you live",
+    "territorio_why": "Unlocks the Heat Map and puts you on the {{club}} fan map. Neighborhood is optional.",
+    "territorio_cta": "Add where I live",
+    "nascimento_genero_title": "Birth year and gender",
+    "nascimento_genero_why": "Every census starts here: it shows the ages and how many men and women make up the {{club}} fan base.",
+    "profissao_title": "Your occupation",
+    "profissao_why": "Shows that {{club}} fans are everywhere, from the fields to the office.",
+    "profissao_placeholder": "Type your occupation",
+    "whatsapp_title": "Your WhatsApp",
+    "whatsapp_why": "Only so Heart Club can talk to you about the census and your invites. No spam.",
+    "open_map": "Open the Heat Map",
+    "open_amb": "See the Ambassador Ranking",
+    "privacy": "Answer only what you want. Your data is never sold or passed on: clubs and press only see aggregated numbers."
   }
 }

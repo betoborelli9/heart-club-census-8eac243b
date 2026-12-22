@@ -43,7 +43,7 @@ import { NEW_ENTRY_FLOW_ENABLED } from "@/lib/entry-flow";
 // onboarding/fluxo especial (splash, login, profile-setup, voting, convite,
 // verify) e em /debug — visível em todo o resto, inclusive /admin/*, que é
 // onde estava faltando o acesso ao painel de embaixador.
-const HIDE_NAV_ROUTES = ["/", "/splash", "/login", "/profile-setup", "/voting", "/convite", "/verify", "/entrar", "/confirmar-voto", "/simpatias", "/auth/google", "/descadastrar"];
+const HIDE_NAV_ROUTES = ["/", "/splash", "/login", "/profile-setup", "/voting", "/convite", "/verify", "/entrar", "/confirmar-voto", "/simpatias", "/completar-perfil", "/auth/google", "/descadastrar"];
 // Telas de formulário com barra própria no pé (Cancelar + Enviar): sem a barra de baixo no celular (mockup tela 10)
 const HIDE_BOTTOM_NAV_ROUTES = ["/correcao"];
 /**
@@ -136,6 +136,7 @@ const Entrar = lazy(() => import("./pages/Entrar")); // fluxo novo (escolhe o cl
 const TimeLink = lazy(() => import("./pages/TimeLink")); // QR Code / link de um clube: /time/crac-10671
 const ConfirmarVoto = lazy(() => import("./pages/ConfirmarVoto"));
 const SimpatiasPosVoto = lazy(() => import("./pages/SimpatiasPosVoto")); // depois do voto: até 4 times de simpatia
+const CompletarPerfil = lazy(() => import("./pages/CompletarPerfil")); // "Complete o seu censo": só os dados que faltam
 const Dashboard = lazy(() => import("./pages/Dashboard"));
 const MapaCalor = lazy(() => import("./pages/MapaCalor"));
 const Stats = lazy(() => import("./pages/Stats"));
@@ -205,6 +206,7 @@ const App = () => (
             <Route path="/time/:slug" element={<TimeLink />} />
             <Route path="/confirmar-voto" element={<ConfirmarVoto />} />
             <Route path="/simpatias" element={<SimpatiasPosVoto />} />
+            <Route path="/completar-perfil" element={<CompletarPerfil />} />
             <Route path="/dashboard" element={<Dashboard />} />
             <Route path="/mapa-calor" element={<VoteGate><MapaCalor /></VoteGate>} />
             <Route path="/stats" element={<VoteGate><Stats /></VoteGate>} />

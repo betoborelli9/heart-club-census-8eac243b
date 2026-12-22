@@ -205,7 +205,7 @@ function useTerritoryEngine() {
   return { searchCities, searchNeighborhoods };
 }
 
-export default function AddressModal({ open, onOpenChange, clubName, onSuccess, allowSkipBairro, bairroOnly, onSkip, onSkipBairro }: any) {
+export default function AddressModal({ open, onOpenChange, clubName, onSuccess, allowSkipBairro, bairroOnly, onSkip, onSkipBairro, noReload }: any) {
   const { toast } = useToast();
   const { t } = useTranslationApp();
   const { searchCities, searchNeighborhoods } = useTerritoryEngine();
@@ -421,7 +421,8 @@ export default function AddressModal({ open, onOpenChange, clubName, onSuccess, 
       onSuccess?.();
 
       // REFRESH PARA O SISTEMA LER O BANCO NOVO E LIBERAR O DASHBOARD
-      window.location.reload();
+      // (a tela "Complete o seu censo" usa noReload: ela mesma atualiza o perfil, sem recarregar a página)
+      if (!noReload) window.location.reload();
     } catch (e) {
       toast({ variant: "destructive", title: t("feedback.error.territory_save_error") });
     } finally {
@@ -551,7 +552,7 @@ export default function AddressModal({ open, onOpenChange, clubName, onSuccess, 
               </div>
               <Button
                 variant="ghost"
-                onClick={() => setStep("welcome")}
+                onClick={() => setStep(detectedLocation?.name ? "welcome" : "location_error")}
                 className="text-zinc-500 hover:text-white uppercase font-bold text-xs h-10 w-full"
               >
                 {t("common.back")}
@@ -572,6 +573,19 @@ export default function AddressModal({ open, onOpenChange, clubName, onSuccess, 
                 className="bg-[#ff6200] hover:bg-[#ff8230] text-white font-black italic uppercase h-12 rounded-2xl w-full"
               >
                 {t("components.address_modal.detect_location")}
+              </Button>
+              {/* Sem localização o torcedor ficava sem saída: agora pode digitar a cidade. */}
+              <Button
+                variant="outline"
+                onClick={() => {
+                  setSelectedCity(null);
+                  setSearchQuery("");
+                  setSuggestions([]);
+                  setStep("searching_city");
+                }}
+                className="bg-transparent border-white/10 text-white hover:bg-white/5 font-black italic uppercase h-12 rounded-2xl w-full"
+              >
+                {t("components.address_modal.type_city")}
               </Button>
             </div>
           )}

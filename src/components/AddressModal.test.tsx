@@ -88,4 +88,13 @@ describe("AddressModal — cartão único de localização", () => {
     await waitFor(() => expect(window.location.reload).toHaveBeenCalled());
     expect(calls.find((c) => c.table === "profiles")?.payload).toMatchObject({ cidade: "Goiânia", address_confirmed: true, bairro: null });
   });
+
+  it("noReload (tela do censo): grava igual, avisa a tela e não recarrega a página", async () => {
+    const onSuccess = vi.fn();
+    render(<AddressModal open onOpenChange={vi.fn()} clubName="CRAC" noReload onSuccess={onSuccess} />);
+    fireEvent.click(await screen.findByText("components.address_modal.yes_live"));
+    await waitFor(() => expect(onSuccess).toHaveBeenCalled());
+    expect(calls.find((c) => c.table === "profiles")?.payload).toMatchObject({ cidade: "Goiânia", address_confirmed: true });
+    expect(window.location.reload).not.toHaveBeenCalled();
+  });
 });

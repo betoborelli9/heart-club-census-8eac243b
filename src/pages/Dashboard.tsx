@@ -25,8 +25,8 @@ import { ClubSearch } from "@/components/dashboard/ClubSearch";
 import ClubBanner from "@/components/dashboard/ClubBanner";
 import { useTeamPalette } from "@/hooks/useTeamPalette";
 import { usePartnerStatus } from "@/hooks/usePartnerStatus";
-import CompleteProfileCard from "@/components/dashboard/CompleteProfileCard";
-import ProfileBasicsCard from "@/components/dashboard/ProfileBasicsCard";
+import CensusInviteCard from "@/components/dashboard/CensusInviteCard";
+import { censusSeen, censusStatus } from "@/lib/profile-completion";
 import NewsFeedCards from "@/components/dashboard/NewsFeedCards";
 import MasterAlerts from "@/components/dashboard/MasterAlerts";
 import { InicioTopBar } from "@/components/inicio/InicioTopBar";
@@ -60,7 +60,7 @@ export function greetingKey(hour: number) {
 const Dashboard = () => {
   const navigate = useNavigate();
   const { t } = useTranslation();
-  const { user, profile, isLoading, isAuthReady, isAuthenticated, simActive } = useUser();
+  const { user, profile, isLoading, isAuthReady, isAuthenticated, simActive, hasVoted } = useUser();
   const { heartClubName, viewedClubName, viewedClubId, setViewedClubName, isViewingHeart, ready: clubReady } = useViewedClub();
 
   const [heartClubData, setHeartClubData] = useState<any>(null);
@@ -89,6 +89,14 @@ const Dashboard = () => {
     // (cartões de completar o perfil). Fluxo antigo: sem perfil vai para /profile-setup (Master entra sempre).
     else if (!NEW_ENTRY_FLOW_ENABLED && !profile && !isMasterAdmin) navigate("/profile-setup", { replace: true });
   }, [isAuthReady, isLoading, isAuthenticated, profile, isMasterAdmin, navigate]);
+
+  // Quem já votou e ainda deve respostas vê "Complete o seu censo" UMA vez ao voltar; depois fica só o convite abaixo.
+  // Nunca no Master nem antes do aceite dos Termos (o TermsGuard cuida disso primeiro).
+  useEffect(() => {
+    if (!isAuthReady || isLoading || !user || !profile || !hasVoted || simActive || isMasterAdmin) return;
+    if (!(profile as any).terms_accepted_at || censusStatus(profile).complete || censusSeen(user.id)) return;
+    navigate("/completar-perfil", { replace: true });
+  }, [isAuthReady, isLoading, user, profile, hasVoted, simActive, isMasterAdmin, navigate]);
 
   // Nome do time do coração e do clube em exibição agora vêm do
   // ViewedClubContext (compartilhado entre Dashboard/Ranking/Mapa de Calor) —
@@ -298,6 +306,9 @@ const Dashboard = () => {
           )}
         </div>
 
+        {/* "Seu perfil está X% completo": até completar, sem bloquear nada (substitui os dois cartões do fim da página) */}
+        {!isMasterAdmin && <CensusInviteCard />}
+
         {/* Convite discreto para seguir o Heart Club no Instagram (some ao seguir ou fechar) */}
         <SeguirInstagram />
 
@@ -372,10 +383,7 @@ const Dashboard = () => {
 
         {/* "Mais do seu clube" saiu (03/12): o palpite, a chance de vitória e os últimos 5 foram para DENTRO do cartão Próximo jogo;
             o mapa da torcida já é a aba Mapa de calor e a temporada está na Página do clube ("Perfil do clube"). Fica só o pedido
-            OPCIONAL de completar o perfil (some sozinho quando respondido ou com "Agora não"). */}
-        {/* Nascimento e gênero voltaram (21/12/2026, ordem do Beto): sem isso nenhuma página pedia esses dados. */}
-        {!isMasterAdmin && <ProfileBasicsCard />}
-        <CompleteProfileCard accent={team.palette.accent} />
+            de completar o perfil, que agora é o convite lá em cima (22/12/2026: nascimento, gênero, profissão e onde mora juntos). */}
       </main>
 
       {/* Painel flutuante de testes — exclusivo do Master Admin */}

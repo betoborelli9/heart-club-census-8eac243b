@@ -53,15 +53,21 @@ export const PAGES: { key: PageKey; label: string }[] = [
   { key: "viu_noticias", label: "Notícias" },
 ];
 
-/** Cada dado e a página onde o torcedor preenche (mesma ordem do relatório "o que cada página pede"). */
+/** Cada dado e a página onde o torcedor preenche (22/12/2026: "Completar perfil" pede todos os que faltam). */
 export const DATA: { key: DataKey; label: string; where: string }[] = [
   { key: "falta_termos", label: "Termos", where: "Confirmar voto" },
-  { key: "falta_endereco", label: "Cidade e bairro", where: "Mapa de Calor" },
-  { key: "falta_profissao", label: "Profissão", where: "Início" },
-  { key: "falta_whatsapp", label: "WhatsApp", where: "Embaixador" },
-  { key: "falta_nascimento", label: "Nascimento", where: "nenhuma página pede hoje" },
-  { key: "falta_genero", label: "Gênero", where: "nenhuma página pede hoje" },
+  { key: "falta_endereco", label: "Território", where: "Completar perfil e Mapa" },
+  { key: "falta_profissao", label: "Profissão", where: "Completar perfil" },
+  { key: "falta_whatsapp", label: "WhatsApp", where: "Completar perfil, opcional" },
+  { key: "falta_nascimento", label: "Nascimento", where: "Completar perfil" },
+  { key: "falta_genero", label: "Gênero", where: "Completar perfil" },
 ];
+
+/** Base de cada dado, para clubes e imprensa: "32 de 454 votos (7%)". */
+export function dataBase(rows: FanRow[], key: DataKey) {
+  const filled = rows.filter((r) => !r[key]).length;
+  return { filled, total: rows.length, percent: rows.length ? Math.round((filled / rows.length) * 100) : 0 };
+}
 
 type Filter = { kind: "todos" } | { kind: "pagina"; key: PageKey } | { kind: "dado"; key: DataKey };
 
@@ -219,6 +225,21 @@ export default function FanJourney() {
                     );
                   })}
                 </div>
+              </div>
+            </section>
+
+            <section className="rounded-2xl border border-white/10 p-4" data-testid="fan-journey-base">
+              <p className="text-xs font-black uppercase text-muted-foreground">Base de cada dado (informe junto com qualquer número para clubes e imprensa)</p>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {DATA.map((d) => {
+                  const b = dataBase(rows, d.key);
+                  return (
+                    <div key={d.key} data-testid={`fj-base-${d.key}`}>
+                      <p className="flex justify-between gap-2 text-xs"><span className="font-bold">{d.label}</span><span>{b.filled} de {b.total} votos ({b.percent}%)</span></p>
+                      <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-white/10"><div className="h-full bg-primary" style={{ width: `${b.percent}%` }} /></div>
+                    </div>
+                  );
+                })}
               </div>
             </section>
 

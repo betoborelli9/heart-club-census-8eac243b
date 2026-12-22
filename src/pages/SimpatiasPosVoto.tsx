@@ -24,6 +24,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { StepIndicator } from "@/components/hc/StepIndicator";
 import { clubDisplayName, placeDisplay } from "@/lib/display-names";
+import { censusStatus } from "@/lib/profile-completion";
 import { useUser } from "@/contexts/UserContext";
 import { useViewedClubOptional } from "@/contexts/ViewedClubContext";
 import { useToast } from "@/hooks/use-toast";
@@ -70,7 +71,7 @@ const SimpatiasPosVoto = () => {
   const location = useLocation();
   const { t } = useTranslationApp();
   const { toast } = useToast();
-  const { user, isAuthReady, isLoading, isAuthenticated, hasVoted, simActive } = useUser();
+  const { user, profile, isAuthReady, isLoading, isAuthenticated, hasVoted, simActive } = useUser();
   const viewed = useViewedClubOptional();
   const search = useClubSearch();
 
@@ -84,7 +85,13 @@ const SimpatiasPosVoto = () => {
   const [suggestions, setSuggestions] = useState<ClubSearchResult[]>([]);
   const [confirming, setConfirming] = useState<ClubSearchResult | null>(null); // "Adicionar o X como simpatia? Não dá para desfazer."
 
-  const goDashboard = () => navigate("/dashboard", { replace: true });
+  // Logo depois do voto, quem ainda deve respostas do censo passa por "Complete o seu censo" (tudo pode ser pulado).
+  // Quem só veio acrescentar uma simpatia pelo Início volta direto para o Início.
+  const toCensus = !!navClub && !!profile && !censusStatus(profile).complete;
+  const goDashboard = () =>
+    toCensus
+      ? navigate("/completar-perfil", { replace: true, state: { club: { name: navClub!.name } } })
+      : navigate("/dashboard", { replace: true });
 
   // Porteiro: só para quem está logado e já votou (ou o Master no teste).
   useEffect(() => {
@@ -229,7 +236,7 @@ const SimpatiasPosVoto = () => {
       className={`hc-press flex h-14 items-center justify-center gap-2 rounded-full bg-hc-orange text-base font-bold text-hc-on-orange disabled:opacity-60 ${extra}`}
       data-testid={testId}
     >
-      {t("sympathy_page.go_dashboard")}
+      {t(toCensus ? "censo.continue" : "sympathy_page.go_dashboard")}
       <ChevronRight className="h-[18px] w-[18px]" strokeWidth={2.2} aria-hidden />
     </button>
   );

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { matches, toCsv, type FanRow } from "./FanJourney";
+import { dataBase, matches, toCsv, type FanRow } from "./FanJourney";
 
 const base: FanRow = {
   user_id: "1", nome: "Ana", email: "ana@x.com", clube_nome: "CRAC", cidade: "Catalão", votou_em: "2026-12-20T10:00:00Z",
@@ -24,5 +24,9 @@ describe("Relatório dos torcedores", () => {
     expect(lines[0]).toContain('"Abriu Mapa de Calor"');
     expect(lines[1]).toContain('"Catalão"');
     expect(lines[2]).toContain('"Zé ""do"" CRAC"');
+  });
+  it("base de cada dado: preenchidos de total, sem dividir por zero", () => {
+    expect(dataBase([base, { ...base, falta_endereco: false }, base], "falta_endereco")).toEqual({ filled: 1, total: 3, percent: 33 });
+    expect(dataBase([], "falta_endereco").percent).toBe(0);
   });
 });
