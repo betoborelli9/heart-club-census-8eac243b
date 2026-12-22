@@ -31,6 +31,16 @@ export function qrMatrix(text: string): boolean[][] {
   return Array.from({ length: n }, (_, r) => Array.from({ length: n }, (_, c) => qr.isDark(r, c)));
 }
 
+/**
+ * O módulo fica debaixo do escudo do meio? Esses não são desenhados: o espaço branco termina certinho
+ * na grade do QR, sem risquinhos pretos cortados em volta do escudo.
+ */
+export function underCrest(n: number, r: number, c: number): boolean {
+  const mid = (n - 1) / 2;
+  const half = Math.ceil(((92 * n) / 390 - 1) / 2); // cobre pelo menos 92 px dos 390 do QR
+  return Math.abs(r - mid) <= half && Math.abs(c - mid) <= half;
+}
+
 /** Divide o texto em linhas que cabem na largura. */
 function wrap(ctx: CanvasRenderingContext2D, text: string, maxW: number): string[] {
   const lines: string[] = [];
@@ -101,8 +111,6 @@ export async function drawClubBanner(canvas: HTMLCanvasElement, o: BannerOptions
   const logo = await loadImage(logoUrl);
   if (o.crest) {
     if (logo) drawContain(ctx, logo, cx - 190, 206, 330, 330);
-    ctx.fillStyle = "rgba(255,255,255,.25)";
-    ctx.fillRect(cx - 1, 111, 2, 190);
     drawContain(ctx, o.crest, cx + 190, 206, 280, 290);
   } else if (logo) drawContain(ctx, logo, cx, 206, 330, 330);
 
@@ -138,13 +146,8 @@ export async function drawClubBanner(canvas: HTMLCanvasElement, o: BannerOptions
   const m = qrMatrix(o.link);
   const cell = 390 / m.length;
   ctx.fillStyle = "#000";
-  m.forEach((row, r) => row.forEach((on, c) => on && ctx.fillRect(left + 42 + c * cell, top + 42 + r * cell, cell + 0.4, cell + 0.4)));
+  m.forEach((row, r) => row.forEach((on, c) => on && !(o.crest && underCrest(m.length, r, c)) && ctx.fillRect(left + 42 + c * cell, top + 42 + r * cell, cell + 0.4, cell + 0.4)));
   if (o.crest) {
-    const box = 92;
-    ctx.fillStyle = "#fff";
-    ctx.beginPath();
-    (ctx as any).roundRect ? (ctx as any).roundRect(cx - box / 2, top + card / 2 - box / 2, box, box, 14) : ctx.rect(cx - box / 2, top + card / 2 - box / 2, box, box);
-    ctx.fill();
     drawContain(ctx, o.crest, cx, top + card / 2, 76, 80);
   }
 
