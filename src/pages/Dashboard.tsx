@@ -26,6 +26,7 @@ import ClubBanner from "@/components/dashboard/ClubBanner";
 import { useTeamPalette } from "@/hooks/useTeamPalette";
 import { usePartnerStatus } from "@/hooks/usePartnerStatus";
 import CompleteProfileCard from "@/components/dashboard/CompleteProfileCard";
+import ProfileBasicsCard from "@/components/dashboard/ProfileBasicsCard";
 import NewsFeedCards from "@/components/dashboard/NewsFeedCards";
 import MasterAlerts from "@/components/dashboard/MasterAlerts";
 import { InicioTopBar } from "@/components/inicio/InicioTopBar";
@@ -372,6 +373,8 @@ const Dashboard = () => {
         {/* "Mais do seu clube" saiu (03/12): o palpite, a chance de vitória e os últimos 5 foram para DENTRO do cartão Próximo jogo;
             o mapa da torcida já é a aba Mapa de calor e a temporada está na Página do clube ("Perfil do clube"). Fica só o pedido
             OPCIONAL de completar o perfil (some sozinho quando respondido ou com "Agora não"). */}
+        {/* Nascimento e gênero voltaram (21/12/2026, ordem do Beto): sem isso nenhuma página pedia esses dados. */}
+        {!isMasterAdmin && <ProfileBasicsCard />}
         <CompleteProfileCard accent={team.palette.accent} />
       </main>
 

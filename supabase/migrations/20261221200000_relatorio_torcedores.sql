@@ -51,7 +51,7 @@ BEGIN
     (p.telefone IS NULL OR trim(p.telefone) = '')
   FROM public.profiles p
   JOIN auth.users u ON u.id = p.id
-  JOIN public.votos v ON v.user_id = p.id AND v.is_original_vote = true
+  JOIN public.votos v ON v.user_id = p.id AND v.is_original_vote = true AND v.status_aprovacao = 'aprovado'
   LEFT JOIN a ON a.uid = p.id
   ORDER BY a.ultimo DESC NULLS LAST, v.created_at DESC;
 END;
