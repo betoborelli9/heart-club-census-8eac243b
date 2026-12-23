@@ -19,6 +19,10 @@ const BAD = new Set([
 
 const plain = (s: string) => s.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
 
+/** Tem palavrão? `allow`: palavras que são nome de lugar de verdade ("Bairro Pinto", "Riacho do Veado"). */
+export const hasBadWord = (value: string, allow: string[] = []) =>
+  plain(value).split(/[^a-z0-9ñ]+/).some((w) => BAD.has(w) && !allow.includes(w));
+
 /** Limpa (espaços repetidos, bordas) e confere o nome. */
 export function checkDisplayName(raw: string): DisplayNameCheck {
   const value = (raw || "").replace(/\s+/g, " ").trim();
@@ -26,8 +30,7 @@ export function checkDisplayName(raw: string): DisplayNameCheck {
   if (value.length > DISPLAY_NAME_MAX) return { ok: false, reason: "long" };
   if (/\S+@\S+/.test(value)) return { ok: false, reason: "email" };
   if (/(https?:\/\/|www\.|\.(com|net|org|br|io|me|ly|gg)\b)/i.test(value)) return { ok: false, reason: "link" };
-  const words = plain(value).split(/[^a-z0-9ñ]+/).filter(Boolean);
-  if (words.some((w) => BAD.has(w))) return { ok: false, reason: "bad" };
+  if (hasBadWord(value)) return { ok: false, reason: "bad" };
   return { ok: true, value };
 }
 

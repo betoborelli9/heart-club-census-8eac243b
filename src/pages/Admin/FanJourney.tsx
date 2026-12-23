@@ -15,6 +15,8 @@ import { Input } from "@/components/ui/input";
 import { useUser } from "@/contexts/UserContext";
 import { supabase } from "@/integrations/supabase/client";
 import { isStaff } from "@/lib/staff";
+import CensusPanel from "@/components/admin/CensusPanel";
+import PlacesPanel from "@/components/admin/PlacesPanel";
 
 export type FanRow = {
   user_id: string;
@@ -38,10 +40,11 @@ export type FanRow = {
   falta_genero: boolean;
   falta_profissao: boolean;
   falta_whatsapp: boolean;
+  falta_escolaridade: boolean;
 };
 
 type PageKey = "viu_inicio" | "viu_ranking" | "viu_mapa" | "viu_embaixador" | "viu_clube" | "viu_jogos" | "viu_noticias";
-type DataKey = "falta_termos" | "falta_endereco" | "falta_nascimento" | "falta_genero" | "falta_profissao" | "falta_whatsapp";
+type DataKey = "falta_termos" | "falta_endereco" | "falta_nascimento" | "falta_genero" | "falta_profissao" | "falta_whatsapp" | "falta_escolaridade";
 
 export const PAGES: { key: PageKey; label: string }[] = [
   { key: "viu_inicio", label: "Início" },
@@ -61,6 +64,7 @@ export const DATA: { key: DataKey; label: string; where: string }[] = [
   { key: "falta_whatsapp", label: "WhatsApp", where: "Completar perfil, opcional" },
   { key: "falta_nascimento", label: "Nascimento", where: "Completar perfil" },
   { key: "falta_genero", label: "Gênero", where: "Completar perfil" },
+  { key: "falta_escolaridade", label: "Escolaridade", where: "Completar perfil" },
 ];
 
 /** Base de cada dado, para clubes e imprensa: "32 de 454 votos (7%)". */
@@ -242,6 +246,9 @@ export default function FanJourney() {
                 })}
               </div>
             </section>
+
+            <CensusPanel refreshKey={updatedAt?.getTime() ?? 0} />
+            <PlacesPanel refreshKey={updatedAt?.getTime() ?? 0} />
 
             <div className="flex flex-wrap items-center gap-2">
               <button className={chip(filter.kind === "todos")} onClick={() => setFilter({ kind: "todos" })}>Todos: {total}</button>

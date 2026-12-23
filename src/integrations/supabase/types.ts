@@ -627,6 +627,12 @@ export type Database = {
           deletion_status: string | null
           device_hardware: string | null
           estado: string | null
+          bairro_digitado: boolean
+          cidade_digitada: boolean
+          escolaridade: string | null
+          local_conferido_em: string | null
+          local_status: string | null
+          local_tentativas: number
           faixa_etaria: string | null
           genero: string | null
           id: string
@@ -659,6 +665,12 @@ export type Database = {
           deletion_status?: string | null
           device_hardware?: string | null
           estado?: string | null
+          bairro_digitado?: boolean
+          cidade_digitada?: boolean
+          escolaridade?: string | null
+          local_conferido_em?: string | null
+          local_status?: string | null
+          local_tentativas?: number
           faixa_etaria?: string | null
           genero?: string | null
           id: string
@@ -691,6 +703,12 @@ export type Database = {
           deletion_status?: string | null
           device_hardware?: string | null
           estado?: string | null
+          bairro_digitado?: boolean
+          cidade_digitada?: boolean
+          escolaridade?: string | null
+          local_conferido_em?: string | null
+          local_status?: string | null
+          local_tentativas?: number
           faixa_etaria?: string | null
           genero?: string | null
           id?: string

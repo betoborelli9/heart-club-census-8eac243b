@@ -40,18 +40,24 @@ function Crest({ row, size }: { row: RankingShareRow; size: number }) {
   );
 }
 
-function PodiumSpot({ row, place }: { row: RankingShareRow | undefined; place: 1 | 2 | 3 }) {
-  if (!row) return <div className="flex-1" />;
+const SPOT_ORDER = { 1: "order-2", 2: "order-1", 3: "order-3" } as const;
+
+/** Um lugar do pódio. A imagem de compartilhar e a página Ranking (onPage) usam este mesmo desenho. */
+export function PodiumSpot({ row, place, onPage = false }: { row: RankingShareRow | undefined; place: 1 | 2 | 3; onPage?: boolean }) {
+  const { t } = useTranslationApp();
+  if (!row) return <div className={cn("flex-1", SPOT_ORDER[place])} />;
   const first = place === 1;
   return (
-    <div className="flex min-w-0 flex-1 flex-col items-center" data-testid={`share-podium-${place}`}>
+    <div className={cn("flex min-w-0 flex-1 flex-col items-center", SPOT_ORDER[place])} data-testid={onPage ? (row.mine ? "my-row" : "rank-row") : `share-podium-${place}`} data-place={place}>
       {first && <Crown className="mb-1 h-6 w-6 fill-current text-hc-orange" aria-hidden />}
       <Crest row={row} size={first ? 84 : 66} />
       <p className={cn("mt-2 w-full truncate px-1 text-center leading-tight", first ? "text-[17px] font-extrabold" : "text-[15px] font-bold", row.mine && "text-hc-orange-text")}>
         {clubDisplayName(row.club)}
+        {onPage && row.mine && <span className="sr-only"> · {t("ranking.new.your_team")}</span>}
       </p>
-      <p className={cn("font-display font-extrabold tabular-nums leading-none", first ? "mt-1 text-[30px]" : "mt-1 text-[24px]")}>{row.value}</p>
-      {row.sub && <p className="text-[12px] text-hc-muted">{row.sub}</p>}
+      <p className={cn("font-display font-extrabold tabular-nums leading-none", first ? "mt-1 text-[30px]" : "mt-1 text-[24px]")} data-testid={onPage ? (row.sub != null ? "row-votes" : "row-share") : undefined}>{row.value}</p>
+      {row.sub && <p className={onPage ? "text-[13px] text-hc-muted" : "text-[12px] text-hc-muted"} data-testid={onPage ? "row-share" : undefined}>{row.sub}</p>}
+      {onPage && row.tie && <p className="text-[13px] text-hc-muted">{t("ranking.new.tie")}</p>}
       {/* degrau do pódio */}
       <div
         className={cn(
@@ -124,8 +130,8 @@ const RankingShareCard = forwardRef<
       {/* pódio: 2º · 1º · 3º */}
       <div className="rounded-card border border-white/[.07] bg-hc-surface px-3 pt-4" data-testid="share-podium">
         <div className="flex items-end gap-2">
-          <PodiumSpot row={top[1]} place={2} />
           <PodiumSpot row={top[0]} place={1} />
+          <PodiumSpot row={top[1]} place={2} />
           <PodiumSpot row={top[2]} place={3} />
         </div>
       </div>

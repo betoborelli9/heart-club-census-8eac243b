@@ -203,7 +203,7 @@ describe("SimpatiasPosVoto — visual novo", () => {
     fireEvent.click(screen.getByTestId("simpatias-skip"));
     await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/completar-perfil"));
     a.unmount();
-    state.profile = { address_confirmed: true, data_nascimento: "1990-01-01", genero: "outros", profissao: "Gari" };
+    state.profile = { address_confirmed: true, data_nascimento: "1990-01-01", genero: "outros", profissao: "Gari", escolaridade: "medio" };
     renderPage();
     fireEvent.click(await screen.findByTestId("go-dashboard"));
     await waitFor(() => expect(screen.getByTestId("where").textContent).toBe("/dashboard"));

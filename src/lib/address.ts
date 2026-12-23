@@ -8,6 +8,8 @@
  *  - captureGpsAudit() → { lat, lng, voto_bairro_gps, voto_cidade_gps } (silencioso, falha vira null)
  */
 
+import { SUPABASE_URL } from "@/integrations/supabase/client";
+
 export interface CepResult {
   cep: string;
   logradouro: string;
@@ -100,3 +102,18 @@ export async function captureIpAudit(): Promise<IpAudit> {
   }
 }
 
+/** Cidade provável do torcedor pela internet, para PERGUNTAR ("Você mora em Goiânia?") — nunca grava sozinha.
+ *  Usa o endereço fixo do banco: VITE_SUPABASE_PROJECT_ID não existe no site publicado e captureIpAudit() volta vazia lá. */
+export async function detectCityByIp(timeoutMs = 5000): Promise<Pick<IpAudit, "cidade" | "estado" | "pais" | "lat" | "lng"> | null> {
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), timeoutMs);
+  try {
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/geo-ip`, { signal: ctrl.signal });
+    const j = res.ok ? await res.json() : null;
+    return j?.cidade ? j : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timer);
+  }
+}

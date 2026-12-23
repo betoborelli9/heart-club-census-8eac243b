@@ -1,7 +1,7 @@
 /**
  * [CAMINHO]: src/components/dashboard/CensusInviteCard.tsx
- * [MÓDULO]: Convite "Seu perfil está X% completo" no Início, para quem já votou e ainda deve respostas do censo.
- * Aparece até completar (some sozinho em 100%), é pequeno e não bloqueia nada. Leva para /completar-perfil.
+ * [MÓDULO]: Convite "Faltam N respostas no seu censo" no Início, para quem já votou e ainda deve respostas do censo.
+ * Aparece até completar (some sozinho quando não falta nada), é pequeno e não bloqueia nada. Leva para /completar-perfil.
  */
 import { ChevronRight } from "lucide-react";
 import { useNavigate } from "react-router-dom";
@@ -22,9 +22,9 @@ export default function CensusInviteCard() {
   const { t } = useTranslationApp();
   const { profile, hasVoted } = useUser();
   if (!profile || !hasVoted) return null;
-  const { complete, percent } = censusStatus(profile);
+  const { complete, percent, missing } = censusStatus(profile);
   if (complete) return null;
-  const title = t("censo.percent", { percent });
+  const title = t("censo.invite_left", { count: missing.length });
 
   return (
     <button

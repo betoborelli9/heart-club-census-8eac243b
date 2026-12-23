@@ -5,7 +5,7 @@ const base: FanRow = {
   user_id: "1", nome: "Ana", email: "ana@x.com", clube_nome: "CRAC", cidade: "Catalão", votou_em: "2026-12-20T10:00:00Z",
   ultimo_acesso: null, acessos: 0, viu_inicio: true, viu_ranking: false, viu_mapa: false, viu_embaixador: false,
   viu_clube: false, viu_jogos: false, viu_noticias: false, falta_termos: false, falta_endereco: true,
-  falta_nascimento: true, falta_genero: true, falta_profissao: false, falta_whatsapp: true,
+  falta_nascimento: true, falta_genero: true, falta_profissao: false, falta_whatsapp: true, falta_escolaridade: true,
 };
 
 describe("Relatório dos torcedores", () => {

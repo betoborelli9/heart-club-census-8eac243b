@@ -46,7 +46,7 @@ import { ordinalPt, percentText } from "@/lib/vote-visibility";
 import { buildRankingShareText } from "@/lib/ranking-share-text";
 import CopyRankingButton from "@/components/stats/CopyRankingButton";
 import ShareButton from "@/components/clube/tabela/ShareButton";
-import RankingShareCard, { type RankingShareRow } from "@/components/stats/RankingShareCard";
+import RankingShareCard, { PodiumSpot, type RankingShareRow } from "@/components/stats/RankingShareCard";
 
 // ─────────────────────────────────────────────────────────
 // Helpers
@@ -153,6 +153,7 @@ const Stats = () => {
   const [sympByPos, setSympByPos] = useState(true);
   // "Ranking completo": procurar um clube na lista inteira (ver se o time pequeno já tem voto)
   const [find, setFind] = useState("");
+  const listRef = useRef<HTMLElement>(null); // abrir/fechar o ranking completo volta ao começo da lista (onde fica a busca)
 
   // Rivais autônomos via clubes_cache.rivais (qualquer clube do mundo)
   const [cacheRivals, setCacheRivals] = useState<string[]>([]);
@@ -460,6 +461,9 @@ const Stats = () => {
       ? shown.filter((r) => norm(r.club).includes(findKey) || norm(clubDisplayName(r.club)).includes(findKey))
       : shown
     : shown.slice(0, LIST_N);
+  // os 3 primeiros ficam no pódio; a lista começa no 4º (na busca do ranking completo, os achados aparecem todos na lista)
+  const searching = showAll && !!findKey;
+  const listBelow = searching ? listVisible : listVisible.slice(3);
   const mineHidden = shownIdx >= LIST_N && !showAll;
   const myRank = shownIdx >= 0 ? rankOf(shownIdx) : null;
   const myPct = shownRow ? pctOf(shownRow.votes) : null;
@@ -542,7 +546,7 @@ const Stats = () => {
         data-testid={mine ? "my-row" : "rank-row"}
       >
         <span className={cn("w-7 flex-none text-center font-display text-[22px] font-extrabold", mine ? "text-hc-orange-text" : "text-hc-muted")}>{rankOf(i)}</span>
-        <span className="grid h-10 w-10 flex-none place-items-center rounded-full bg-hc-surface-3 lg:h-11 lg:w-11">
+        <span className="grid h-10 w-10 flex-none place-items-center rounded-full bg-white lg:h-11 lg:w-11">
           <ClubLogo clubName={r.club} src={logoFor(r.club)} alt={r.club} className="!h-[72%] !w-[72%] object-contain" />
         </span>
         <div className="min-w-0 flex-1">
@@ -653,6 +657,124 @@ const Stats = () => {
         )}
 
         <div className="mt-6 flex flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,1fr)_minmax(0,1.25fr)_minmax(0,1fr)] lg:grid-rows-[auto_1fr] lg:items-start lg:gap-7">
+          {/* LISTA */}
+          <section ref={listRef} className={cn(card, "scroll-mt-20 p-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:p-5")} data-testid="rank-list">
+            <div className="flex items-start justify-between gap-3 px-1">
+              <div>
+                <h2 className={h2}>{t(`ranking.new.list_${scopeKey}`, { scope: scopeKey === "country" ? countryDisplayName(scopeName) : scopeName })}</h2>
+                <p className="text-[15px] text-hc-muted">{shareSubtitle}</p>
+              </div>
+              {loadingRanking && <Loader2 className="mt-2 h-4 w-4 animate-spin text-hc-muted" />}
+            </div>
+            {/* Coração | Simpatia */}
+            <div className="mt-3 flex gap-2 px-1" role="tablist">
+              {(["heart", "sympathy"] as const).map((m) => (
+                <button
+                  key={m}
+                  role="tab"
+                  aria-selected={mode === m}
+                  onClick={() => setMode(m)}
+                  data-testid={`tab-${m}`}
+                  className={cn("h-10 rounded-full border px-4 text-[15px] font-semibold", mode === m ? "border-white bg-white text-black" : "border-white/[.1] text-hc-text-2")}
+                >
+                  {m === "heart" ? t("ranking.new.tab_heart") : t("ranking.new.tab_sympathy")}
+                </button>
+              ))}
+            </div>
+            {/* Simpatia: todas juntas ou por posição (2º, 3º, 4º e 5º time do coração) */}
+            {mode === "sympathy" && sympByPos && (
+              <>
+                <div className="no-scrollbar -mx-1 mt-2 flex gap-2 overflow-x-auto px-2" role="tablist" data-testid="symp-pos">
+                  {[0, 1, 2, 3, 4].map((p) => (
+                    <button
+                      key={p}
+                      role="tab"
+                      aria-selected={sympPos === p}
+                      onClick={() => setSympPos(p)}
+                      data-testid={`symp-pos-${p}`}
+                      className={cn("h-9 shrink-0 rounded-full border px-3.5 text-[14px] font-semibold", sympPos === p ? "border-hc-orange bg-hc-orange text-white" : "border-white/[.1] text-hc-text-2")}
+                    >
+                      {p === 0 ? t("ranking.new.symp_all") : t("ranking.new.symp_pos", { n: p + 1 })}
+                    </button>
+                  ))}
+                </div>
+                <p className="mt-2 px-1 text-[14px] text-hc-muted" data-testid="symp-pos-hint">
+                  {sympPos === 0 ? t("ranking.new.symp_hint_all") : t("ranking.new.symp_hint_pos", { n: sympPos + 1 })}
+                </p>
+              </>
+            )}
+            {showAll && shown.length > LIST_N && (
+              <div className="relative mt-3 px-1">
+                <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-hc-muted" aria-hidden />
+                <input
+                  type="search"
+                  value={find}
+                  onChange={(e) => setFind(e.target.value)}
+                  placeholder={t("ranking.new.full_find")}
+                  className="h-11 w-full rounded-full border border-white/[.12] bg-hc-surface-2 pl-10 pr-4 text-[16px] text-hc-text placeholder:text-hc-muted focus:border-hc-orange focus:outline-none"
+                  data-testid="full-find"
+                />
+              </div>
+            )}
+            {shown.length === 0 && !loadingRanking ? (
+              <p className="p-6 text-center text-[16px] text-hc-muted">{t("ranking.empty_state")}</p>
+            ) : (
+              <>
+              {/* pódio carregando: guarda o lugar para a página não pular */}
+              {shown.length === 0 && <div aria-hidden className="hc-skeleton mt-4 h-[290px] !rounded-card" />}
+              {/* PÓDIO dos 3 primeiros (2º · 1º · 3º), o mesmo desenho da imagem de compartilhar */}
+              {shown.length > 0 && !searching && (
+                <div className="mt-4 flex items-end gap-2 border-b border-white/[.07]" data-testid="rank-podium">
+                  {([1, 2, 3] as const).map((place) => <PodiumSpot key={place} onPage place={place} row={shown[place - 1] ? toShareRow(place - 1) : undefined} />)}
+                </div>
+              )}
+              <ul className="mt-3 space-y-1">
+                {listBelow.map((r) => renderRow(r, shown.indexOf(r)))}
+                {mineHidden && shownRow && <li className="list-none pt-1">{<ul>{renderRow(shownRow, shownIdx)}</ul>}</li>}
+                {showAll && findKey && listVisible.length === 0 && (
+                  <li className="list-none p-4 text-center text-[15px] text-hc-muted" data-testid="full-none">{t("ranking.new.full_none")}</li>
+                )}
+              </ul>
+              </>
+            )}
+            {/* Ranking completo: todos os clubes votados, com busca (o time pequeno vê se já tem voto) */}
+            {shown.length > LIST_N && (
+              <button
+                type="button"
+                onClick={() => { setShowAll((v) => !v); setFind(""); listRef.current?.scrollIntoView?.({ behavior: "smooth", block: "start" }); }}
+                className={cn("hc-press mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-full border text-[15px] font-semibold", showAll ? "border-white bg-white text-black" : "border-hc-orange text-hc-orange-text")}
+                data-testid="full-ranking"
+                aria-expanded={showAll}
+              >
+                <Trophy className="h-[18px] w-[18px]" aria-hidden />
+                {showAll ? t("ranking.new.see_less") : t("ranking.new.full_btn", { n: shown.length })}
+              </button>
+            )}
+            {shown.length > 0 && (
+              <div className="mt-3 flex flex-wrap gap-2 px-1">
+                <ShareButton
+                  fileName={shareFile}
+                  text={`${t("ranking.new.share_text")} · www.votenoseutime.com.br`}
+                  className="h-10 px-4 text-[15px]"
+                  card={(ref) => (
+                    <RankingShareCard
+                      ref={ref}
+                      title={listTitle}
+                      subtitle={shareSubtitle}
+                      top={shown.slice(0, LIST_N).map((_, i) => toShareRow(i))}
+                      mine={shownIdx >= LIST_N ? toShareRow(shownIdx) : null}
+                      total={shown.length}
+                      note={!showNumbers && shownTotal ? t("ranking.share_hint") : null}
+                    />
+                  )}
+                />
+                <CopyRankingButton getText={copyRankingText} />
+              </div>
+            )}
+            {shownTotal && <p className="mt-3 px-1 text-[15px] leading-snug text-hc-muted" data-testid="share-note">{t("ranking.share_hint")}</p>}
+            <p className="mt-2 px-1 text-[15px] font-semibold text-hc-text-2" data-testid="counting-scope">{t("ranking.new.counting", { scope: level === "global" || mode === "sympathy" ? t("ranking.new.counting_world") : scopeName })}</p>
+          </section>
+
           {/* HERO na cor do clube, com as 3 listras */}
           {clubName && (
             <section
@@ -709,116 +831,6 @@ const Stats = () => {
               </div>
             </section>
           )}
-
-          {/* LISTA */}
-          <section className={cn(card, "p-4 lg:col-start-2 lg:row-span-2 lg:row-start-1 lg:p-5")} data-testid="rank-list">
-            <div className="flex items-start justify-between gap-3 px-1">
-              <h2 className={h2}>{t(`ranking.new.list_${scopeKey}`, { scope: scopeKey === "country" ? countryDisplayName(scopeName) : scopeName })}</h2>
-              {loadingRanking && <Loader2 className="mt-2 h-4 w-4 animate-spin text-hc-muted" />}
-            </div>
-            {shown.length > 0 && (
-              <div className="mt-3 flex flex-wrap gap-2 px-1">
-                <ShareButton
-                  fileName={shareFile}
-                  text={`${t("ranking.new.share_text")} · www.votenoseutime.com.br`}
-                  className="h-10 px-4 text-[15px]"
-                  card={(ref) => (
-                    <RankingShareCard
-                      ref={ref}
-                      title={listTitle}
-                      subtitle={shareSubtitle}
-                      top={shown.slice(0, LIST_N).map((_, i) => toShareRow(i))}
-                      mine={shownIdx >= LIST_N ? toShareRow(shownIdx) : null}
-                      total={shown.length}
-                      note={!showNumbers && shownTotal ? t("ranking.share_hint") : null}
-                    />
-                  )}
-                />
-                <CopyRankingButton getText={copyRankingText} />
-              </div>
-            )}
-            {/* Coração | Simpatia */}
-            <div className="mt-3 flex gap-2 px-1" role="tablist">
-              {(["heart", "sympathy"] as const).map((m) => (
-                <button
-                  key={m}
-                  role="tab"
-                  aria-selected={mode === m}
-                  onClick={() => setMode(m)}
-                  data-testid={`tab-${m}`}
-                  className={cn("h-10 rounded-full border px-4 text-[15px] font-semibold", mode === m ? "border-white bg-white text-black" : "border-white/[.1] text-hc-text-2")}
-                >
-                  {m === "heart" ? t("ranking.new.tab_heart") : t("ranking.new.tab_sympathy")}
-                </button>
-              ))}
-            </div>
-            {/* Simpatia: todas juntas ou por posição (2º, 3º, 4º e 5º time do coração) */}
-            {mode === "sympathy" && sympByPos && (
-              <>
-                <div className="no-scrollbar -mx-1 mt-2 flex gap-2 overflow-x-auto px-2" role="tablist" data-testid="symp-pos">
-                  {[0, 1, 2, 3, 4].map((p) => (
-                    <button
-                      key={p}
-                      role="tab"
-                      aria-selected={sympPos === p}
-                      onClick={() => setSympPos(p)}
-                      data-testid={`symp-pos-${p}`}
-                      className={cn("h-9 shrink-0 rounded-full border px-3.5 text-[14px] font-semibold", sympPos === p ? "border-hc-orange bg-hc-orange text-white" : "border-white/[.1] text-hc-text-2")}
-                    >
-                      {p === 0 ? t("ranking.new.symp_all") : t("ranking.new.symp_pos", { n: p + 1 })}
-                    </button>
-                  ))}
-                </div>
-                <p className="mt-2 px-1 text-[14px] text-hc-muted" data-testid="symp-pos-hint">
-                  {sympPos === 0 ? t("ranking.new.symp_hint_all") : t("ranking.new.symp_hint_pos", { n: sympPos + 1 })}
-                </p>
-              </>
-            )}
-            {/* Ranking completo: todos os clubes votados, com busca (o time pequeno vê se já tem voto) */}
-            {shown.length > LIST_N && (
-              <button
-                type="button"
-                onClick={() => { setShowAll((v) => !v); setFind(""); }}
-                className={cn("hc-press mt-3 flex h-11 w-full items-center justify-center gap-2 rounded-full border text-[15px] font-semibold", showAll ? "border-white bg-white text-black" : "border-hc-orange text-hc-orange-text")}
-                data-testid="full-ranking"
-                aria-expanded={showAll}
-              >
-                <Trophy className="h-[18px] w-[18px]" aria-hidden />
-                {showAll ? t("ranking.new.see_less") : t("ranking.new.full_btn", { n: shown.length })}
-              </button>
-            )}
-            {showAll && shown.length > LIST_N && (
-              <div className="relative mt-3 px-1">
-                <Search className="pointer-events-none absolute left-4 top-1/2 h-4 w-4 -translate-y-1/2 text-hc-muted" aria-hidden />
-                <input
-                  type="search"
-                  value={find}
-                  onChange={(e) => setFind(e.target.value)}
-                  placeholder={t("ranking.new.full_find")}
-                  className="h-11 w-full rounded-full border border-white/[.12] bg-hc-surface-2 pl-10 pr-4 text-[16px] text-hc-text placeholder:text-hc-muted focus:border-hc-orange focus:outline-none"
-                  data-testid="full-find"
-                />
-              </div>
-            )}
-            {shownTotal && <p className="mt-3 px-1 text-[15px] leading-snug text-hc-muted" data-testid="share-note">{t("ranking.share_hint")}</p>}
-            <p className="mt-2 px-1 text-[15px] font-semibold text-hc-text-2" data-testid="counting-scope">{t("ranking.new.counting", { scope: level === "global" || mode === "sympathy" ? t("ranking.new.counting_world") : scopeName })}</p>
-            {shown.length === 0 && !loadingRanking ? (
-              <p className="p-6 text-center text-[16px] text-hc-muted">{t("ranking.empty_state")}</p>
-            ) : (
-              <ul className="mt-3 space-y-1">
-                {listVisible.map((r) => renderRow(r, shown.indexOf(r)))}
-                {mineHidden && shownRow && <li className="list-none pt-1">{<ul>{renderRow(shownRow, shownIdx)}</ul>}</li>}
-                {showAll && findKey && listVisible.length === 0 && (
-                  <li className="list-none p-4 text-center text-[15px] text-hc-muted" data-testid="full-none">{t("ranking.new.full_none")}</li>
-                )}
-              </ul>
-            )}
-            {shown.length > LIST_N && (
-              <button onClick={() => setShowAll((v) => !v)} className="mx-auto mt-3 block py-2 text-[18px] font-semibold text-hc-orange-text" data-testid="see-all">
-                {showAll ? t("ranking.new.see_less") : t("ranking.new.see_n", { n: shown.length })}
-              </button>
-            )}
-          </section>
 
           {/* RAIO-X DA TORCIDA (+ censo de bairros no recorte Cidade) */}
           <div className="space-y-5 lg:col-start-3 lg:row-span-2 lg:row-start-1">

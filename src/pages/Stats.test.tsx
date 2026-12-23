@@ -124,20 +124,23 @@ describe("Ranking: visual novo", () => {
     expect(screen.getByTestId("rank-hero").textContent).toContain('ranking.new.grow_week:{"n":8}');
   });
 
-  it("lista única desde o 1º (sem pódio), com o time do torcedor destacado", async () => {
+  it("pódio com os 3 primeiros e lista do 4º em diante, com o time do torcedor destacado", async () => {
     renderIt();
     const mine = await screen.findByTestId("my-row");
     expect(mine.textContent).toContain("Vila Nova");
     expect(mine.textContent).toContain("ranking.new.your_team");
     expect(mine.textContent).toMatch(/^4/);
     expect(screen.getAllByTestId("rank-row").map((r) => r.textContent)).toEqual([
-      expect.stringMatching(/^1Flamengo/),
-      expect.stringMatching(/^2Corinthians/),
-      expect.stringMatching(/^3Palmeiras/),
+      expect.stringMatching(/^Flamengo.*1º$/),
+      expect.stringMatching(/^Corinthians.*2º$/),
+      expect.stringMatching(/^Palmeiras.*3º$/),
       expect.stringContaining("Goiás"), // nome com acento
       expect.stringContaining("Vasco"),
     ]);
-    expect(screen.queryByTestId("leaders-podium")).toBeNull();
+    const podium = within(screen.getByTestId("rank-podium"));
+    expect(podium.getAllByTestId("rank-row").map((r) => r.getAttribute("data-place"))).toEqual(["1", "2", "3"]);
+    // pódio e lista vêm antes do cartão do time
+    expect(screen.getByTestId("rank-list").compareDocumentPosition(screen.getByTestId("rank-hero")) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
   });
 
   it("empate: mesma posição e 'empate' (nunca 2, 3, 4 para quem tem os mesmos votos)", async () => {
@@ -145,7 +148,8 @@ describe("Ranking: visual novo", () => {
     renderIt();
     await screen.findByTestId("my-row");
     const rows = screen.getAllByTestId("rank-row").map((r) => r.textContent || "");
-    expect(rows.slice(0, 3).every((r) => r.startsWith("2") && r.includes("ranking.new.tie"))).toBe(true);
+    expect(rows.slice(0, 2).every((r) => r.endsWith("2º") && r.includes("ranking.new.tie"))).toBe(true); // no pódio
+    expect(rows[2]).toMatch(/^2.*ranking\.new\.tie/); // na lista
     expect(rows[3]).toMatch(/^5/);
     expect(rows[3]).not.toContain("ranking.new.tie");
   });
@@ -195,14 +199,14 @@ describe("Ranking: visual novo", () => {
     await screen.findByTestId("rank-list");
   });
 
-  it("'Ver os N clubes' abre a lista inteira e 'Ver menos' recolhe", async () => {
+  it("'Ranking completo' abre a lista inteira e 'Ver menos' recolhe", async () => {
     state.rows = Array.from({ length: 20 }, (_, i) => row(`Clube ${i + 1}`, 100 - i));
     renderIt();
     await waitFor(() => expect(screen.getAllByTestId("rank-row").length).toBe(10));
-    expect(screen.getByTestId("see-all").textContent).toBe('ranking.new.see_n:{"n":20}');
-    fireEvent.click(screen.getByTestId("see-all"));
+    expect(screen.getByTestId("full-ranking").textContent).toBe('ranking.new.full_btn:{"n":20}');
+    fireEvent.click(screen.getByTestId("full-ranking"));
     await waitFor(() => expect(screen.getAllByTestId("rank-row").length).toBe(20));
-    fireEvent.click(screen.getByTestId("see-all"));
+    fireEvent.click(screen.getByTestId("full-ranking"));
     await waitFor(() => expect(screen.getAllByTestId("rank-row").length).toBe(10));
   });
 

@@ -38,6 +38,7 @@ interface ProfileData {
   audited_real: number;
   suspicious: number;
   by_profession: Array<{ label: string; value: number }>;
+  by_area?: Array<{ label: string; value: number }>;
   by_class: Array<{ label: string; value: number }>;
   by_device: Array<{ label: string; value: number }>;
   device_brand: Array<{ label: string; value: number }>;
@@ -98,6 +99,11 @@ const SocioeconomicProfile = () => {
     }
     return Object.entries(acc).map(([label, value]) => ({ label, value }));
   }, [data]);
+
+  // Profissões por área, sempre com a base de quem respondeu
+  const areas = data?.by_area || [];
+  const areaBase = areas.reduce((s, a) => s + a.value, 0);
+  const baseText = `Base: ${areaBase} de ${data?.total_votes ?? 0} torcedores responderam`;
 
   const auditDevices = async () => {
     setAuditing(true);
@@ -166,15 +172,12 @@ const SocioeconomicProfile = () => {
 
     y = (doc as any).lastAutoTable.finalY + 20;
     doc.setFont("helvetica", "bold");
-    doc.text("Top Profissões", 40, y);
+    doc.text(`Profissões por área (${baseText})`, 40, y);
     autoTable(doc, {
       startY: y + 8,
       headStyles: { fillColor: orange, textColor: 255 },
-      head: [["Profissão", "Torcedores", "Renda Estimada (R$)"]],
-      body: (data.by_profession || []).slice(0, 20).map((p) => [
-        p.label, String(p.value),
-        estimateIncomeFromProfession(p.label).toLocaleString("pt-BR"),
-      ]),
+      head: [["Área", "Torcedores", "% de quem respondeu"]],
+      body: areas.map((a) => [a.label, String(a.value), `${((a.value / (areaBase || 1)) * 100).toFixed(1)}%`]),
     });
 
     y = (doc as any).lastAutoTable.finalY + 20;
@@ -305,9 +308,10 @@ const SocioeconomicProfile = () => {
           </Card>
 
           {/* Profissões */}
-          <Card title="Top Profissões" icon={<Briefcase className="w-4 h-4" />}>
-            <ResponsiveContainer width="100%" height={Math.max(220, (data.by_profession?.length || 0) * 22)}>
-              <BarChart data={(data.by_profession || []).slice(0, 15)} layout="vertical">
+          <Card title="Profissões por área" icon={<Briefcase className="w-4 h-4" />}>
+            <p className="mb-2 text-xs text-muted-foreground">{baseText}</p>
+            <ResponsiveContainer width="100%" height={Math.max(160, areas.length * 26)}>
+              <BarChart data={areas} layout="vertical">
                 <CartesianGrid stroke="#222" />
                 <XAxis type="number" stroke="#888" fontSize={11} />
                 <YAxis type="category" dataKey="label" stroke="#888" fontSize={11} width={140} />

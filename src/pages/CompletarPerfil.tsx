@@ -1,17 +1,17 @@
 /**
  * [CAMINHO]: src/pages/CompletarPerfil.tsx
- * [MÓDULO]: "Complete o seu censo" (/completar-perfil) — tela única, depois do voto e das simpatias, com SÓ o que falta para
- * aquele torcedor: onde mora, nascimento + gênero, profissão e, por último e opcional, o WhatsApp.
- * Uma pergunta depois da outra (nunca uma lista), com o porquê de cada dado. Cada resposta é gravada na hora (sair no meio não perde nada).
- * Tudo pode ser pulado: os Termos dizem que são perguntas opcionais e o voto já está gravado. Nada aqui mexe no voto.
- * O território usa a mesma janela do Mapa de Calor (AddressModal). No teste do Master nada vai para o banco.
+ * [MÓDULO]: "Complete o seu censo" (/completar-perfil) — depois do voto e das simpatias, com SÓ o que falta para aquele torcedor.
+ * 5 etapas de 20% cada: onde mora, nascimento + gênero, profissão, escolaridade e, por último e opcional, o WhatsApp.
+ * Uma pergunta por vez, com o porquê e com "Voltar". A barra sobe só depois de responder ou pular; 100% só no fim.
+ * Cada resposta é gravada na hora (sair no meio não perde nada) e tudo pode ser pulado. Nada aqui mexe no voto.
+ * No teste do Master nada vai para o banco, nem a medição.
  */
 import { useEffect, useMemo, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router-dom";
-import { Briefcase, Cake, ChevronDown, Loader2, MapPin, MessageCircle, ShieldCheck, type LucideIcon } from "lucide-react";
-import AddressModal from "@/components/AddressModal";
-import ProfessionAutocomplete from "@/components/ProfessionAutocomplete";
-import YearCombobox from "@/components/YearCombobox";
+import { Briefcase, Cake, ChevronDown, GraduationCap, Loader2, MapPin, MessageCircle, ShieldCheck, type LucideIcon } from "lucide-react";
+import TerritoryQuestion from "@/components/censo/TerritoryQuestion";
+import JobQuestion, { jobValue, type JobAnswer } from "@/components/censo/JobQuestion";
+import StepHead from "@/components/censo/StepHead";
 import { CensusBar } from "@/components/dashboard/CensusInviteCard";
 import { useUser } from "@/contexts/UserContext";
 import { useViewedClubOptional } from "@/contexts/ViewedClubContext";
@@ -21,20 +21,23 @@ import { useTranslationApp } from "@/hooks/useTranslationApp";
 import { clubDisplayName } from "@/lib/display-names";
 import { isMasterEmail } from "@/lib/master";
 import { formatPhoneByCountry, isValidPhoneByCountry } from "@/lib/phone";
-import { CENSUS_STEPS, censusStatus, markCensusSeen, type CensusStep } from "@/lib/profile-completion";
+import { trackCensus } from "@/lib/census-funnel";
+import { CENSUS_ALL_STEPS, CENSUS_STEPS, EDUCATION_LEVELS, censusStatus, markCensusSeen, stepsPercent, type CensusStepId as StepId } from "@/lib/profile-completion";
 import { getSimClub } from "@/lib/sim-fan";
 import logo from "@/assets/logo-384.png";
 
-type StepId = CensusStep | "whatsapp";
 type NavState = { club?: { name: string } } | null;
 
-const ICONS: Record<StepId, LucideIcon> = { territorio: MapPin, nascimento_genero: Cake, profissao: Briefcase, whatsapp: MessageCircle };
+const ICONS: Record<StepId, LucideIcon> = { territorio: MapPin, nascimento_genero: Cake, profissao: Briefcase, escolaridade: GraduationCap, whatsapp: MessageCircle };
 const GENDERS = [
   { value: "masculino", key: "voting.male" },
   { value: "feminino", key: "voting.female" },
   { value: "outros", key: "voting.other" },
 ];
+const MIN_YEAR = 1920;
+const validYear = (y: string) => /^\d{4}$/.test(y) && Number(y) >= MIN_YEAR && Number(y) <= new Date().getFullYear();
 const PRIMARY = "hc-press flex h-12 flex-1 items-center justify-center gap-2 rounded-full bg-hc-orange px-6 text-[16px] font-bold text-hc-on-orange disabled:opacity-40";
+const FIELD = "h-12 rounded-field border border-white/[.12] bg-hc-bg px-4 text-[16px] text-hc-text outline-none placeholder:text-hc-muted focus:border-hc-orange";
 const GHOST = "hc-press h-12 rounded-full px-5 text-[15px] font-semibold text-hc-text-2";
 
 export default function CompletarPerfil() {
@@ -49,16 +52,16 @@ export default function CompletarPerfil() {
   const club = clubDisplayName(heart) || "Heart Club";
 
   const status = censusStatus(profile);
-  const [skipped, setSkipped] = useState<StepId[]>([]);
+  const [pos, setPos] = useState(0); // etapa atual dentro de `asked`; responder ou pular avança, Voltar recua
+  const [answered, setAnswered] = useState<StepId[]>([]);
   const [saving, setSaving] = useState(false);
-  const [mapOpen, setMapOpen] = useState(false);
   const [year, setYear] = useState("");
   const [gender, setGender] = useState("");
-  const [job, setJob] = useState("");
+  const [job, setJob] = useState<JobAnswer>({ picked: null, other: "" });
   const dials = useMemo(() => getCountryDials(language), [language]);
   const [country, setCountry] = useState<CountryDial>(() => COUNTRY_DIALS.find((c) => c.code === "BR") ?? COUNTRY_DIALS[0]);
   const [phone, setPhone] = useState("");
-  // As perguntas desta visita são as que faltavam ao chegar: ao responder, viram "feito" em vez de sumir da tela.
+  // As perguntas desta visita são as que faltavam ao chegar; a lista não muda enquanto a pessoa responde.
   const [asked, setAsked] = useState<StepId[] | null>(null);
 
   const goHome = () => navigate("/dashboard", { replace: true });
@@ -83,6 +86,11 @@ export default function CompletarPerfil() {
     if (profile.genero) setGender(profile.genero);
   }, [asked, profile]);
 
+  const current = asked?.[pos] ?? null;
+  useEffect(() => {
+    if (asked && !simActive) trackCensus(current ?? "fim", "viu");
+  }, [asked, current, simActive]);
+
   if (!isAuthReady || isLoading || !profile || !asked) {
     return (
       <div className="flex min-h-screen flex-col items-center justify-center gap-6 bg-hc-bg">
@@ -95,13 +103,17 @@ export default function CompletarPerfil() {
     );
   }
 
-  const isDone = (s: StepId) => (s === "whatsapp" ? status.hasPhone : status.done[s]);
-  const current = asked.find((s) => !isDone(s) && !skipped.includes(s)) ?? null;
-
+  const next = () => setPos((p) => p + 1);
   const skip = (s: StepId) => {
-    setSkipped((l) => (l.includes(s) ? l : [...l, s]));
+    if (!simActive) trackCensus(s, "pulou");
+    next();
   };
-  const save = async (data: Parameters<typeof updateProfile>[0]) => {
+  const answer = (s: StepId) => {
+    setAnswered((l) => [...l, s]);
+    if (!simActive) trackCensus(s, "respondeu");
+    next();
+  };
+  const save = async (s: StepId, data: Parameters<typeof updateProfile>[0]) => {
     if (saving) return;
     setSaving(true);
     const { error } = await updateProfile(data).catch((e: unknown) => ({ error: e }));
@@ -109,7 +121,9 @@ export default function CompletarPerfil() {
     if (error) {
       console.error("[CENSO] não salvou", error);
       toast({ variant: "destructive", title: t("censo.error") });
+      return;
     }
+    answer(s);
   };
 
   const actions = (s: StepId, onSave: () => void, enabled: boolean, label = t("censo.save")) => (
@@ -121,8 +135,25 @@ export default function CompletarPerfil() {
     </div>
   );
 
+  // 5 menos o que ainda falta passar: etapa respondida em outra visita já conta; Voltar recua a barra junto
+  const percent = stepsPercent(CENSUS_ALL_STEPS.length - asked.length + pos);
+  const percentText = t("censo.steps_percent", { percent });
+  const stepLabel = current ? t("censo.step", { n: CENSUS_ALL_STEPS.indexOf(current) + 1, total: CENSUS_ALL_STEPS.length }) + (current === "whatsapp" ? ` • ${t("censo.optional")}` : "") : "";
+  const yearWrong = year.length === 4 && !validYear(year);
+
   const fields: Record<StepId, () => ReactNode> = {
-    territorio: () => actions("territorio", () => setMapOpen(true), true, t("censo.territorio_cta")),
+    territorio: () => (
+      <TerritoryQuestion
+        label={stepLabel}
+        userId={user?.id ?? ""}
+        confirmed={profile.address_confirmed && profile.cidade ? { name: profile.cidade, state: profile.estado, country: profile.pais || "Brasil", center: profile.longitude != null && profile.latitude != null ? [profile.longitude, profile.latitude] : null } : null}
+        onDone={async () => {
+          await refreshProfile().catch(() => {});
+          answer("territorio");
+        }}
+        onSkip={() => skip("territorio")}
+      />
+    ),
     nascimento_genero: () => (
       <>
         <div className="mt-4 grid grid-cols-3 gap-2" role="radiogroup" aria-label={t("censo.gender")}>
@@ -139,14 +170,46 @@ export default function CompletarPerfil() {
             </button>
           ))}
         </div>
-        <YearCombobox value={year} onChange={setYear} placeholder={t("censo.year")} className="mt-2" />
-        {actions("nascimento_genero", () => void save({ data_nascimento: profile.data_nascimento?.startsWith(year) ? profile.data_nascimento : `${year}-01-01`, genero: gender }), !!year && !!gender)}
+        <input
+          inputMode="numeric"
+          pattern="[0-9]*"
+          maxLength={4}
+          autoComplete="bday-year"
+          value={year}
+          onChange={(e) => setYear(e.target.value.replace(/\D/g, "").slice(0, 4))}
+          placeholder={t("censo.year_ph")}
+          aria-label={t("censo.year")}
+          aria-invalid={yearWrong}
+          className={`${FIELD} mt-2 w-full`}
+          data-testid="censo-ano"
+        />
+        {yearWrong && <p className="mt-2 text-[14px] text-hc-orange-text" role="alert" data-testid="censo-ano-aviso">{t("censo.year_check", { min: MIN_YEAR, max: new Date().getFullYear() })}</p>}
+        {actions("nascimento_genero", () => void save("nascimento_genero", { data_nascimento: profile.data_nascimento?.startsWith(year) ? profile.data_nascimento : `${year}-01-01`, genero: gender }), validYear(year) && !!gender)}
       </>
     ),
     profissao: () => (
       <>
-        <div className="mt-4"><ProfessionAutocomplete value={job} onChange={setJob} placeholder={t("censo.profissao_placeholder")} /></div>
-        {actions("profissao", () => void save({ profissao: job.trim() }), job.trim().length >= 2)}
+        <JobQuestion value={job} onChange={setJob} />
+        {actions("profissao", () => void save("profissao", { profissao: jobValue(job) }), !!jobValue(job))}
+      </>
+    ),
+    escolaridade: () => (
+      <>
+        <div className="mt-4 grid grid-cols-2 gap-2">
+          {EDUCATION_LEVELS.map((level) => (
+            <button
+              key={level}
+              type="button"
+              disabled={saving}
+              onClick={() => void save("escolaridade", { escolaridade: level })}
+              className={`hc-press flex h-[52px] items-center justify-center rounded-field border px-2 text-center text-[15px] font-semibold leading-tight disabled:opacity-60 ${profile.escolaridade === level ? "border-hc-orange bg-hc-orange/15" : "border-white/[.12] bg-hc-bg"}`}
+              data-testid={`censo-esc-${level}`}
+            >
+              {t(`censo.esc_${level}`)}
+            </button>
+          ))}
+        </div>
+        <button type="button" onClick={() => skip("escolaridade")} disabled={saving} className={`${GHOST} mt-2 w-full`} data-testid="censo-pular-escolaridade">{t("censo.skip")}</button>
       </>
     ),
     whatsapp: () => (
@@ -178,61 +241,63 @@ export default function CompletarPerfil() {
             placeholder={country.code === "BR" ? "(00) 00000-0000" : ""}
             value={phone}
             onChange={(e) => setPhone(formatPhoneByCountry(e.target.value, country))}
-            className="h-12 min-w-0 flex-1 rounded-field border border-white/[.12] bg-hc-bg px-3 text-[16px] text-hc-text outline-none placeholder:text-hc-muted focus:border-hc-orange"
+            className={`${FIELD} min-w-0 flex-1`}
             data-testid="censo-telefone"
           />
         </div>
-        {actions("whatsapp", () => void save({ telefone: `${country.dial}${phone.replace(/\D/g, "")}` }), isValidPhoneByCountry(phone, country))}
+        {actions("whatsapp", () => void save("whatsapp", { telefone: `${country.dial}${phone.replace(/\D/g, "")}` }), isValidPhoneByCountry(phone, country))}
       </>
     ),
   };
 
-  const Icon = current ? ICONS[current] : null;
-  const ended = !current && !status.complete; // pulou alguma: o convite continua no Início
-  const percentText = t("censo.percent", { percent: status.percent });
+  const complete = CENSUS_STEPS.every((s) => status.done[s] || answered.includes(s));
+  // "Censo completo!" só no fim e só com as respostas de verdade; pulou alguma: o convite continua no Início
+  const phase = current === "whatsapp" ? "last" : current ? null : complete ? "done" : "partial";
+  const text = (k: "title" | "sub") => t(phase ? `censo.${phase}_${k}` : `censo.${k}`, { club });
 
   return (
     <div className="min-h-screen bg-hc-bg text-hc-text" data-testid="completar-perfil">
       <header className="mx-auto flex max-w-[620px] items-center justify-between px-5 pt-4">
         <img src={logo} alt="Heart Club" className="h-12 w-12 object-contain mix-blend-screen" />
         <button type="button" onClick={goHome} className="py-3 text-[15px] font-semibold text-hc-orange-text" data-testid="censo-sair">
-          {status.complete ? t("censo.go_home") : t("censo.later")}
+          {t(current ? "censo.later" : "censo.go_home")}
         </button>
       </header>
 
       <main className="mx-auto max-w-[620px] px-5 pb-12 pt-3">
         <h1 className="font-display text-[38px] font-extrabold uppercase leading-[.95] lg:text-[52px]">
-          {t(status.complete ? "censo.done_title" : ended ? "censo.partial_title" : "censo.title")}
+          {text("title")}
         </h1>
-        <p className="mt-2 text-base text-hc-text-3">{t(status.complete ? "censo.done_sub" : ended ? "censo.partial_sub" : "censo.sub", { club })}</p>
+        <p className="mt-2 text-base text-hc-text-3">{text("sub")}</p>
 
         <div className="mt-5">
           <p className="mb-2 text-[15px] font-bold" data-testid="censo-percent" aria-live="polite">{percentText}</p>
-          <CensusBar percent={status.percent} label={percentText} />
+          <CensusBar percent={percent} label={percentText} />
         </div>
 
         {/* uma pergunta por vez: ao salvar ou pular, a próxima entra no lugar */}
         {current && (
           <section key={current} className="mt-6 animate-in rounded-card-lg border border-hc-orange/50 bg-hc-surface p-5 duration-300 fade-in slide-in-from-right-8 motion-reduce:animate-none" data-testid={`censo-${current}`}>
-            <p className="text-[13px] font-semibold text-hc-muted" data-testid="censo-passo">
-              {t("censo.step", { n: asked.indexOf(current) + 1, total: asked.length })}
-              {current === "whatsapp" && ` · ${t("censo.optional")}`}
-            </p>
-            <div className="mt-3 flex items-center gap-3">
-              <span className="grid h-11 w-11 flex-none place-items-center rounded-full bg-hc-surface-2 text-hc-orange">{Icon && <Icon className="h-5 w-5" aria-hidden />}</span>
-              <h2 className="min-w-0 flex-1 font-display text-[25px] font-bold uppercase leading-tight">{t(`censo.${current}_title`)}</h2>
-            </div>
-            <p className="mt-3 text-[15px] leading-snug text-hc-text-2">{t(`censo.${current}_why`, { club })}</p>
+            {/* o território desenha o próprio topo: "Você mora em X?" → "Qual o seu bairro?" */}
+            {current !== "territorio" && (
+              <StepHead
+                label={stepLabel}
+                icon={ICONS[current]}
+                title={t(`censo.${current}_title`)}
+                why={t(`censo.${current}_why`)}
+                onBack={pos > 0 && !saving ? () => setPos(pos - 1) : undefined}
+              />
+            )}
             {fields[current]()}
           </section>
         )}
 
         {!current && (
           <div className="mt-5 grid gap-2.5 sm:grid-cols-2" data-testid="censo-fim">
-            {status.done.territorio && (
+            {(status.done.territorio || answered.includes("territorio")) && (
               <button type="button" onClick={() => navigate("/mapa-calor")} className={PRIMARY}>{t("censo.open_map")}</button>
             )}
-            {status.complete ? (
+            {complete ? (
               <button type="button" onClick={() => navigate("/embaixador")} className="hc-press h-12 rounded-full border border-white/[.16] px-6 text-[16px] font-bold">{t("censo.open_amb")}</button>
             ) : (
               <button type="button" onClick={goHome} className="hc-press h-12 rounded-full border border-white/[.16] px-6 text-[16px] font-bold">{t("censo.go_home")}</button>
@@ -244,15 +309,6 @@ export default function CompletarPerfil() {
           <ShieldCheck className="mt-0.5 h-[18px] w-[18px] flex-none text-hc-orange" aria-hidden /> {t("censo.privacy")}
         </p>
       </main>
-
-      <AddressModal
-        open={mapOpen}
-        onOpenChange={setMapOpen}
-        clubName={club}
-        allowSkipBairro
-        noReload
-        onSuccess={() => void refreshProfile().catch(() => {})}
-      />
     </div>
   );
 }

@@ -6,6 +6,8 @@
  * ╚══════════════════════════════════════════════════════════════════════╝
  */
 
+import { cleanPlaceName } from "@/lib/cities";
+import { brazilHoods, typedHoods, worldHoods } from "@/lib/hoods";
 import { useEffect, useState, useCallback, useRef } from "react";
 import { MapPin, Loader2, Search, Navigation, ChevronRight, Heart } from "lucide-react";
 import { Dialog, DialogContent } from "@/components/ui/dialog";
@@ -62,7 +64,7 @@ function contextText(feature: any, prefix: string) {
   return feature?.context?.find((c: any) => String(c.id || "").startsWith(prefix))?.text || null;
 }
 
-function toCityContext(feature: any) {
+export function toCityContext(feature: any) {
   return {
     name: feature.text,
     country: contextText(feature, "country") || "Brasil",
@@ -112,7 +114,7 @@ function centerFromGeometry(geometry: any): [number, number] | null {
 }
 
 // [MÓDULO 2: ENGINE TERRITORIAL OVERPASS - MANTIDO INTACTO]
-function useTerritoryEngine() {
+export function useTerritoryEngine() {
   const searchCities = async (query: string) => {
     if (!MAPBOX_TOKEN || query.trim().length < 2) return [];
     const url = `https://api.mapbox.com/geocoding/v5/mapbox.places/${encodeURIComponent(query)}.json?access_token=${MAPBOX_TOKEN}&types=place&language=pt&autocomplete=true&limit=10`;
@@ -129,9 +131,9 @@ function useTerritoryEngine() {
     if (!cityContext?.name) return [];
     try {
       if (isGoiania(cityContext.name)) {
-        const geojson = await fetchOfficialGoianiaNeighborhoodGeoJson();
+        const geojson = await fetchOfficialGoianiaNeighborhoodGeoJson().catch(() => null);
         const unique = new Map();
-        return (geojson?.features || [])
+        const official = (geojson?.features || [])
           .map((feature: any) => {
             const name = String(feature?.properties?.official_name || feature?.properties?.name || "").trim();
             const center = centerFromGeometry(feature?.geometry) || cityContext.center;
@@ -153,37 +155,16 @@ function useTerritoryEngine() {
             return true;
           })
           .sort((a: any, b: any) => a.text.localeCompare(b.text, "pt-BR"));
+        if (official.length) return official; // prefeitura fora do ar: segue para a base do site
       }
 
-      const citySearchUrl = `https://nominatim.openstreetmap.org/search?${new URLSearchParams({ city: cityContext.name, country: cityContext.country || "", format: "jsonv2", limit: "1" })}`;
-      const cityRes = await fetch(citySearchUrl);
-      const cityData = await cityRes.json();
-      if (!cityData?.length) return [];
-      const areaId = cityData[0].osm_type === "relation" ? 3600000000 + Number(cityData[0].osm_id) : null;
-      if (!areaId) return [];
-
-      const overpassQuery = `[out:json][timeout:25];area(${areaId})->.searchArea;(node["place"~"suburb|neighbourhood|quarter"](area.searchArea);way["place"~"suburb|neighbourhood|quarter"](area.searchArea);relation["place"~"suburb|neighbourhood|quarter"](area.searchArea););out center tags;`;
-      const overpassRes = await fetch("https://overpass-api.de/api/interpreter", {
-        method: "POST",
-        body: overpassQuery,
-      });
-      const overpassData = await overpassRes.json();
-      if (!overpassData?.elements?.length) return [];
+      // Brasil: base própria do site; cidade sem lista e resto do mundo: OpenStreetMap ao vivo
+      const known = await brazilHoods(cityContext);
+      const list = known.length ? known : await worldHoods(cityContext);
 
       const unique = new Map();
-      return overpassData.elements
-        .map((item: any) => {
-          const name = item.tags?.name;
-          if (!name) return null;
-          return {
-            id: `${item.type}-${item.id}`,
-            text: name,
-            place_name: `${name}, ${cityContext.name}`,
-            center: [item.center?.lon || item.lon, item.center?.lat || item.lat],
-          };
-        })
-        .filter(Boolean)
-        .filter((item: any) => Number.isFinite(item.center?.[0]) && Number.isFinite(item.center?.[1]))
+      return list
+        .filter((item: any) => item.text)
         .filter((item: any) => !isStreetTrash(item.text))
         .filter((item: any) => (query ? normalize(item.text).includes(normalize(query)) : true))
         .filter((item: any) => {
@@ -203,6 +184,51 @@ function useTerritoryEngine() {
     }
   };
   return { searchCities, searchNeighborhoods };
+}
+
+/** Grava o território no perfil e no voto original (usado por esta janela e pela tela "Complete o seu censo"). */
+export async function saveTerritory(userId: string, feature: any, city: any) {
+  const longitude = feature.center?.[0] ?? city?.center?.[0] ?? null;
+  const latitude = feature.center?.[1] ?? city?.center?.[1] ?? null;
+  const resolvedCity = await enrichDetectedCity({ ...city, center: city?.center || feature.center });
+  const cityName = resolvedCity?.name || city?.name;
+  const stateName = resolvedCity?.state || city?.state || "";
+  const countryName = resolvedCity?.country || city?.country || "Brasil";
+
+  const { error } = await supabase
+    .from("profiles")
+    .update({
+      bairro: feature.text,
+      cidade: cityName,
+      estado: stateName,
+      pais: countryName,
+      latitude,
+      longitude,
+      address_confirmed: true, // AQUI É O INGRESSO DA FESTA
+      cidade_digitada: !!city?.typed, // digitado fora da lista: o robô confere
+      bairro_digitado: !!(feature.typed && feature.text),
+      local_status: city?.typed || (feature.typed && feature.text) ? "pendente" : null, // o robô conferir-local pesquisa
+      local_tentativas: 0,
+      local_conferido_em: null,
+    })
+    .eq("id", userId);
+
+  if (error) throw error;
+
+  await supabase
+    .from("votos")
+    .update({
+      bairro: feature.text,
+      cidade: cityName,
+      estado: stateName,
+      pais: countryName,
+      latitude,
+      longitude,
+      voto_lat: latitude,
+      voto_lng: longitude,
+    })
+    .eq("user_id", userId)
+    .eq("is_original_vote", true);
 }
 
 export default function AddressModal({ open, onOpenChange, clubName, onSuccess, allowSkipBairro, bairroOnly, onSkip, onSkipBairro, noReload }: any) {
@@ -304,8 +330,22 @@ export default function AddressModal({ open, onOpenChange, clubName, onSuccess, 
         setSuggestions([]); // lista de bairros só abre quando o torcedor começa a digitar
         return;
       }
+      const show = (list: any[]) => {
+        // bairro que não está na lista também vale: vai o que a pessoa digitou (sem palavrão) e o robô confere depois
+        const own = q.length >= 2 && !list.some((b) => normalize(b.text) === q) ? cleanPlaceName(val) : null;
+        setSuggestions([...list.slice(0, 30), ...(own ? [{ id: "digitado", text: own, place_name: t("censo.territorio_use", { name: own }), center: null, typed: true }] : [])]);
+      };
       const filtered = bairrosCache.filter((b) => normalize(b.text).includes(q));
-      setSuggestions(filtered.slice(0, 30));
+      show(filtered);
+      if (searchTimeout.current) clearTimeout(searchTimeout.current);
+      if (!filtered.length && q.length >= 2) {
+        // a lista da cidade não tem: procura ao vivo no mundo todo
+        const run = setTimeout(async () => {
+          const live = await typedHoods(val, selectedCity);
+          if (searchTimeout.current === run && live.length) show(live);
+        }, 300);
+        searchTimeout.current = run;
+      }
       return;
     }
     if (step === "searching_city") {
@@ -331,7 +371,9 @@ export default function AddressModal({ open, onOpenChange, clubName, onSuccess, 
   };
 
   useEffect(() => {
-    if (step === "searching_bairro" && !searchQuery) setSuggestions([]);
+    if (step !== "searching_bairro") return;
+    if (!searchQuery) setSuggestions([]);
+    else onTypeSearch(searchQuery); // a lista chegou depois que a pessoa já tinha digitado
   }, [bairrosCache, step, searchQuery]);
 
   // Modo "só o bairro": grava APENAS o bairro (e o ponto dele no mapa); cidade/estado/país continuam como estão.
@@ -346,7 +388,7 @@ export default function AddressModal({ open, onOpenChange, clubName, onSuccess, 
       const latitude = feature.center?.[1] ?? null;
       const { error } = await supabase
         .from("profiles")
-        .update({ bairro: feature.text, ...(latitude != null && longitude != null ? { latitude, longitude } : {}) })
+        .update({ bairro: feature.text, bairro_digitado: !!feature.typed, ...(feature.typed ? { local_status: "pendente", local_tentativas: 0, local_conferido_em: null } : {}), ...(latitude != null && longitude != null ? { latitude, longitude } : {}) })
         .eq("id", user.id);
       if (error) throw error;
       await supabase
@@ -376,42 +418,7 @@ export default function AddressModal({ open, onOpenChange, clubName, onSuccess, 
         data: { user },
       } = await supabase.auth.getUser();
       if (!user) return;
-      const longitude = feature.center?.[0] ?? city?.center?.[0] ?? null;
-      const latitude = feature.center?.[1] ?? city?.center?.[1] ?? null;
-      const resolvedCity = await enrichDetectedCity({ ...city, center: city?.center || feature.center });
-      const cityName = resolvedCity?.name || city?.name;
-      const stateName = resolvedCity?.state || city?.state || "";
-      const countryName = resolvedCity?.country || city?.country || "Brasil";
-
-      const { error } = await supabase
-        .from("profiles")
-        .update({
-          bairro: feature.text,
-          cidade: cityName,
-          estado: stateName,
-          pais: countryName,
-          latitude,
-          longitude,
-          address_confirmed: true, // AQUI É O INGRESSO DA FESTA
-        })
-        .eq("id", user.id);
-
-      if (error) throw error;
-
-      await supabase
-        .from("votos")
-        .update({
-          bairro: feature.text,
-          cidade: cityName,
-          estado: stateName,
-          pais: countryName,
-          latitude,
-          longitude,
-          voto_lat: latitude,
-          voto_lng: longitude,
-        })
-        .eq("user_id", user.id)
-        .eq("is_original_vote", true);
+      await saveTerritory(user.id, feature, city);
 
       toast({
         title: t("feedback.success.territory_confirmed_title"),
