@@ -34,6 +34,7 @@ import TermsGuard from "@/components/TermsGuard";
 import VotedDeviceMarker from "@/components/VotedDeviceMarker";
 import UsersTableSync from "@/integrations/users-table/UsersTableSync";
 import AccessTracker from "@/components/AccessTracker";
+import FanCityFiller from "@/components/FanCityFiller";
 import { AppHeader } from "@/components/hc/AppHeader";
 import { useLocation } from "react-router-dom";
 import { Loader2 } from "lucide-react";
@@ -188,6 +189,7 @@ const App = () => (
           <ScrollToTop />
           <AdminColorScope />
           <AccessTracker />
+          <FanCityFiller />
           <GlobalHeader />
           <Suspense fallback={<RouteFallback />}>
           <PageTransition>

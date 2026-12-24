@@ -73,7 +73,15 @@ export function dataBase(rows: FanRow[], key: DataKey) {
   return { filled, total: rows.length, percent: rows.length ? Math.round((filled / rows.length) * 100) : 0 };
 }
 
-type Filter = { kind: "todos" } | { kind: "pagina"; key: PageKey } | { kind: "dado"; key: DataKey };
+/** O que falta para ESTE torcedor, em palavras (base dos e-mails personalizados). WhatsApp é opcional: aparece, mas não conta como incompleto. */
+export function missingOf(r: FanRow): string[] {
+  return DATA.filter((d) => r[d.key]).map((d) =>
+    d.key === "falta_endereco" ? (r.cidade ? "Confirmar a cidade" : "Cidade") : d.key === "falta_whatsapp" ? "WhatsApp (opcional)" : d.label,
+  );
+}
+export const isIncomplete = (r: FanRow) => DATA.some((d) => d.key !== "falta_whatsapp" && r[d.key]);
+
+type Filter = { kind: "todos" } | { kind: "incompletos" } | { kind: "completos" } | { kind: "sem_cidade" } | { kind: "pagina"; key: PageKey } | { kind: "dado"; key: DataKey };
 
 const fmt = (iso: string | null) =>
   iso ? new Date(iso).toLocaleString("pt-BR", { day: "2-digit", month: "2-digit", hour: "2-digit", minute: "2-digit" }) : "—";
@@ -81,16 +89,19 @@ const fmt = (iso: string | null) =>
 export function matches(r: FanRow, f: Filter): boolean {
   if (f.kind === "pagina") return !r[f.key];
   if (f.kind === "dado") return r[f.key];
+  if (f.kind === "incompletos") return isIncomplete(r);
+  if (f.kind === "completos") return !isIncomplete(r);
+  if (f.kind === "sem_cidade") return !r.cidade;
   return true;
 }
 
 /** Planilha CSV com ";" (o Excel em português abre direto em colunas) e BOM para os acentos. */
 export function toCsv(rows: FanRow[]): string {
   const head = ["Nome", "E-mail", "Clube", "Cidade", "Votou em", "Último acesso", "Acessos",
-    ...PAGES.map((p) => `Abriu ${p.label}`), ...DATA.map((d) => `Falta ${d.label}`)];
+    ...PAGES.map((p) => `Abriu ${p.label}`), ...DATA.map((d) => `Falta ${d.label}`), "O que falta"];
   const cell = (v: unknown) => `"${String(v ?? "").replace(/"/g, '""')}"`;
   const lines = rows.map((r) => [r.nome, r.email, r.clube_nome, r.cidade, fmt(r.votou_em), fmt(r.ultimo_acesso), r.acessos,
-    ...PAGES.map((p) => (r[p.key] ? "sim" : "NÃO")), ...DATA.map((d) => (r[d.key] ? "FALTA" : "ok"))].map(cell).join(";"));
+    ...PAGES.map((p) => (r[p.key] ? "sim" : "NÃO")), ...DATA.map((d) => (r[d.key] ? "FALTA" : "ok")), missingOf(r).join(", ")].map(cell).join(";"));
   return "\uFEFF" + [head.map(cell).join(";"), ...lines].join("\r\n");
 }
 
@@ -252,6 +263,11 @@ export default function FanJourney() {
 
             <div className="flex flex-wrap items-center gap-2">
               <button className={chip(filter.kind === "todos")} onClick={() => setFilter({ kind: "todos" })}>Todos: {total}</button>
+              {([["incompletos", "Falta algum dado"], ["completos", "Completos"], ["sem_cidade", "Sem cidade"]] as const).map(([kind, label]) => (
+                <button key={kind} className={chip(filter.kind === kind)} onClick={() => setFilter({ kind })} data-testid={`fj-${kind}`}>
+                  {label}: {rows.filter((r) => matches(r, { kind })).length}
+                </button>
+              ))}
               <div className="relative min-w-[220px] flex-1">
                 <Search className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
                 <Input value={query} onChange={(e) => setQuery(e.target.value)} placeholder="Buscar nome, e-mail, clube ou cidade" className="pl-9" />
@@ -273,14 +289,18 @@ export default function FanJourney() {
                 <tbody>
                   {visible.map((r) => {
                     const notSeen = PAGES.filter((p) => !r[p.key]).map((p) => p.label);
-                    const missing = DATA.filter((d) => r[d.key]).map((d) => d.label);
+                    const missing = missingOf(r);
                     return (
                       <tr key={r.user_id} className="border-t border-white/5 align-top">
                         <td className="p-2"><p className="font-bold">{r.nome}</p><p className="text-muted-foreground">{r.email}</p></td>
                         <td className="p-2">{r.clube_nome || "—"}<p className="text-muted-foreground">{r.cidade || ""}</p></td>
                         <td className="p-2 whitespace-nowrap">{r.acessos ? `${fmt(r.ultimo_acesso)} · ${r.acessos}x` : "nunca registrado"}</td>
                         <td className="p-2 text-primary">{notSeen.join(", ") || "abriu todas ✓"}</td>
-                        <td className="p-2">{missing.join(", ") || "completo ✓"}</td>
+                        <td className="p-2" data-testid="fj-missing">
+                          {missing.length === 0 ? "completo ✓" : (
+                            <span className="flex flex-wrap gap-1">{missing.map((m) => <span key={m} className="whitespace-nowrap rounded-full border border-white/15 px-2 py-0.5">{m}</span>)}</span>
+                          )}
+                        </td>
                       </tr>
                     );
                   })}

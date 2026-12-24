@@ -31,6 +31,8 @@ export default function ShareButton({
   text,
   card,
   className,
+  label,
+  sub,
 }: {
   /** Nome do arquivo, sem extensão. */
   fileName: string;
@@ -39,6 +41,10 @@ export default function ShareButton({
   /** O cartão que vira imagem (recebe o ref do elemento a fotografar). */
   card: (ref: Ref<HTMLDivElement>) => ReactNode;
   className?: string;
+  /** Nome do botão no lugar de "Compartilhar". */
+  label?: string;
+  /** Segunda linha, menor. */
+  sub?: string;
 }) {
   const { t } = useTranslationApp();
   const { toast } = useToast();
@@ -110,7 +116,12 @@ export default function ShareButton({
         data-testid="table-share"
       >
         {making ? <Loader2 className="h-[18px] w-[18px] animate-spin" aria-hidden /> : <Share2 className="h-[18px] w-[18px]" aria-hidden />}
-        {making ? t("tabela.share_making") : ready ? t("tabela.share_send") : t("tabela.share")}
+        {sub ? (
+          <span className="min-w-0 max-w-full leading-tight">
+            <span className="block">{making ? t("tabela.share_making") : ready ? t("tabela.share_send") : label ?? t("tabela.share")}</span>
+            <span className="block text-[12px] font-medium opacity-90">{sub}</span>
+          </span>
+        ) : making ? t("tabela.share_making") : ready ? t("tabela.share_send") : label ?? t("tabela.share")}
       </button>
       {making &&
         createPortal(

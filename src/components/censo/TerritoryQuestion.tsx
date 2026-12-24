@@ -2,7 +2,7 @@
  * [CAMINHO]: src/components/censo/TerritoryQuestion.tsx
  * [MÓDULO]: Pergunta "onde você mora" do censo, inteira no próprio cartão (sem janela por cima e sem botão a mais):
  * "Você mora em Goiânia?" → Sim: pede o bairro. Não (ou cidade não detectada): campo para digitar a cidade → bairro.
- * A cidade é gravada assim que o torcedor confirma; o bairro pode ficar em branco. Nome que não está na lista também vale:
+ * A cidade achada é gravada ao abrir (a confirmar) e de vez quando o torcedor responde; o bairro pode ficar em branco. Nome que não está na lista também vale:
  * a última linha da lista é sempre o que a pessoa digitou, então ninguém trava aqui.
  */
 import { useEffect, useRef, useState } from "react";
@@ -14,6 +14,7 @@ import { useTranslationApp } from "@/hooks/useTranslationApp";
 import { detectCityByIp } from "@/lib/address";
 import { cleanPlaceName, loadBrazilCities, searchBrazil, worldOptions, type City, type CityOption } from "@/lib/cities";
 import { typedHoods } from "@/lib/hoods";
+import { saveProbableCity } from "@/lib/probable-city";
 import { searchKey } from "@/lib/search-key";
 
 type Hood = { id: string; text: string; detail?: string; center: number[] | null; typed?: boolean };
@@ -29,10 +30,9 @@ type Props = {
   /** cidade já confirmada antes (quem tocou em Voltar): pergunta por ela, não pela detectada */
   confirmed: City | null;
   onDone: () => void | Promise<void>;
-  onSkip: () => void;
 };
 
-export default function TerritoryQuestion({ label, userId, confirmed, onDone, onSkip }: Props) {
+export default function TerritoryQuestion({ label, userId, confirmed, onDone }: Props) {
   const { t } = useTranslationApp();
   const { toast } = useToast();
   const { searchCities, searchNeighborhoods } = useTerritoryEngine();
@@ -46,12 +46,14 @@ export default function TerritoryQuestion({ label, userId, confirmed, onDone, on
   const [searching, setSearching] = useState(false);
   const [saving, setSaving] = useState(false);
   const citySave = useRef<Promise<boolean>>(Promise.resolve(false));
+  const found = useRef<Promise<unknown>>(Promise.resolve()); // gravação da cidade achada; a resposta do torcedor vem sempre depois dela
 
   useEffect(() => {
     if (confirmed) return;
     let alive = true;
     void detectCityByIp().then((d) => {
       if (!alive) return;
+      found.current = saveProbableCity(userId, d);
       if (!d?.cidade) return setStep("city");
       setAsked({ name: d.cidade, country: d.pais || "Brasil", state: d.estado, center: d.lng != null && d.lat != null ? [d.lng, d.lat] : null });
       setStep("ask");
@@ -134,7 +136,7 @@ export default function TerritoryQuestion({ label, userId, confirmed, onDone, on
   const confirmCity = (where: City) => {
     // mesma cidade já gravada: não regrava (apagaria o bairro que a pessoa já tinha informado)
     const same = !!confirmed && confirmed.name === where.name && confirmed.state === where.state;
-    citySave.current = same ? Promise.resolve(true) : save({ text: null, center: null }, where);
+    citySave.current = same ? Promise.resolve(true) : found.current.then(() => save({ text: null, center: null }, where));
     setCity(where);
     go("hood");
   };
@@ -233,10 +235,9 @@ export default function TerritoryQuestion({ label, userId, confirmed, onDone, on
         </>
       )}
 
-      {step === "hood" ? (
+      {/* a cidade não tem "Pular": é o dado principal do censo. Só o bairro é opcional. */}
+      {step === "hood" && (
         <button type="button" onClick={() => void finish(null)} disabled={saving} className={GHOST} data-testid="censo-sem-bairro">{t("censo.territorio_hood_skip")}</button>
-      ) : (
-        <button type="button" onClick={onSkip} className={GHOST} data-testid="censo-pular-territorio">{t("censo.skip")}</button>
       )}
     </>
   );

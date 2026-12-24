@@ -26,6 +26,8 @@ vi.mock("@/hooks/use-toast", () => ({ useToast: () => ({ toast }) }));
 vi.mock("@/hooks/useTranslationApp", () => ({ useTranslationApp: () => ({ language: "pt", t: (k: string, o?: any) => k + (o?.percent !== undefined ? `:${o.percent}` : "") + (o?.city ? `:${o.city}` : "") + (o?.n ? `:${o.n}/${o.total}` : "") + (o?.name ? `:${o.name}` : "") + (o?.count ? `:${o.count}` : "") }) }));
 const geo = { ip: null as any, fail: false };
 vi.mock("@/lib/address", () => ({ detectCityByIp: async () => geo.ip }));
+const achadas: any[] = [];
+vi.mock("@/lib/probable-city", () => ({ saveProbableCity: async (id: string, g: any) => (achadas.push([id, g?.cidade ?? null]), true) }));
 const passos: string[] = [];
 vi.mock("@/lib/census-funnel", () => ({ trackCensus: (s: string, a: string) => passos.push(`${s}:${a}`) }));
 // base do IBGE de verdade (o arquivo que vai para o site)
@@ -245,9 +247,41 @@ describe("Complete o seu censo", () => {
     expect(state("territorio")).toBe("aberto");
   });
 
-  it("pular tudo não grava nada e nunca prende", () => {
+  it("a cidade achada é gravada ao abrir, antes de qualquer resposta, e não há 'Agora não' até responder", async () => {
+    geo.ip = { cidade: "Goiânia", estado: "Goiás", pais: "Brasil", lat: null, lng: null };
+    achadas.length = 0;
     open();
-    for (const s of ["territorio", "nascimento_genero", "profissao", "escolaridade", "whatsapp"]) fireEvent.click(screen.getByTestId(`censo-pular-${s}`));
+    await screen.findByTestId("censo-moro-sim");
+    expect(achadas).toEqual([["u1", "Goiânia"]]);
+    expect(terr).toEqual([]);
+    expect(screen.queryByTestId("censo-sair")).toBeNull();
+    click("censo-moro-nao");
+    expect(screen.queryByTestId("censo-sair")).toBeNull();
+    type("censo-cidade", "anapolis");
+    fireEvent.click(await screen.findByText("Anápolis - GO"));
+    await waitFor(() => expect(terr).toEqual([["Anápolis", null, "Brasil"]])); // a resposta dele troca a achada
+    click("censo-sem-bairro");
+    await waitFor(() => expect(state("nascimento_genero")).toBe("aberto"));
+    expect(screen.getByTestId("censo-sair")).toBeTruthy();
+  });
+
+  it("a cidade não tem 'Pular' em nenhum passo; só o bairro é opcional", async () => {
+    geo.ip = { cidade: "Goiânia", estado: "Goiás", pais: "Brasil", lat: null, lng: null };
+    open();
+    await screen.findByTestId("censo-moro-sim");
+    expect(screen.queryByText("censo.skip")).toBeNull();
+    expect(screen.getByText("censo.privacy_city")).toBeTruthy();
+    click("censo-moro-nao");
+    expect(screen.queryByText("censo.skip")).toBeNull();
+    click("censo-voltar");
+    click("censo-moro-sim");
+    expect(screen.getByTestId("censo-sem-bairro")).toBeTruthy();
+  });
+
+  it("pular o resto não grava nada e nunca prende", () => {
+    st.profile = { ...empty, address_confirmed: true };
+    open();
+    for (const s of ["nascimento_genero", "profissao", "escolaridade", "whatsapp"]) fireEvent.click(screen.getByTestId(`censo-pular-${s}`));
     expect(saved).toHaveLength(0);
     expect(screen.getByTestId("censo-fim")).toBeTruthy();
     expect(screen.getByText("censo.partial_title")).toBeTruthy();

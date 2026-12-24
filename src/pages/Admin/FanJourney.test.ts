@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dataBase, matches, toCsv, type FanRow } from "./FanJourney";
+import { dataBase, matches, missingOf, toCsv, type FanRow } from "./FanJourney";
 
 const base: FanRow = {
   user_id: "1", nome: "Ana", email: "ana@x.com", clube_nome: "CRAC", cidade: "Catalão", votou_em: "2026-12-20T10:00:00Z",
@@ -24,6 +24,15 @@ describe("Relatório dos torcedores", () => {
     expect(lines[0]).toContain('"Abriu Mapa de Calor"');
     expect(lines[1]).toContain('"Catalão"');
     expect(lines[2]).toContain('"Zé ""do"" CRAC"');
+  });
+  it("o que falta para cada um: sem cidade é diferente de cidade por confirmar; WhatsApp sozinho não deixa incompleto", () => {
+    expect(missingOf(base)).toEqual(["Confirmar a cidade", "WhatsApp (opcional)", "Nascimento", "Gênero", "Escolaridade"]);
+    expect(missingOf({ ...base, cidade: null })[0]).toBe("Cidade");
+    expect(matches({ ...base, cidade: null }, { kind: "sem_cidade" })).toBe(true);
+    const ok = { ...base, falta_endereco: false, falta_nascimento: false, falta_genero: false, falta_escolaridade: false };
+    expect(matches(ok, { kind: "completos" })).toBe(true);
+    expect(matches(base, { kind: "incompletos" })).toBe(true);
+    expect(toCsv([base])).toContain('"Confirmar a cidade, WhatsApp (opcional), Nascimento, Gênero, Escolaridade"');
   });
   it("base de cada dado: preenchidos de total, sem dividir por zero", () => {
     expect(dataBase([base, { ...base, falta_endereco: false }, base], "falta_endereco")).toEqual({ filled: 1, total: 3, percent: 33 });

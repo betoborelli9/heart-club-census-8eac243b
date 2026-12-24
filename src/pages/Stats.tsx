@@ -666,6 +666,29 @@ const Stats = () => {
               </div>
               {loadingRanking && <Loader2 className="mt-2 h-4 w-4 animate-spin text-hc-muted" />}
             </div>
+            {shown.length > 0 && (
+              <div className="mt-4 grid grid-cols-2 gap-2.5 px-1" data-testid="rank-share-bar">
+                <ShareButton
+                  fileName={shareFile}
+                  text={`${t("ranking.new.share_text")} · www.votenoseutime.com.br`}
+                  label={t("ranking.new.share_img")}
+                  sub={t("ranking.new.share_img_sub")}
+                  className="flex h-12 w-full justify-center gap-2 border-0 px-2 text-[14px] [&>span]:min-w-[92px] min-[380px]:[&>span]:min-w-[98px] font-bold min-[380px]:text-[15px] max-[359px]:[&>svg]:hidden"
+                  card={(ref) => (
+                    <RankingShareCard
+                      ref={ref}
+                      title={listTitle}
+                      subtitle={shareSubtitle}
+                      top={shown.slice(0, LIST_N).map((_, i) => toShareRow(i))}
+                      mine={shownIdx >= LIST_N ? toShareRow(shownIdx) : null}
+                      total={shown.length}
+                      note={!showNumbers && shownTotal ? t("ranking.share_hint") : null}
+                    />
+                  )}
+                />
+                <CopyRankingButton getText={copyRankingText} label={t("ranking.copy.all")} sub={t("ranking.copy.all_sub", { n: shown.length })} className="flex h-12 w-full justify-center gap-2 border-0 px-2 text-[14px] [&>span]:min-w-[92px] min-[380px]:[&>span]:min-w-[98px] font-bold min-[380px]:text-[15px] max-[359px]:[&>svg]:hidden" />
+              </div>
+            )}
             {/* Coração | Simpatia */}
             <div className="mt-3 flex gap-2 px-1" role="tablist">
               {(["heart", "sympathy"] as const).map((m) => (
@@ -749,27 +772,6 @@ const Stats = () => {
                 <Trophy className="h-[18px] w-[18px]" aria-hidden />
                 {showAll ? t("ranking.new.see_less") : t("ranking.new.full_btn", { n: shown.length })}
               </button>
-            )}
-            {shown.length > 0 && (
-              <div className="mt-3 flex flex-wrap gap-2 px-1">
-                <ShareButton
-                  fileName={shareFile}
-                  text={`${t("ranking.new.share_text")} · www.votenoseutime.com.br`}
-                  className="h-10 px-4 text-[15px]"
-                  card={(ref) => (
-                    <RankingShareCard
-                      ref={ref}
-                      title={listTitle}
-                      subtitle={shareSubtitle}
-                      top={shown.slice(0, LIST_N).map((_, i) => toShareRow(i))}
-                      mine={shownIdx >= LIST_N ? toShareRow(shownIdx) : null}
-                      total={shown.length}
-                      note={!showNumbers && shownTotal ? t("ranking.share_hint") : null}
-                    />
-                  )}
-                />
-                <CopyRankingButton getText={copyRankingText} />
-              </div>
             )}
             {shownTotal && <p className="mt-3 px-1 text-[15px] leading-snug text-hc-muted" data-testid="share-note">{t("ranking.share_hint")}</p>}
             <p className="mt-2 px-1 text-[15px] font-semibold text-hc-text-2" data-testid="counting-scope">{t("ranking.new.counting", { scope: level === "global" || mode === "sympathy" ? t("ranking.new.counting_world") : scopeName })}</p>

@@ -67,7 +67,7 @@ export async function captureGpsAudit(): Promise<GpsAudit> {
 }
 
 /* ═══════════════════════════════════════════════════════════
-   Captura geográfica via IP (edge function geo-ip → ip-api.com).
+   Captura geográfica via IP (edge function geo-ip → maioria entre 7 serviços).
    Nunca pede permissão ao navegador. Falha vira nulls.
    ═══════════════════════════════════════════════════════════ */
 export interface IpAudit {
@@ -80,6 +80,8 @@ export interface IpAudit {
   lat: number | null;
   lng: number | null;
   isp: string | null;
+  /** internet do celular (4G/5G): a cidade é menos certa */
+  movel?: boolean;
 }
 
 export async function captureIpAudit(): Promise<IpAudit> {
@@ -87,24 +89,23 @@ export async function captureIpAudit(): Promise<IpAudit> {
     ip: null, continente: null, pais: null, estado: null,
     cidade: null, bairro: null, lat: null, lng: null, isp: null,
   };
+  const ctrl = new AbortController();
+  const timer = setTimeout(() => ctrl.abort(), 5000); // o voto nunca espera mais que isso pela cidade
   try {
-    const projectId = (import.meta as any).env?.VITE_SUPABASE_PROJECT_ID;
-    if (!projectId) return empty;
-    const res = await fetch(`https://${projectId}.supabase.co/functions/v1/geo-ip`, {
-      method: "GET",
-      headers: { "Content-Type": "application/json" },
-    });
+    // Endereço fixo do banco: VITE_SUPABASE_PROJECT_ID não existe no site publicado e os votos entravam sem cidade.
+    const res = await fetch(`${SUPABASE_URL}/functions/v1/geo-ip`, { signal: ctrl.signal });
     if (!res.ok) return empty;
     const j = await res.json();
     return { ...empty, ...j };
   } catch {
     return empty;
+  } finally {
+    clearTimeout(timer);
   }
 }
 
-/** Cidade provável do torcedor pela internet, para PERGUNTAR ("Você mora em Goiânia?") — nunca grava sozinha.
- *  Usa o endereço fixo do banco: VITE_SUPABASE_PROJECT_ID não existe no site publicado e captureIpAudit() volta vazia lá. */
-export async function detectCityByIp(timeoutMs = 5000): Promise<Pick<IpAudit, "cidade" | "estado" | "pais" | "lat" | "lng"> | null> {
+/** Cidade provável do torcedor pela internet, para PERGUNTAR ("Você mora em Goiânia?"). */
+export async function detectCityByIp(timeoutMs = 5000): Promise<Pick<IpAudit, "cidade" | "estado" | "pais" | "lat" | "lng" | "movel"> | null> {
   const ctrl = new AbortController();
   const timer = setTimeout(() => ctrl.abort(), timeoutMs);
   try {

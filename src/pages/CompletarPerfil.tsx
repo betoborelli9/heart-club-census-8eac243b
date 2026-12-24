@@ -3,7 +3,7 @@
  * [MÓDULO]: "Complete o seu censo" (/completar-perfil) — depois do voto e das simpatias, com SÓ o que falta para aquele torcedor.
  * 5 etapas de 20% cada: onde mora, nascimento + gênero, profissão, escolaridade e, por último e opcional, o WhatsApp.
  * Uma pergunta por vez, com o porquê e com "Voltar". A barra sobe só depois de responder ou pular; 100% só no fim.
- * Cada resposta é gravada na hora (sair no meio não perde nada) e tudo pode ser pulado. Nada aqui mexe no voto.
+ * Cada resposta é gravada na hora (sair no meio não perde nada) e só a cidade não pode ser pulada. Nada aqui mexe no voto.
  * No teste do Master nada vai para o banco, nem a medição.
  */
 import { useEffect, useMemo, useState, type ReactNode } from "react";
@@ -151,7 +151,6 @@ export default function CompletarPerfil() {
           await refreshProfile().catch(() => {});
           answer("territorio");
         }}
-        onSkip={() => skip("territorio")}
       />
     ),
     nascimento_genero: () => (
@@ -259,9 +258,12 @@ export default function CompletarPerfil() {
     <div className="min-h-screen bg-hc-bg text-hc-text" data-testid="completar-perfil">
       <header className="mx-auto flex max-w-[620px] items-center justify-between px-5 pt-4">
         <img src={logo} alt="Heart Club" className="h-12 w-12 object-contain mix-blend-screen" />
-        <button type="button" onClick={goHome} className="py-3 text-[15px] font-semibold text-hc-orange-text" data-testid="censo-sair">
-          {t(current ? "censo.later" : "censo.go_home")}
-        </button>
+        {/* a cidade é obrigatória: nesta etapa não há "Agora não" (as outras têm) */}
+        {current !== "territorio" && (
+          <button type="button" onClick={goHome} className="py-3 text-[15px] font-semibold text-hc-orange-text" data-testid="censo-sair">
+            {t(current ? "censo.later" : "censo.go_home")}
+          </button>
+        )}
       </header>
 
       <main className="mx-auto max-w-[620px] px-5 pb-12 pt-3">
@@ -306,7 +308,7 @@ export default function CompletarPerfil() {
         )}
 
         <p className="mt-5 flex items-start gap-2.5 text-[14px] leading-snug text-hc-text-3">
-          <ShieldCheck className="mt-0.5 h-[18px] w-[18px] flex-none text-hc-orange" aria-hidden /> {t("censo.privacy")}
+          <ShieldCheck className="mt-0.5 h-[18px] w-[18px] flex-none text-hc-orange" aria-hidden /> {t(current === "territorio" ? "censo.privacy_city" : "censo.privacy")}
         </p>
       </main>
     </div>

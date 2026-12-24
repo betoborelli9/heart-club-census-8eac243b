@@ -30,7 +30,7 @@ async function copyText(text: string): Promise<boolean> {
   }
 }
 
-export default function CopyRankingButton({ getText, className }: { getText: () => string; className?: string }) {
+export default function CopyRankingButton({ getText, className, label, sub }: { getText: () => string; className?: string; label?: string; sub?: string }) {
   const { t } = useTranslationApp();
   const [state, setState] = useState<"idle" | "done" | "fail">("idle");
   const timer = useRef<ReturnType<typeof setTimeout>>();
@@ -57,7 +57,10 @@ export default function CopyRankingButton({ getText, className }: { getText: () 
       aria-live="polite"
     >
       {state === "done" ? <Check className="h-[18px] w-[18px]" aria-hidden /> : <Copy className="h-[18px] w-[18px] text-hc-orange-text" aria-hidden />}
-      {state === "done" ? t("ranking.copy.done") : state === "fail" ? t("ranking.copy.fail") : t("ranking.copy.btn")}
+      <span className="min-w-0 max-w-full leading-tight">
+        <span className="block">{state === "done" ? t("ranking.copy.done") : state === "fail" ? t("ranking.copy.fail") : label ?? t("ranking.copy.btn")}</span>
+        {sub && <span className={cn("block text-[12px] font-medium", state === "done" ? "opacity-90" : "text-hc-muted")}>{sub}</span>}
+      </span>
     </button>
   );
 }
