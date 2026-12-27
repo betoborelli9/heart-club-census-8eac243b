@@ -167,6 +167,7 @@ const ClubColors = lazy(() => import("./pages/Admin/ClubColors"));
 const ClubFeminino = lazy(() => import("./pages/Admin/ClubFeminino"));
 const ClubBanner = lazy(() => import("./pages/Admin/ClubBanner"));
 const FanJourney = lazy(() => import("./pages/Admin/FanJourney")); // banner com QR Code de qualquer clube (dono e gestor)
+const PageAudience = lazy(() => import("./pages/Admin/PageAudience")); // audiência por página, para negociar com parceiros
 const GlobalBI = lazy(() => import("./pages/Admin/GlobalBI"));
 const VotosFicticios = lazy(() => import("./pages/VotosFicticios"));
 const MasterProfile = lazy(() => import("./pages/MasterProfile"));
@@ -241,6 +242,7 @@ const App = () => (
             <Route path="/admin/feminino" element={<ClubFeminino />} />
             <Route path="/admin/banner" element={<ClubBanner />} />
             <Route path="/admin/torcedores" element={<FanJourney />} />
+            <Route path="/admin/audiencia" element={<PageAudience />} />
             <Route path="/admin/global" element={<GlobalBI />} />
             <Route path="/admin/votos-ficticios" element={<VotosFicticios />} />
             <Route path="/master/perfil" element={<MasterProfile />} />
