@@ -6,6 +6,7 @@
 
 import { supabase } from "@/integrations/supabase/client";
 import { canonicalClubKey, canonicalTokens } from "@/lib/canonical-club";
+import { duplicateOf } from "@/lib/duplicate-clubs";
 
 export interface ClubSearchResult {
   id: string;
@@ -109,12 +110,28 @@ export async function searchClubsWithFallback(query: string, limit = 20): Promis
       return ck === canonKey || (!!ck && (ck.includes(canonKey) || canonKey.includes(ck)));
     };
 
-    const localMatches = (cacheResp.data || [])
+    // Ficha repetida (o mesmo clube gravado duas vezes) não aparece: no lugar dela entra a ficha certa.
+    const cacheRows: any[] = cacheResp.data || [];
+    const wanted = new Set<number>();
+    [...cacheRows.map((c) => c.nome), ...((Array.isArray(apiResp.data) ? apiResp.data : []) as any[]).map((a) => a.name)].forEach((n) => {
+      const id = duplicateOf(n);
+      if (id) wanted.add(id);
+    });
+    const originals: any[] = wanted.size
+      ? (await supabase.from("clubes_cache").select("*").in("id", [...wanted]).limit(wanted.size)).data || []
+      : [];
+    const originalIds = new Set(originals.map((c) => c.id));
+    // Só esconde se a ficha certa veio mesmo: o torcedor nunca pode ficar sem o clube dele na lista.
+    const isHidden = (name: string) => originalIds.has(duplicateOf(name));
+
+    const localMatches = [...originals, ...cacheRows.filter((c) => !originalIds.has(c.id))]
       .filter(
         (c: any) =>
           isValidClubName(c.nome) &&
           !isYouthTeam(c.nome) &&
-          (stripAccents(c.nome).includes(normalized) ||
+          !isHidden(c.nome) &&
+          (originalIds.has(c.id) ||
+            stripAccents(c.nome).includes(normalized) ||
             matchesCanon(c.nome) ||
             // sigla/nome curto (PSG, CRAC...) e apelidos guardados (aliases) também valem
             stripAccents(c.nome_curto || "").includes(normalized) ||
@@ -127,6 +144,7 @@ export async function searchClubsWithFallback(query: string, limit = 20): Promis
         (t: any) =>
           isValidClubName(t.name) &&
           !isYouthTeam(t.name) &&
+          !isHidden(t.name) &&
           // Resultado que o servidor já confirmou na nossa base (inclui sigla, apelido e nome curto,
           // ex.: "PSG" → Paris Saint Germain) não pode ser descartado aqui por não conter as letras.
           (t.source === "cache" || stripAccents(t.name).includes(normalized) || matchesCanon(t.name)),

@@ -11,6 +11,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { teamPalette, type TeamPalette } from "@/lib/team-palette";
 import { canonicalClubKey, canonicalTokens } from "@/lib/canonical-club";
+import { duplicateOf } from "@/lib/duplicate-clubs";
 import { fichaColors } from "@/components/clube/ClubFicha";
 
 export type TeamInfo = {
@@ -81,7 +82,7 @@ export function useTeamPalette(clubName?: string | null): TeamInfo {
           const accented = trimmed.split(/[\s()\-]+/).find((w) => canonicalClubKey(w) === token) || token;
           for (const word of new Set([token, accented])) {
             const { data: hits } = await (supabase as any).from("clubes_cache").select(cols).ilike("nome", `%${word}%`).limit(50);
-            const same = (Array.isArray(hits) ? hits : []).filter((r: any) => canonicalClubKey(r.nome) === canon);
+            const same = (Array.isArray(hits) ? hits : []).filter((r: any) => canonicalClubKey(r.nome) === canon && !duplicateOf(r.nome));
             if (same.length === 1) return same[0];
             if (same.length > 1) return null;
           }
