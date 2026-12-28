@@ -463,7 +463,7 @@ serve(async (req) => {
     /* 5️⃣ Payload final para clubes_cache (todas as colunas) */
     const payload: Record<string, unknown> = {
       nome: finalName,
-      nome_curto: team.code || finalName.split(" ")[0],
+      nome_curto: finalName, // nunca só a 1ª palavra: "Inter" virava qualquer Inter
       pais: country,
       cidade: venue.city || team.city || "Não informado",
       fundado: team.founded || null,

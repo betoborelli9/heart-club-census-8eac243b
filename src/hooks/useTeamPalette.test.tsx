@@ -80,6 +80,17 @@ describe("useTeamPalette — cores de qualquer clube", () => {
     expect(invoke).not.toHaveBeenCalled();
   });
 
+  it("clube fora do cadastro NUNCA usa os dados de um parecido (Inter Miami x Inter de Limeira)", async () => {
+    const limeira = { ...baseRow, nome: "Inter De Limeira", nome_curto: "Inter", apelido: "Leão da Paulista", cor_primaria: "#000000", cor_secundaria: "#FFFFFF" };
+    cacheQueue.push([]); // nome exato não acha
+    cacheQueue.push([limeira]); // palavra "inter" acha outro clube
+    enrichedClub = { ...baseRow, nome: "Inter Miami", apelido: null, cor_primaria: "#F7B5CD", cor_secundaria: "#231F20" };
+    const { result } = renderHook(() => useTeamPalette("Inter Miami"));
+    await waitFor(() => expect(result.current.loaded).toBe(true));
+    expect(result.current.palette.primary).toBe("#F7B5CD");
+    expect(result.current.nickname).toBeNull();
+  });
+
   it("sem cor no cache mas com cor em club_colors: usa a de lá, sem enriquecer", async () => {
     cacheQueue.push([{ ...baseRow }]);
     ccRow = { primary_color: "006633", secondary_color: "#FFFFFF" };

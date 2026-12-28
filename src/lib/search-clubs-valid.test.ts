@@ -1,5 +1,5 @@
 import { describe, it, expect } from "vitest";
-import { isValidClubName } from "./search-clubs";
+import { isValidClubName, isYouthTeam } from "./search-clubs";
 
 describe("isValidClubName", () => {
   it("aceita clubes que começam com 'Na' (Náutico, Nacional, Napoli, Nantes)", () => {
@@ -13,4 +13,9 @@ describe("isValidClubName", () => {
       expect(isValidClubName(n), n).toBe(false);
     }
   });
+});
+
+describe("time reserva não aparece na busca", () => {
+  it.each(["Inter Miami II", "New York RB III", "Real Sociedad B", "Boca Juniors Res.", "Bolton Wanderers Reserves"])("%s sai", (n) => expect(isYouthTeam(n)).toBe(true));
+  it.each(["Inter Miami", "Botafogo PB", "XV de Piracicaba", "RB Bragantino", "Atlético Mineiro W", "Club Brugge KV"])("%s fica", (n) => expect(isYouthTeam(n)).toBe(false));
 });

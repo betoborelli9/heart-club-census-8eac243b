@@ -192,6 +192,8 @@ export function isValidClubName(raw: string | null | undefined): boolean {
  */
 export function isYouthTeam(raw: string | null | undefined): boolean {
   const name = (raw || "").trim();
+  // Time reserva ("Inter Miami II", "Real Sociedad B", "Boca Juniors Res.") também não é clube de torcida.
+  if (/\s(II|III|B|Res\.|Reserves?)$/.test(name)) return true;
   return /\b(u-?1[0-9]|u-?2[0-3]|sub-?1[0-9]|sub-?2[0-3])\b/i.test(name);
 }
 
