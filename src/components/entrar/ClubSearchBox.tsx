@@ -8,7 +8,7 @@ import { Loader2 } from "lucide-react";
 import { useTranslationApp } from "@/hooks/useTranslationApp";
 import { searchClubsWithFallback, type ClubSearchResult } from "@/lib/search-clubs";
 import { ClubLogo } from "@/components/ClubLogo";
-import { countryDisplayName } from "@/lib/display-names";
+import { clubDisplayName, countryDisplayName } from "@/lib/display-names";
 
 /** Busca de clubes com espera e descarte de resposta velha. */
 export function useClubSearch() {
@@ -103,7 +103,7 @@ export function ResultsList({
               <ClubLogo src={club.logo} alt={club.name} clubName={club.name} size="md" className="h-full w-full sm:h-full sm:w-full" />
             </span>
             <span className="min-w-0 flex-1">
-              <span className="block truncate text-[16px] font-semibold text-hc-text">{club.name}</span>
+              <span className="block truncate text-[16px] font-semibold text-hc-text">{clubDisplayName(club.name)}</span>
               <span className="block truncate text-[14px] text-hc-muted">{resultPlace(club)}</span>
             </span>
           </button>

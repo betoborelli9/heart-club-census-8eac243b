@@ -1960,7 +1960,7 @@ const MapaCalor = () => {
                         <ClubLogo src={club.logo} alt={club.name} clubName={club.name} className="!h-[72%] !w-[72%] object-contain" />
                       </span>
                       <span className="min-w-0">
-                        <span className="block truncate text-[16px] font-semibold">{club.name}</span>
+                        <span className="block truncate text-[16px] font-semibold">{clubDisplayName(club.name)}</span>
                         <span className="block truncate text-[13px] text-hc-muted">{club.location}</span>
                       </span>
                     </button>

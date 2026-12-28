@@ -5,6 +5,7 @@ import { Search, Loader2, Globe } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { ClubLogo } from "@/components/ClubLogo";
 import { searchClubsWithFallback, ClubSearchResult } from "@/lib/search-clubs";
+import { clubDisplayName } from "@/lib/display-names";
 
 export const ClubSearch = ({
   onSelect,
@@ -115,7 +116,7 @@ export const ClubSearch = ({
           </div>
           <div className="flex flex-col flex-1 min-w-0">
             <span className="font-black text-xs sm:text-sm text-foreground uppercase italic tracking-wider group-hover:text-primary transition-colors break-words leading-tight">
-              {club.name}
+              {clubDisplayName(club.name)}
             </span>
             <span className="text-[10px] text-muted-foreground uppercase font-bold tracking-widest break-words leading-tight mt-0.5">
               {club.location}

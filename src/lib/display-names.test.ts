@@ -9,6 +9,11 @@ describe("clubDisplayName", () => {
     expect(clubDisplayName("Ceara")).toBe("Ceará");
     expect(clubDisplayName("Atletico Goianiense")).toBe("Atlético-GO");
     expect(clubDisplayName("Gremio")).toBe("Grêmio");
+    expect(clubDisplayName("America Mineiro")).toBe("América-MG");
+    expect(clubDisplayName("Operario-PR")).toBe("Operário-PR");
+    expect(clubDisplayName("Atletico Madrid")).toBe("Atlético de Madrid");
+    expect(clubDisplayName("America-RN")).toBe("América-RN");
+    expect(clubDisplayName("Nautico Recife")).toBe("Náutico Recife");
   });
   it("'DA/DE/DO' no meio do nome ficam minúsculos", () => {
     expect(clubDisplayName("Vasco DA Gama")).toBe("Vasco da Gama");
