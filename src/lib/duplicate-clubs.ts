@@ -11,6 +11,8 @@ const DUPLICATES: Record<string, number> = {
   "clube do remo": 27, // Remo
   "club atletico de madrid": 1682, // Atletico Madrid
   "america football club (rio de janeiro)": 654, // América RJ
+  // A API dá o nome do Operário do Paraná ao de Campo Grande (2217, no cadastro "Operário-MS"): o nome é do paranaense
+  "operario ferroviario": 37, // Operario-PR
 };
 
 /** Id da ficha certa quando o nome é de uma ficha repetida; senão null. */

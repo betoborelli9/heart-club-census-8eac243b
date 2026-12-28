@@ -73,4 +73,11 @@ describe("busca de clubes por sigla e apelido", () => {
     state.cacheRows = [repetida];
     expect((await searchClubsWithFallback("america football club")).length).toBeGreaterThan(0);
   });
+
+  it("'Operário Ferroviário' leva ao Operário do Paraná, nunca ao de Campo Grande", async () => {
+    state.originals = [{ id: 37, nome: "Operario-PR", cidade: "Ponta Grossa, Paraná", pais: "Brazil", escudo_url: "p.png", api_id: "1223", aliases: [] }];
+    state.serverRows = [{ api_id: 2217, name: "Operario Ferroviario", city: "Campo Grande", country: "Brazil", logo: "m.png", source: "api" }];
+    const r = await searchClubsWithFallback("operário ferroviário");
+    expect(r.map((c) => c.api_id)).toEqual([1223]);
+  });
 });
