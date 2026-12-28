@@ -230,18 +230,18 @@ async function searchTerm(cleanSearch: string): Promise<any[]> {
     });
 
 
-    // 2️⃣ API-FOOTBALL — SÓ quando o Supabase não achou NADA pra essa busca.
-    // Clube que já existe no clubes_cache (já foi votado/buscado antes)
-    // nunca gasta cota da API de novo — só clube genuinamente novo, ainda
-    // não cadastrado, justifica consultar a API-Football.
+    // 2️⃣ API-FOOTBALL — SEMPRE complementa o cadastro, para os homônimos ainda não cadastrados
+    // aparecerem juntos (ex.: "Guarany" tem que trazer o de Bagé, já cadastrado, E o de Sobral).
+    // Antes só consultava a API quando o cadastro não achava nada, e o homônimo novo sumia.
+    // A cota é poupada pelo club_search_cache: cada termo vai à API no máximo 1 vez a cada 7 dias.
     const apiKey = Deno.env.get("API_FOOTBALL_KEY");
     const apiSearch = cleanSearch.normalize("NFD").replace(/[\u0300-\u036f]/g, "");
     const queryNorm = apiSearch.toLowerCase();
-    const TTL_SEARCH = 20 * 60 * 1000; // 20min — nome de clube não muda rápido
+    const TTL_SEARCH = 7 * 24 * 60 * 60 * 1000; // 7 dias — nome de clube não muda rápido
     let apiResults: any[] = [];
     let rawApiResponse: any[] | null = null;
 
-    if ((cacheRows || []).length === 0) {
+    {
       const { data: searchCache } = await supabase
         .from("club_search_cache")
         .select("api_results, updated_at")
