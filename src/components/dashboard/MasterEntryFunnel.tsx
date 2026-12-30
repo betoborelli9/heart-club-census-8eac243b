@@ -7,37 +7,25 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
 import { DoorOpen } from "lucide-react";
-
-type Row = {
-  dia: string;
-  abriram: number;
-  abriram_instagram: number;
-  tocaram_time: number;
-  tocaram_google: number;
-  votaram: number;
-};
+import SendToMuseButton from "@/components/dashboard/SendToMuseButton";
+import { useCanManage } from "@/contexts/AdminAccess";
+import { fmtDia, hojeBrasilia, pct, textoParaMuse, ultimosDias, type FunilDia } from "@/lib/funil-texto";
 
 const rpc = supabase.rpc.bind(supabase) as unknown as (
   fn: string,
   args?: Record<string, unknown>,
-) => Promise<{ data: Row[] | null; error: unknown }>;
-
-const fmtDia = (d: string) => {
-  const [y, m, day] = d.split("-");
-  return y && m && day ? `${day}/${m}` : d;
-};
-
-const pct = (a: number, b: number) => (b > 0 ? `${Math.round((a / b) * 100)}%` : "—");
+) => Promise<{ data: FunilDia[] | null; error: unknown }>;
 
 export default function MasterEntryFunnel() {
-  const [rows, setRows] = useState<Row[] | null>(null);
+  const [all, setAll] = useState<FunilDia[] | null>(null);
+  const podeAgir = useCanManage();
 
   useEffect(() => {
     let off = false;
     void (async () => {
       try {
-        const { data, error } = await rpc("master_funil_diario", { dias: 14 });
-        if (!off && !error && Array.isArray(data)) setRows(data);
+        const { data, error } = await rpc("master_funil_diario", { dias: 31 });
+        if (!off && !error && Array.isArray(data)) setAll(data);
       } catch {
         /* sem os números: o resto do painel continua */
       }
@@ -47,7 +35,9 @@ export default function MasterEntryFunnel() {
     };
   }, []);
 
-  if (!rows || rows.length === 0) return null;
+  const hoje = hojeBrasilia();
+  const rows = ultimosDias(all ?? [], 14, hoje);
+  if (rows.length === 0) return null;
 
   const total = rows.reduce(
     (acc, r) => ({ abriram: acc.abriram + r.abriram, votaram: acc.votaram + r.votaram }),
@@ -93,6 +83,7 @@ export default function MasterEntryFunnel() {
         </table>
       </div>
       <p className="mt-2 text-[9px] text-white/40">Só você vê. Cada pessoa conta uma vez por dia em cada passo.</p>
+      {podeAgir && <SendToMuseButton getText={() => textoParaMuse(ultimosDias(all ?? [], 30, hojeBrasilia()), hojeBrasilia())} />}
     </section>
   );
 }

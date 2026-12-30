@@ -9,7 +9,7 @@ import { useTranslationApp } from "@/hooks/useTranslationApp";
 import { cn } from "@/lib/utils";
 
 /** Copia o texto; se o navegador não deixar, usa a cópia antiga por um campo escondido. */
-async function copyText(text: string): Promise<boolean> {
+export async function copyText(text: string): Promise<boolean> {
   try {
     await navigator.clipboard.writeText(text);
     return true;
